@@ -23,11 +23,30 @@ namespace UnifiedMetricsDlg
     constexpr UINT IDC_UM_ABBREV   = 0x7902;
     constexpr UINT IDC_UM_UP       = 0x7903;
     constexpr UINT IDC_UM_DOWN     = 0x7904;
-    constexpr UINT IDC_UM_RESET    = 0x7905;
-    constexpr UINT IDC_UM_CLOSE    = 0x7906;
-    constexpr UINT IDC_UM_EDIT     = 0x7907;
-    constexpr UINT IDC_UM_BOLD     = 0x7908;
-    constexpr UINT_PTR TIMER_UM_PULSE = 0x7911;
+    constexpr UINT IDC_UM_RESET        = 0x7905;
+    constexpr UINT IDC_UM_CLOSE        = 0x7906;
+    constexpr UINT IDC_UM_EDIT         = 0x7907;
+    constexpr UINT IDC_UM_BOLD         = 0x7908;
+    constexpr UINT IDC_UM_RESTORE_PREV = 0x7909;
+    constexpr UINT_PTR TIMER_UM_PULSE  = 0x7911;
+
+    struct RestoreSnapshot
+    {
+        bool valid{ false };
+        // Widget snapshot fields
+        DisplayItemSet widgetHidden;
+        bool abbrev{ true };
+        bool bold{ false };
+        bool specEach{ true };
+        DispStrings dispStr;
+        std::map<CommonDisplayItem, COLORREF> mainLbl;
+        std::map<CommonDisplayItem, COLORREF> mainVal;
+        // Taskbar snapshot fields
+        std::vector<int> tbOrder;
+        DisplayItemSet tbDisplayItem;
+        StringSet tbPluginDisplayItem;
+        std::map<CommonDisplayItem, TaskbarItemColor> tbColors;
+    };
 
     struct State
     {
@@ -39,7 +58,9 @@ namespace UnifiedMetricsDlg
         HWND hBtnUp{ nullptr };
         HWND hBtnDown{ nullptr };
         HWND hBtnReset{ nullptr };
+        HWND hBtnRestorePrev{ nullptr };
         HWND hBtnClose{ nullptr };
+        RestoreSnapshot prevSnap;
         HWND hInlineEdit{ nullptr };
         HFONT hFont{ nullptr };
         HFONT hBoldFont{ nullptr };
@@ -337,8 +358,9 @@ namespace UnifiedMetricsDlg
                 std::wstring cls = theApp.m_str_table.LoadText(L"TXT_CLOSE");
                 if (cls.empty()) cls = L"Fechar";
                 int wRst = (std::max)(S(108), MeasureTextW(hdc, st.hFont, StripAmp(rst).c_str()) + S(28));
+                int wRstPrev = (std::max)(S(120), MeasureTextW(hdc, st.hFont, LocalizedExtras::GetRestorePreviousStateLabel()) + S(28));
                 int wCls = (std::max)(S(84), MeasureTextW(hdc, st.hFont, StripAmp(cls).c_str()) + S(30));
-                footMinW = padX + wRst + S(32) + wCls + padX;
+                footMinW = padX + wRst + S(8) + wRstPrev + S(24) + wCls + padX;
 
                 ::ReleaseDC(st.hWnd, hdc);
             }
@@ -736,10 +758,129 @@ namespace UnifiedMetricsDlg
         theApp.SaveConfig();
     }
 
+    inline void UpdateRestorePrevButton(State& st)
+    {
+        if (st.hBtnRestorePrev && ::IsWindow(st.hBtnRestorePrev))
+            ::EnableWindow(st.hBtnRestorePrev, st.prevSnap.valid ? TRUE : FALSE);
+    }
+
+    inline bool IsCurrentlyAllDefaultColorsAndFlags(const State& st)
+    {
+        constexpr COLORREF kWhite = RGB(255, 255, 255);
+        if (st.isDesktop)
+        {
+            if (theApp.m_cfg_data.m_widget_hidden_items.ToInt() != 0) return false;
+            if (!theApp.m_general_data.abbreviate_metric_names) return false;
+            if (theApp.m_main_wnd_data.font.bold) return false;
+            for (const auto& it : st.items)
+            {
+                COLORREF cL = kWhite, cV = kWhite;
+                GetItemColors(st, it, cL, cV);
+                if (cL != kWhite || cV != kWhite) return false;
+            }
+            return true;
+        }
+        if (theApp.m_taskbar_data.item_order.GetItemOrderConst() != CTaskbarItemOrderHelper::GetDefaultItemOrder()) return false;
+        if (theApp.m_taskbar_data.display_item.ToInt() != CTaskbarItemOrderHelper::GetDefaultDisplayItems().ToInt()) return false;
+        if (!theApp.m_taskbar_data.plugin_display_item.data().empty()) return false;
+        if (!theApp.m_general_data.abbreviate_taskbar_metric_names) return false;
+        if (theApp.m_taskbar_data.font.bold) return false;
+        for (const auto& it : st.items)
+        {
+            COLORREF cL = kWhite, cV = kWhite;
+            GetItemColors(st, it, cL, cV);
+            if (cL != kWhite || cV != kWhite) return false;
+        }
+        return true;
+    }
+
+    inline void SavePrevSnapshot(State& st)
+    {
+        st.prevSnap.valid = true;
+        if (st.isDesktop)
+        {
+            st.prevSnap.widgetHidden = theApp.m_cfg_data.m_widget_hidden_items;
+            st.prevSnap.abbrev = theApp.m_general_data.abbreviate_metric_names;
+            st.prevSnap.bold = theApp.m_main_wnd_data.font.bold;
+            st.prevSnap.specEach = theApp.m_main_wnd_data.specify_each_item_color;
+            st.prevSnap.dispStr = theApp.m_main_wnd_data.disp_str;
+            st.prevSnap.mainLbl = theApp.m_main_wnd_data.text_colors;
+            st.prevSnap.mainVal = theApp.m_main_wnd_data.text_value_colors;
+        }
+        else
+        {
+            st.prevSnap.tbOrder = theApp.m_taskbar_data.item_order.GetItemOrderConst();
+            st.prevSnap.tbDisplayItem = theApp.m_taskbar_data.display_item;
+            st.prevSnap.tbPluginDisplayItem = theApp.m_taskbar_data.plugin_display_item;
+            st.prevSnap.abbrev = theApp.m_general_data.abbreviate_taskbar_metric_names;
+            st.prevSnap.bold = theApp.m_taskbar_data.font.bold;
+            st.prevSnap.specEach = theApp.m_taskbar_data.specify_each_item_color;
+            st.prevSnap.dispStr = theApp.m_taskbar_data.disp_str;
+            st.prevSnap.tbColors = theApp.m_taskbar_data.text_colors;
+        }
+    }
+
+    inline void RestorePreviousState(State& st)
+    {
+        if (!st.prevSnap.valid)
+            return;
+        CommitInlineEdit(st, false);
+        CMFCColorDialogEx::CloseActiveModeless();
+        if (st.isDesktop)
+        {
+            theApp.m_cfg_data.m_widget_hidden_items = st.prevSnap.widgetHidden;
+            theApp.m_general_data.abbreviate_metric_names = st.prevSnap.abbrev;
+            theApp.m_main_wnd_data.font.bold = st.prevSnap.bold;
+            theApp.m_main_wnd_data.specify_each_item_color = st.prevSnap.specEach;
+            theApp.m_main_wnd_data.disp_str = st.prevSnap.dispStr;
+            theApp.m_main_wnd_data.text_colors = st.prevSnap.mainLbl;
+            theApp.m_main_wnd_data.text_value_colors = st.prevSnap.mainVal;
+            if (st.hChkAbbrev) ::SendMessageW(st.hChkAbbrev, BM_SETCHECK, st.prevSnap.abbrev ? BST_CHECKED : BST_UNCHECKED, 0);
+            if (st.hChkBold) ::SendMessageW(st.hChkBold, BM_SETCHECK, st.prevSnap.bold ? BST_CHECKED : BST_UNCHECKED, 0);
+            if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+            {
+                pMain->SetTextFont();
+                pMain->LoadBackGroundImage();
+                pMain->SetItemPosition();
+                pMain->CheckWindowPos();
+            }
+            st.prevSnap.valid = false;
+            UpdateRestorePrevButton(st);
+            SyncLive(st, true);
+        }
+        else
+        {
+            theApp.m_taskbar_data.item_order.SetOrder(st.prevSnap.tbOrder);
+            theApp.m_taskbar_data.display_item = st.prevSnap.tbDisplayItem;
+            theApp.m_taskbar_data.plugin_display_item = st.prevSnap.tbPluginDisplayItem;
+            theApp.m_general_data.abbreviate_taskbar_metric_names = st.prevSnap.abbrev;
+            theApp.m_taskbar_data.font.bold = st.prevSnap.bold;
+            theApp.m_taskbar_data.specify_each_item_color = st.prevSnap.specEach;
+            theApp.m_taskbar_data.disp_str = st.prevSnap.dispStr;
+            theApp.m_taskbar_data.text_colors = st.prevSnap.tbColors;
+            if (st.hChkAbbrev) ::SendMessageW(st.hChkAbbrev, BM_SETCHECK, st.prevSnap.abbrev ? BST_CHECKED : BST_UNCHECKED, 0);
+            if (st.hChkBold) ::SendMessageW(st.hChkBold, BM_SETCHECK, st.prevSnap.bold ? BST_CHECKED : BST_UNCHECKED, 0);
+            CollectItems(st);
+            UpdateOrderButtons(st);
+            if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+            {
+                if (pMain->GetTaskbarWindow())
+                    pMain->GetTaskbarWindow()->SetTextFont();
+            }
+            st.prevSnap.valid = false;
+            UpdateRestorePrevButton(st);
+            SyncLive(st, false);
+        }
+    }
+
     inline void RestoreDefaults(State& st)
     {
         CommitInlineEdit(st, false);
         CMFCColorDialogEx::CloseActiveModeless();
+        // Save the previous customized state (never overwrite a valid snapshot on double-click of all-white defaults)
+        if (!IsCurrentlyAllDefaultColorsAndFlags(st) || !st.prevSnap.valid)
+            SavePrevSnapshot(st);
+        UpdateRestorePrevButton(st);
         constexpr COLORREF kWhite = RGB(255, 255, 255);
         if (st.isDesktop)
         {
@@ -1228,10 +1369,17 @@ namespace UnifiedMetricsDlg
         // Footer buttons
         int btnH = S(26);
         int footY = rc.bottom - S(11) - btnH;
+        int nextFootX = padX;
         if (st.hBtnReset)
         {
             int rstW = (std::max)(S(108), DarkMode::MeasureControlTextWidth(st.hBtnReset) + S(26));
-            ::SetWindowPos(st.hBtnReset, nullptr, padX, footY, rstW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+            ::SetWindowPos(st.hBtnReset, nullptr, nextFootX, footY, rstW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+            nextFootX += rstW + S(8);
+        }
+        if (st.hBtnRestorePrev)
+        {
+            int rpW = (std::max)(S(120), DarkMode::MeasureControlTextWidth(st.hBtnRestorePrev) + S(26));
+            ::SetWindowPos(st.hBtnRestorePrev, nullptr, nextFootX, footY, rpW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
         }
         if (st.hBtnClose)
         {
@@ -1405,6 +1553,11 @@ namespace UnifiedMetricsDlg
             if (rst.empty()) rst = L"Restaurar padrão";
             ::SetWindowTextW(st.hBtnReset, StripAmp(rst).c_str());
         }
+        if (st.hBtnRestorePrev)
+        {
+            ::SetWindowTextW(st.hBtnRestorePrev, LocalizedExtras::GetRestorePreviousStateLabel());
+            UpdateRestorePrevButton(st);
+        }
         if (st.hBtnClose)
         {
             std::wstring cls = theApp.m_str_table.LoadText(L"TXT_CLOSE");
@@ -1455,7 +1608,8 @@ namespace UnifiedMetricsDlg
                 if (id == IDC_UM_BOLD)   { ToggleBold(*st); return 0; }
                 if (id == IDC_UM_UP)     { MoveSelectedRow(*st, -1); return 0; }
                 if (id == IDC_UM_DOWN)   { MoveSelectedRow(*st, +1); return 0; }
-                if (id == IDC_UM_RESET)  { RestoreDefaults(*st); return 0; }
+                if (id == IDC_UM_RESET)        { RestoreDefaults(*st); return 0; }
+                if (id == IDC_UM_RESTORE_PREV) { RestorePreviousState(*st); return 0; }
                 if (id == IDC_UM_CLOSE || id == IDCANCEL) { ::DestroyWindow(hWnd); return 0; }
             }
             break;
@@ -1513,6 +1667,7 @@ namespace UnifiedMetricsDlg
                 st->hBtnUp = nullptr;
                 st->hBtnDown = nullptr;
                 st->hBtnReset = nullptr;
+                st->hBtnRestorePrev = nullptr;
                 st->hBtnClose = nullptr;
                 st->selectedRow = -1;
                 st->pulseRow = -1;
@@ -1661,6 +1816,10 @@ namespace UnifiedMetricsDlg
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
             0, 0, 110, 26, st.hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(IDC_UM_RESET)),
             ::GetModuleHandleW(nullptr), nullptr);
+        st.hBtnRestorePrev = ::CreateWindowExW(0, L"BUTTON", L"",
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+            0, 0, 150, 26, st.hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(IDC_UM_RESTORE_PREV)),
+            ::GetModuleHandleW(nullptr), nullptr);
         st.hBtnClose = ::CreateWindowExW(0, L"BUTTON", L"",
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
             0, 0, 88, 26, st.hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(IDC_UM_CLOSE)),
@@ -1673,6 +1832,7 @@ namespace UnifiedMetricsDlg
             if (st.hBtnUp) ::SendMessageW(st.hBtnUp, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
             if (st.hBtnDown) ::SendMessageW(st.hBtnDown, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
             ::SendMessageW(st.hBtnReset, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
+            ::SendMessageW(st.hBtnRestorePrev, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
             ::SendMessageW(st.hBtnClose, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
         }
         DarkMode::ApplyToControl(st.hChkAbbrev);
@@ -1680,6 +1840,7 @@ namespace UnifiedMetricsDlg
         if (st.hBtnUp) DarkMode::ApplyToControl(st.hBtnUp);
         if (st.hBtnDown) DarkMode::ApplyToControl(st.hBtnDown);
         DarkMode::ApplyToControl(st.hBtnReset);
+        DarkMode::ApplyToControl(st.hBtnRestorePrev);
         DarkMode::ApplyToControl(st.hBtnClose);
 
         UpdateTexts(st);

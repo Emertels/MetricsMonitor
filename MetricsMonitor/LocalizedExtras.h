@@ -3970,4 +3970,28 @@ namespace LocalizedExtras
         if (bcp == L"zh-TW") return { L"依設定時間自動切換面板", L"深色:", L"淺色:" };
         return { L"Switch automatically by scheduled time", L"Dark:", L"Light:" };
     }
+
+    inline const wchar_t* GetRestorePreviousStateLabel()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR" || bcp == L"pt-PT") return L"Restaurar estado anterior";
+        if (bcp.rfind(L"es", 0) == 0) return L"Restaurar estado anterior";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Restaurer l'état précédent";
+        if (bcp.rfind(L"de", 0) == 0) return L"Vorherigen Zustand wiederherstellen";
+        if (bcp.rfind(L"it", 0) == 0) return L"Ripristina stato precedente";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Vorige status herstellen";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Восстановить предыдущее состояние";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Відновити попередній стан";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Przywróć poprzedni stan";
+        if (bcp.rfind(L"tr", 0) == 0) return L"Önceki durumu geri yükle";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Előző állapot visszaállítása";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Obnovi prejšnje stanje";
+        if (bcp.rfind(L"he", 0) == 0) return L"שחזר מצב קודם";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Khôi phục trạng thái trước";
+        if (bcp.rfind(L"ja", 0) == 0) return L"以前の状態に戻す";
+        if (bcp.rfind(L"ko", 0) == 0) return L"이전 상태 복원";
+        if (bcp == L"zh-CN") return L"恢复上一个状态";
+        if (bcp == L"zh-TW") return L"恢復上一個狀態";
+        return L"Restore Previous State";
+    }
 }
