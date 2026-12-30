@@ -764,6 +764,16 @@ namespace UnifiedMetricsDlg
             ::EnableWindow(st.hBtnRestorePrev, st.prevSnap.valid ? TRUE : FALSE);
     }
 
+    inline bool GetActiveSkinDefaultData(SkinSettingData& outSkinDef)
+    {
+        if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+        {
+            CSkinManager::SkinSettingDataFronSkin(outSkinDef, pMain->GetCurSkin());
+            return true;
+        }
+        return false;
+    }
+
     inline bool IsCurrentlyAllDefaultColorsAndFlags(const State& st)
     {
         constexpr COLORREF kWhite = RGB(255, 255, 255);
@@ -772,11 +782,27 @@ namespace UnifiedMetricsDlg
             if (theApp.m_cfg_data.m_widget_hidden_items.ToInt() != 0) return false;
             if (!theApp.m_general_data.abbreviate_metric_names) return false;
             if (theApp.m_main_wnd_data.font.bold) return false;
+            SkinSettingData skinDef;
+            bool hasSkinDef = GetActiveSkinDefaultData(skinDef);
+            COLORREF fallbackClr = (hasSkinDef && !skinDef.text_colors.empty())
+                ? skinDef.text_colors.begin()->second : kWhite;
             for (const auto& it : st.items)
             {
-                COLORREF cL = kWhite, cV = kWhite;
+                COLORREF defL = fallbackClr;
+                if (hasSkinDef)
+                {
+                    auto itL = skinDef.text_colors.find(it);
+                    if (itL != skinDef.text_colors.end()) defL = itL->second;
+                }
+                COLORREF defV = defL;
+                if (hasSkinDef)
+                {
+                    auto itV = skinDef.text_value_colors.find(it);
+                    if (itV != skinDef.text_value_colors.end()) defV = itV->second;
+                }
+                COLORREF cL = defL, cV = defV;
                 GetItemColors(st, it, cL, cV);
-                if (cL != kWhite || cV != kWhite) return false;
+                if (cL != defL || cV != defV) return false;
             }
             return true;
         }
@@ -891,15 +917,25 @@ namespace UnifiedMetricsDlg
             if (st.hChkBold) ::SendMessageW(st.hChkBold, BM_SETCHECK, BST_UNCHECKED, 0);
             if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
             {
+                // Restore each native skin's authentic default text colors (e.g. #8CE2FF for Skin 01 Blue, #004000 for Skin 03)
+                SkinSettingData skinDef;
+                CSkinManager::SkinSettingDataFronSkin(skinDef, pMain->GetCurSkin());
+                COLORREF fallbackClr = skinDef.text_colors.empty() ? kWhite : skinDef.text_colors.begin()->second;
                 for (const auto& it : st.items)
                 {
+                    COLORREF defL = fallbackClr;
+                    auto itL = skinDef.text_colors.find(it);
+                    if (itL != skinDef.text_colors.end()) defL = itL->second;
+                    COLORREF defV = defL;
+                    auto itV = skinDef.text_value_colors.find(it);
+                    if (itV != skinDef.text_value_colors.end()) defV = itV->second;
                     theApp.m_main_wnd_data.disp_str.Get(it) = it.DefaultString(true);
-                    theApp.m_main_wnd_data.text_colors[it] = kWhite;
-                    theApp.m_main_wnd_data.text_value_colors[it] = kWhite;
+                    theApp.m_main_wnd_data.text_colors[it] = defL;
+                    theApp.m_main_wnd_data.text_value_colors[it] = defV;
                 }
+                theApp.m_main_wnd_data.specify_each_item_color = skinDef.specify_each_item_color;
                 pMain->ApplyMetricLabelMode(false);
             }
-            theApp.m_main_wnd_data.specify_each_item_color = true;
             SyncLive(st, true);
         }
         else

@@ -1354,12 +1354,17 @@ void CMetricsMonitorDlg::ApplySkin(int skin_index, bool save_config)
         CSkinManager::SkinSettingDataFronSkin(cur_skin_data, m_skin);
     }
     {
+        SkinSettingData skin_def;
+        CSkinManager::SkinSettingDataFronSkin(skin_def, m_skin);
+        COLORREF fallback_clr = skin_def.text_colors.empty() ? RGB(255, 255, 255) : skin_def.text_colors.begin()->second;
         std::set<CommonDisplayItem> all_skin_items;
         m_skin.GetSkinDisplayItems(all_skin_items);
         for (const auto& item : all_skin_items)
         {
+            auto def_it = skin_def.text_colors.find(item);
+            COLORREF item_def = (def_it != skin_def.text_colors.end()) ? def_it->second : fallback_clr;
             if (cur_skin_data.text_colors.find(item) == cur_skin_data.text_colors.end())
-                cur_skin_data.text_colors[item] = RGB(255, 255, 255);
+                cur_skin_data.text_colors[item] = item_def;
             if (cur_skin_data.text_value_colors.find(item) == cur_skin_data.text_value_colors.end())
                 cur_skin_data.text_value_colors[item] = cur_skin_data.text_colors[item];
         }
@@ -1466,12 +1471,19 @@ BOOL CMetricsMonitorDlg::OnInitDialog()
         CSkinManager::SkinSettingDataFronSkin(cur_skin_data, m_skin);   //Get default skin settings
         CSkinManager::Instance().GetSkinSettingDataByIndex(m_skin_selected, cur_skin_data); //Get user-saved data for the skin
         {
+            SkinSettingData skin_def;
+            CSkinManager::SkinSettingDataFronSkin(skin_def, m_skin);
+            COLORREF fallback_clr = skin_def.text_colors.empty() ? RGB(255, 255, 255) : skin_def.text_colors.begin()->second;
             std::set<CommonDisplayItem> all_skin_items;
             m_skin.GetSkinDisplayItems(all_skin_items);
             for (const auto& item : all_skin_items)
             {
+                auto def_it = skin_def.text_colors.find(item);
+                COLORREF item_def = (def_it != skin_def.text_colors.end()) ? def_it->second : fallback_clr;
                 if (cur_skin_data.text_colors.find(item) == cur_skin_data.text_colors.end())
-                    cur_skin_data.text_colors[item] = RGB(255, 255, 255);
+                    cur_skin_data.text_colors[item] = item_def;
+                if (cur_skin_data.text_value_colors.find(item) == cur_skin_data.text_value_colors.end())
+                    cur_skin_data.text_value_colors[item] = cur_skin_data.text_colors[item];
             }
         }
         theApp.m_main_wnd_data.FormSkinSettingData(cur_skin_data);

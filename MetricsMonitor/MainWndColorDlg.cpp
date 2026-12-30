@@ -7,6 +7,7 @@
 #include "afxdialogex.h"
 #include "CMFCColorDialogEx.h"
 #include "MetricsMonitorDlg.h"
+#include "SkinManager.h"
 #include "DarkModeHelper.h"
 #include "LocalizedExtras.h"
 
@@ -246,17 +247,41 @@ void CMainWndColorDlg::ReloadColors(const std::map<CommonDisplayItem, COLORREF>&
 void CMainWndColorDlg::OnBnClickedRestoreDefaultButton()
 {
     CMFCColorDialogEx::CloseActiveModeless();
-    constexpr COLORREF kWhite = RGB(255, 255, 255);
+    // Restore the active skin's native default label/value colors (falling back to white only if unavailable)
+    SkinSettingData skinDef;
+    bool hasSkinDef = false;
+    if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+    {
+        CSkinManager::SkinSettingDataFronSkin(skinDef, pMain->GetCurSkin());
+        hasSkinDef = true;
+    }
+    COLORREF fallbackClr = (hasSkinDef && !skinDef.text_colors.empty())
+        ? skinDef.text_colors.begin()->second : RGB(255, 255, 255);
     for (auto& kv : m_colors)
-        kv.second = kWhite;
+    {
+        auto itL = hasSkinDef ? skinDef.text_colors.find(kv.first) : skinDef.text_colors.end();
+        kv.second = (itL != skinDef.text_colors.end()) ? itL->second : fallbackClr;
+    }
     for (auto& kv : m_value_colors)
-        kv.second = kWhite;
+    {
+        auto itV = hasSkinDef ? skinDef.text_value_colors.find(kv.first) : skinDef.text_value_colors.end();
+        auto itL = hasSkinDef ? skinDef.text_colors.find(kv.first) : skinDef.text_colors.end();
+        kv.second = (itV != skinDef.text_value_colors.end()) ? itV->second
+            : ((itL != skinDef.text_colors.end()) ? itL->second : fallbackClr);
+    }
     for (int i = 0; i < static_cast<int>(m_ordered_items.size()); ++i)
     {
-        m_colors[m_ordered_items[i]] = kWhite;
-        m_value_colors[m_ordered_items[i]] = kWhite;
-        m_list_ctrl.SetItemColor(i, 1, kWhite);
-        m_list_ctrl.SetItemColor(i, 2, kWhite);
+        const auto& item = m_ordered_items[i];
+        COLORREF defL = fallbackClr;
+        auto itL = hasSkinDef ? skinDef.text_colors.find(item) : skinDef.text_colors.end();
+        if (itL != skinDef.text_colors.end()) defL = itL->second;
+        COLORREF defV = defL;
+        auto itV = hasSkinDef ? skinDef.text_value_colors.find(item) : skinDef.text_value_colors.end();
+        if (itV != skinDef.text_value_colors.end()) defV = itV->second;
+        m_colors[item] = defL;
+        m_value_colors[item] = defV;
+        m_list_ctrl.SetItemColor(i, 1, defL);
+        m_list_ctrl.SetItemColor(i, 2, defV);
     }
     m_list_ctrl.Invalidate(FALSE);
     m_list_ctrl.UpdateWindow();
