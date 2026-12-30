@@ -14,6 +14,7 @@
 #include "BackupManager.h"
 #include "BackupDlg.h"
 #include "WidgetDisplayItemsDlg.h"
+#include "UnifiedMetricsDlg.h"
 #include "DarkFontDlg.h"
 
 
@@ -1459,6 +1460,7 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     theApp.m_general_data.language = LanguageInfo(); // Always follow Windows origin language on reset
 
     WidgetDisplayItemsDlg::CloseIfOpen();
+    UnifiedMetricsDlg::CloseIfOpen();
     CDarkFontDlg::CloseAll();
     for (const wchar_t* dlgName : { L"SetItemOrderDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_Main", L"TaskbarColorDlg", L"MainWndColorDlg", L"SkinDlg" })
     {

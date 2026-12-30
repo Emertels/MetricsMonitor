@@ -233,7 +233,8 @@ struct SkinSettingData
 {
     FontInfo font;          //Font
     DispStrings disp_str;   //Displayed text
-    std::map<CommonDisplayItem, COLORREF> text_colors{};    //Text color
+    std::map<CommonDisplayItem, COLORREF> text_colors{};       //Label color (also legacy single color)
+    std::map<CommonDisplayItem, COLORREF> text_value_colors{}; //Value color (defaults to label color when absent)
     bool specify_each_item_color{};
 
     bool IsEmpty() const;
@@ -263,7 +264,8 @@ struct PublicSettingData
 //Data for "Main Window Settings" in options
 struct MainWndSettingData : public PublicSettingData
 {
-    std::map<CommonDisplayItem, COLORREF> text_colors{};    //Text color
+    std::map<CommonDisplayItem, COLORREF> text_colors{};       //Label color (also legacy single color)
+    std::map<CommonDisplayItem, COLORREF> text_value_colors{}; //Value color (defaults to label color when absent)
     bool swap_up_down{ false };     //Swap upload and download display positions
     bool hide_main_wnd_when_fullscreen;     //Hide floating window when a program runs in fullscreen
     bool m_always_on_top{ false };      //Window topmost (default: off)

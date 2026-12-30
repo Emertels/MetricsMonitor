@@ -167,7 +167,7 @@ bool SkinSettingData::IsEmpty() const
 
 bool SkinSettingData::operator==(const SkinSettingData& a) const
 {
-    return font == a.font && disp_str == a.disp_str && text_colors == a.text_colors && specify_each_item_color == a.specify_each_item_color;
+    return font == a.font && disp_str == a.disp_str && text_colors == a.text_colors && text_value_colors == a.text_value_colors && specify_each_item_color == a.specify_each_item_color;
 }
 
 ///////////////////////////////////////////////////////////////////////////////////
@@ -176,6 +176,7 @@ void MainWndSettingData::FormSkinSettingData(const SkinSettingData& sking_settin
     font = sking_setting_data.font;
     disp_str = sking_setting_data.disp_str;
     text_colors = sking_setting_data.text_colors;
+    text_value_colors = sking_setting_data.text_value_colors.empty() ? sking_setting_data.text_colors : sking_setting_data.text_value_colors;
     specify_each_item_color = sking_setting_data.specify_each_item_color;
 }
 
@@ -185,6 +186,7 @@ SkinSettingData MainWndSettingData::ToSkinSettingData() const
     sking_setting_data.font = font;
     sking_setting_data.disp_str = disp_str;
     sking_setting_data.text_colors = text_colors;
+    sking_setting_data.text_value_colors = text_value_colors.empty() ? text_colors : text_value_colors;
     sking_setting_data.specify_each_item_color = specify_each_item_color;
     return sking_setting_data;
 }

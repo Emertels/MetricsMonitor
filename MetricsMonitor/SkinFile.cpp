@@ -583,6 +583,54 @@ void CSkinFile::DrawSkinText(IDrawCommon& drawer, DrawStr draw_str, CRect rect, 
     }
 }
 
+void CSkinFile::DrawSkinText(IDrawCommon& drawer, DrawStr draw_str, CRect rect, COLORREF label_color, COLORREF value_color, Alignment align)
+{
+    if (label_color == value_color || draw_str.label.IsEmpty() || draw_str.value.IsEmpty())
+    {
+        DrawSkinText(drawer, draw_str, rect, draw_str.label.IsEmpty() ? value_color : label_color, align);
+        return;
+    }
+
+    int total_width = drawer.GetTextWidth(draw_str.GetStr());
+    int value_width = drawer.GetTextWidth(draw_str.value);
+    int label_width = total_width - value_width;
+    if (label_width < 0)
+        label_width = drawer.GetTextWidth(draw_str.label);
+
+    if (align == Alignment::SIDE && total_width < rect.Width())
+    {
+        drawer.DrawWindowText(rect, draw_str.label, label_color, IDrawCommon::Alignment::LEFT);
+        drawer.DrawWindowText(rect, draw_str.value, value_color, IDrawCommon::Alignment::RIGHT);
+        return;
+    }
+
+    if (align == Alignment::RIGHT)
+    {
+        drawer.DrawWindowText(rect, draw_str.value, value_color, IDrawCommon::Alignment::RIGHT);
+        CRect rcLabel = rect;
+        rcLabel.right = (std::max)(rcLabel.left, rcLabel.right - value_width);
+        drawer.DrawWindowText(rcLabel, draw_str.label, label_color, IDrawCommon::Alignment::RIGHT);
+        return;
+    }
+
+    if (align == Alignment::CENTER)
+    {
+        int startX = rect.left + (std::max)(0, (rect.Width() - total_width) / 2);
+        CRect rcLabel = rect;
+        rcLabel.left = startX;
+        drawer.DrawWindowText(rcLabel, draw_str.label, label_color, IDrawCommon::Alignment::LEFT);
+        CRect rcValue = rect;
+        rcValue.left = (std::min<LONG>)(rect.right, static_cast<LONG>(startX + label_width));
+        drawer.DrawWindowText(rcValue, draw_str.value, value_color, IDrawCommon::Alignment::LEFT);
+        return;
+    }
+
+    drawer.DrawWindowText(rect, draw_str.label, label_color, IDrawCommon::Alignment::LEFT);
+    CRect rcValue = rect;
+    rcValue.left = (std::min<LONG>)(rect.right, rect.left + static_cast<LONG>(label_width));
+    drawer.DrawWindowText(rcValue, draw_str.value, value_color, IDrawCommon::Alignment::LEFT);
+}
+
 bool CSkinFile::Load(const wstring& skin_name)
 {
     std::wstring file_path{ theApp.m_skin_path + skin_name + L"\\skin.xml" };
@@ -1049,17 +1097,22 @@ void CSkinFile::DrawPreview(CDC* pDC, CRect rect)
             map_str[iter->ItemType()] = draw_str;
         }
 
-        //Get text color
+        //Get text colors (label + independent value color; fall back to label color when missing)
         std::map<CommonDisplayItem, COLORREF> text_colors{};
+        std::map<CommonDisplayItem, COLORREF> text_value_colors{};
         if (m_setting_data.specify_each_item_color)
         {
             text_colors = m_setting_data.text_colors;
+            text_value_colors = m_setting_data.text_value_colors.empty() ? m_setting_data.text_colors : m_setting_data.text_value_colors;
         }
         else if (!m_setting_data.text_colors.empty())
         {
+            COLORREF uniLbl = m_setting_data.text_colors.begin()->second;
+            COLORREF uniVal = m_setting_data.text_value_colors.empty() ? uniLbl : m_setting_data.text_value_colors.begin()->second;
             for (const auto& item : all_skin_items)
             {
-                text_colors[item] = m_setting_data.text_colors.begin()->second;
+                text_colors[item] = uniLbl;
+                text_value_colors[item] = uniVal;
             }
         }
 
@@ -1077,11 +1130,15 @@ void CSkinFile::DrawPreview(CDC* pDC, CRect rect)
                     point.SetPoint(layout_item.x, layout_item.y);
                     point.Offset(pos.x, pos.y);
                     CRect rect(point, CSize(layout_item.width, m_layout_info.text_height));
-                    COLORREF text_color = RGB(255, 255, 255);
+                    COLORREF label_color = RGB(255, 255, 255);
                     auto color_it = text_colors.find(iter->first);
                     if (color_it != text_colors.end())
-                        text_color = color_it->second;
-                    DrawSkinText(draw, iter->second, rect, text_color, layout_item.align);
+                        label_color = color_it->second;
+                    COLORREF value_color = label_color;
+                    auto val_it = text_value_colors.find(iter->first);
+                    if (val_it != text_value_colors.end())
+                        value_color = val_it->second;
+                    DrawSkinText(draw, iter->second, rect, label_color, value_color, layout_item.align);
                 }
             }
 
@@ -1097,6 +1154,10 @@ void CSkinFile::DrawPreview(CDC* pDC, CRect rect)
                         cl = iter->second;
                     else if (!text_colors.empty())
                         cl = text_colors.begin()->second;
+                    COLORREF clVal = cl;
+                    auto val_it = text_value_colors.find(plugin_item);
+                    if (val_it != text_value_colors.end())
+                        clVal = val_it->second;
                     //Rectangular region
                     CPoint point;
                     point.SetPoint(layout_item.x, layout_item.y);
@@ -1109,12 +1170,12 @@ void CSkinFile::DrawPreview(CDC* pDC, CRect rect)
                     }
                     if (plugin_item->IsCustomDraw())
                     {
-                        int brightness{ (GetRValue(cl) + GetGValue(cl) + GetBValue(cl)) / 2 };
+                        int brightness{ (GetRValue(clVal) + GetGValue(clVal) + GetBValue(clVal)) / 2 };
                         if (plugin != nullptr && plugin->GetAPIVersion() >= 2)
                         {
-                            plugin->OnExtenedInfo(ITMPlugin::EI_VALUE_TEXT_COLOR, std::to_wstring(cl).c_str());
+                            plugin->OnExtenedInfo(ITMPlugin::EI_VALUE_TEXT_COLOR, std::to_wstring(clVal).c_str());
                         }
-                        draw.GetDC()->SetTextColor(cl);
+                        draw.GetDC()->SetTextColor(clVal);
                         plugin_item->DrawItem(draw.GetDC()->GetSafeHdc(), point.x, point.y, layout_item.width, m_layout_info.text_height, brightness >= 128);
                         if (plugin != nullptr && plugin->GetAPIVersion() >= 8)
                             plugin_item->DrawItemEx(&draw, rect.left, rect.top, rect.Width(), rect.Height(), brightness >= 128);
@@ -1128,7 +1189,7 @@ void CSkinFile::DrawPreview(CDC* pDC, CRect rect)
                         else
                             draw_str.label = m_skin_info.display_text.GetConst(plugin_item).c_str();
                         draw_str.value = plugin_item->GetItemValueSampleText();
-                        DrawSkinText(draw, draw_str, rect, cl, layout_item.align);
+                        DrawSkinText(draw, draw_str, rect, cl, clVal, layout_item.align);
                     }
                 }
             }
@@ -1371,21 +1432,26 @@ void CSkinFile::DrawItemsInfo(IDrawCommon& drawer, Layout& layout, CFont& font) 
         map_str[display_item].value = CommonDisplayItem(display_item).GetItemValueText(true);
     }
 
-    //Get text color
+    //Get text colors (label + independent value color)
     std::map<CommonDisplayItem, COLORREF> text_colors{};
+    std::map<CommonDisplayItem, COLORREF> text_value_colors{};
     if (theApp.m_main_wnd_data.specify_each_item_color)
     {
         text_colors = theApp.m_main_wnd_data.text_colors;
+        text_value_colors = theApp.m_main_wnd_data.text_value_colors.empty() ? theApp.m_main_wnd_data.text_colors : theApp.m_main_wnd_data.text_value_colors;
     }
     else if (!theApp.m_main_wnd_data.text_colors.empty())
     {
+        COLORREF uniLbl = theApp.m_main_wnd_data.text_colors.begin()->second;
+        COLORREF uniVal = theApp.m_main_wnd_data.text_value_colors.empty() ? uniLbl : theApp.m_main_wnd_data.text_value_colors.begin()->second;
         for (const auto& item : theApp.m_plugins.AllDisplayItemsWithPlugins())
         {
-            text_colors[item] = theApp.m_main_wnd_data.text_colors.begin()->second;
+            text_colors[item] = uniLbl;
+            text_value_colors[item] = uniVal;
         }
     }
 
-    // When "Swap upload and download positions" is enabled, swap label, value, AND color together
+    // When "Swap upload and download positions" is enabled, swap label, value, AND both colors together
     const bool swapped_up_down = (!m_layout_info.no_label && theApp.m_main_wnd_data.swap_up_down);
     if (swapped_up_down)
     {
@@ -1396,6 +1462,13 @@ void CSkinFile::DrawItemsInfo(IDrawCommon& drawer, Layout& layout, CFont& font) 
             COLORREF cDn = text_colors.count(TDI_DOWN) ? text_colors[TDI_DOWN] : RGB(255, 255, 255);
             text_colors[TDI_UP] = cDn;
             text_colors[TDI_DOWN] = cUp;
+        }
+        if (text_value_colors.count(TDI_UP) || text_value_colors.count(TDI_DOWN))
+        {
+            COLORREF vUp = text_value_colors.count(TDI_UP) ? text_value_colors[TDI_UP] : (text_colors.count(TDI_UP) ? text_colors[TDI_UP] : RGB(255, 255, 255));
+            COLORREF vDn = text_value_colors.count(TDI_DOWN) ? text_value_colors[TDI_DOWN] : (text_colors.count(TDI_DOWN) ? text_colors[TDI_DOWN] : RGB(255, 255, 255));
+            text_value_colors[TDI_UP] = vDn;
+            text_value_colors[TDI_DOWN] = vUp;
         }
     }
 
@@ -1420,14 +1493,18 @@ void CSkinFile::DrawItemsInfo(IDrawCommon& drawer, Layout& layout, CFont& font) 
             //Rectangular region
             CRect rect(CPoint(layout_item.x, layout_item.y), CSize(layout_item.width, GetEffectiveTextHeight()));
 
-            //Text color (default to white when an item key is missing instead of inserting RGB(0,0,0) black)
-            COLORREF text_color = RGB(255, 255, 255);
+            //Text colors (default to white when missing instead of inserting RGB(0,0,0) black)
+            COLORREF label_color = RGB(255, 255, 255);
             auto color_it = text_colors.find(iter->first);
             if (color_it != text_colors.end())
-                text_color = color_it->second;
+                label_color = color_it->second;
+            COLORREF value_color = label_color;
+            auto val_it = text_value_colors.find(iter->first);
+            if (val_it != text_value_colors.end())
+                value_color = val_it->second;
 
             //Draw text
-            DrawSkinText(drawer, map_str[iter->first], rect, text_color, layout_item.align);
+            DrawSkinText(drawer, map_str[iter->first], rect, label_color, value_color, layout_item.align);
         }
         index++;
     }
@@ -1474,7 +1551,11 @@ void CSkinFile::DrawItemsInfo(IDrawCommon& drawer, Layout& layout, CFont& font) 
                 DrawStr draw_str;
                 draw_str.label = theApp.m_main_wnd_data.disp_str.GetConst(plugin_item).c_str();
                 draw_str.value = plugin_item->GetItemValueText();
-                DrawSkinText(drawer, draw_str, rect, cl, layout_item.align);
+                COLORREF clVal = cl;
+                auto val_it = text_value_colors.find(plugin_item);
+                if (val_it != text_value_colors.end())
+                    clVal = val_it->second;
+                DrawSkinText(drawer, draw_str, rect, cl, clVal, layout_item.align);
             }
         }
     }

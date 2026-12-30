@@ -1196,27 +1196,30 @@ void CTaskBarDlg::OnInitMenu(CMenu* pMenu)
             if (cid == ID_OPEN_TASKBAR_TEXT_SETTINGS || cid == ID_OPEN_TASKBAR_COLOR_SETTINGS)
                 ::DeleteMenu(hMenu, static_cast<UINT>(idx), MF_BYPOSITION);
         }
-        CString subLbl = LocalizedExtras::GetMetricOptionsMenuLabel(false);
-        CString dispLbl = LocalizedExtras::StripQuotedScope(LocalizedExtras::GetDisplayedMetricsTitle(false)) + L"...";
-        CString txtLbl = LocalizedExtras::StripQuotedScope(LocalizedExtras::GetMetricTextsTitle(false)) + L"...";
-        CString colLbl = LocalizedExtras::StripQuotedScope(LocalizedExtras::GetMetricColorsTitle(false)) + L"...";
-        if (hMetricSub == nullptr)
+        CString subLbl = LocalizedExtras::GetMetricOptionsMenuLabel(false) + L"...";
+        // Replace legacy 3-item submenu with a single direct clickable menu item opening the unified window
+        if (hMetricSub != nullptr && metricSubPos >= 0)
         {
-            // Remove flat ID_DISPLAY_SETTINGS and collapse the orphaned separator left behind
-            for (int idx = ::GetMenuItemCount(hMenu) - 1; idx >= 0; --idx)
+            ::DeleteMenu(hMenu, static_cast<UINT>(metricSubPos), MF_BYPOSITION);
+            hMetricSub = nullptr;
+        }
+        bool hasDirect = false;
+        for (int idx = 0; idx < ::GetMenuItemCount(hMenu); ++idx)
+        {
+            if (::GetMenuItemID(hMenu, idx) == ID_DISPLAY_SETTINGS)
             {
-                if (::GetMenuItemID(hMenu, idx) == ID_DISPLAY_SETTINGS)
-                {
-                    ::DeleteMenu(hMenu, static_cast<UINT>(idx), MF_BYPOSITION);
-                    if (idx < ::GetMenuItemCount(hMenu) && ::GetMenuItemID(hMenu, idx) == 0
-                        && idx > 0 && ::GetMenuItemID(hMenu, idx - 1) == 0)
-                    {
-                        ::DeleteMenu(hMenu, static_cast<UINT>(idx), MF_BYPOSITION);
-                    }
-                    break;
-                }
+                MENUITEMINFOW miiDisp{};
+                miiDisp.cbSize = sizeof(miiDisp);
+                miiDisp.fMask = MIIM_STRING;
+                miiDisp.dwTypeData = const_cast<LPWSTR>(subLbl.GetString());
+                ::SetMenuItemInfoW(hMenu, ID_DISPLAY_SETTINGS, FALSE, &miiDisp);
+                hasDirect = true;
+                break;
             }
-            // Insert "Metric Options \"Taskbar\"" directly above "Other Functions" (fallback: "Options...")
+        }
+        if (!hasDirect)
+        {
+            // Collapse orphaned separator if present
             int insertPos = -1, optPos = -1;
             for (int idx = 0; idx < ::GetMenuItemCount(hMenu); ++idx)
             {
@@ -1239,42 +1242,9 @@ void CTaskBarDlg::OnInitMenu(CMenu* pMenu)
                 insertPos = optPos;
             if (insertPos >= 0)
             {
-                hMetricSub = ::CreatePopupMenu();
-                ::AppendMenuW(hMetricSub, MF_STRING, ID_DISPLAY_SETTINGS, dispLbl.GetString());
-                ::AppendMenuW(hMetricSub, MF_STRING, ID_OPEN_TASKBAR_TEXT_SETTINGS, txtLbl.GetString());
-                ::AppendMenuW(hMetricSub, MF_STRING, ID_OPEN_TASKBAR_COLOR_SETTINGS, colLbl.GetString());
-                CMenuIcon::AddIconToMenuItem(hMetricSub, ID_DISPLAY_SETTINGS, FALSE, theApp.GetMenuIcon(IDI_ITEM));
-                CMenuIcon::AddIconToMenuItem(hMetricSub, ID_OPEN_TASKBAR_TEXT_SETTINGS, FALSE, DarkMode::CreateMonochromeMenuIcon(7, theApp.DPI(16)));
-                CMenuIcon::AddIconToMenuItem(hMetricSub, ID_OPEN_TASKBAR_COLOR_SETTINGS, FALSE, theApp.GetMenuIcon(IDI_TASKBAR_WINDOW));
-                ::InsertMenuW(hMenu, static_cast<UINT>(insertPos), MF_BYPOSITION | MF_POPUP, reinterpret_cast<UINT_PTR>(hMetricSub), subLbl.GetString());
-                CMenuIcon::AddIconToMenuItem(hMenu, static_cast<UINT>(insertPos), TRUE, theApp.GetMenuIcon(IDI_ITEM));
+                ::InsertMenuW(hMenu, static_cast<UINT>(insertPos), MF_BYPOSITION | MF_STRING, ID_DISPLAY_SETTINGS, subLbl.GetString());
+                CMenuIcon::AddIconToMenuItem(hMenu, ID_DISPLAY_SETTINGS, FALSE, theApp.GetMenuIcon(IDI_ITEM));
             }
-        }
-        else
-        {
-            MENUITEMINFOW miiSub{};
-            miiSub.cbSize = sizeof(miiSub);
-            miiSub.fMask = MIIM_STRING;
-            miiSub.dwTypeData = const_cast<LPWSTR>(subLbl.GetString());
-            ::SetMenuItemInfoW(hMenu, static_cast<UINT>(metricSubPos), TRUE, &miiSub);
-
-            MENUITEMINFOW miiDisp{};
-            miiDisp.cbSize = sizeof(miiDisp);
-            miiDisp.fMask = MIIM_STRING;
-            miiDisp.dwTypeData = const_cast<LPWSTR>(dispLbl.GetString());
-            ::SetMenuItemInfoW(hMetricSub, ID_DISPLAY_SETTINGS, FALSE, &miiDisp);
-
-            MENUITEMINFOW miiTxt{};
-            miiTxt.cbSize = sizeof(miiTxt);
-            miiTxt.fMask = MIIM_STRING;
-            miiTxt.dwTypeData = const_cast<LPWSTR>(txtLbl.GetString());
-            ::SetMenuItemInfoW(hMetricSub, ID_OPEN_TASKBAR_TEXT_SETTINGS, FALSE, &miiTxt);
-
-            MENUITEMINFOW miiCol{};
-            miiCol.cbSize = sizeof(miiCol);
-            miiCol.fMask = MIIM_STRING;
-            miiCol.dwTypeData = const_cast<LPWSTR>(colLbl.GetString());
-            ::SetMenuItemInfoW(hMetricSub, ID_OPEN_TASKBAR_COLOR_SETTINGS, FALSE, &miiCol);
         }
     }
 

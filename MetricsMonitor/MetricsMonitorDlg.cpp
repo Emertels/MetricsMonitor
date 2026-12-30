@@ -26,6 +26,7 @@
 #include "BackupManager.h"
 #include "UpdateDlg.h"
 #include "WidgetDisplayItemsDlg.h"
+#include "UnifiedMetricsDlg.h"
 
 namespace
 {
@@ -1300,6 +1301,8 @@ void CMetricsMonitorDlg::ApplySkin(int skin_index, bool save_config)
         {
             if (cur_skin_data.text_colors.find(item) == cur_skin_data.text_colors.end())
                 cur_skin_data.text_colors[item] = RGB(255, 255, 255);
+            if (cur_skin_data.text_value_colors.find(item) == cur_skin_data.text_value_colors.end())
+                cur_skin_data.text_value_colors[item] = cur_skin_data.text_colors[item];
         }
     }
     theApp.m_main_wnd_data.FormSkinSettingData(cur_skin_data);
@@ -1328,6 +1331,7 @@ void CMetricsMonitorDlg::ApplySkin(int skin_index, bool save_config)
     Invalidate(FALSE);
     UpdateWindow();
     WidgetDisplayItemsDlg::RefreshIfOpen();
+    UnifiedMetricsDlg::RefreshIfOpen(true);
     RefreshMetricActiveDots(true);
 
     if (save_config)
@@ -2777,51 +2781,35 @@ void CMetricsMonitorDlg::OnInitMenu(CMenu* pMenu)
                 }
             }
         }
-        CString subLbl = LocalizedExtras::GetMetricOptionsMenuLabel(true);
-        CString dispLbl = LocalizedExtras::StripQuotedScope(LocalizedExtras::GetDisplayedMetricsTitle(true)) + L"...";
-        CString txtLbl = LocalizedExtras::StripQuotedScope(LocalizedExtras::GetMetricTextsTitle(true)) + L"...";
-        CString colLbl = LocalizedExtras::StripQuotedScope(LocalizedExtras::GetMetricColorsTitle(true)) + L"...";
-        if (hMetricSub == nullptr)
+        CString subLbl = LocalizedExtras::GetMetricOptionsMenuLabel(true) + L"...";
+        // Single direct menu item opening the unified Metric Options "Desktop" window (no 3-item submenu)
+        bool hasDirect = false;
+        for (int idx = 0; idx < ::GetMenuItemCount(hMenu); ++idx)
+        {
+            if (::GetMenuItemID(hMenu, idx) == ID_OPEN_MAIN_DISPLAY_SETTINGS)
+            {
+                MENUITEMINFOW miiDirect{};
+                miiDirect.cbSize = sizeof(miiDirect);
+                miiDirect.fMask = MIIM_STRING;
+                miiDirect.dwTypeData = const_cast<LPWSTR>(subLbl.GetString());
+                ::SetMenuItemInfoW(hMenu, ID_OPEN_MAIN_DISPLAY_SETTINGS, FALSE, &miiDirect);
+                hasDirect = true;
+                break;
+            }
+        }
+        if (hMetricSub != nullptr && metricSubPos >= 0)
+        {
+            ::DeleteMenu(hMenu, static_cast<UINT>(metricSubPos), MF_BYPOSITION);
+            hMetricSub = nullptr;
+        }
+        if (!hasDirect)
         {
             int insertPos = (otherPos >= 0) ? otherPos : optPos;
             if (insertPos >= 0)
             {
-                hMetricSub = ::CreatePopupMenu();
-                ::AppendMenuW(hMetricSub, MF_STRING, ID_OPEN_MAIN_DISPLAY_SETTINGS, dispLbl.GetString());
-                ::AppendMenuW(hMetricSub, MF_STRING, ID_OPEN_MAIN_TEXT_SETTINGS, txtLbl.GetString());
-                ::AppendMenuW(hMetricSub, MF_STRING, ID_OPEN_MAIN_COLOR_SETTINGS, colLbl.GetString());
-                CMenuIcon::AddIconToMenuItem(hMetricSub, ID_OPEN_MAIN_DISPLAY_SETTINGS, FALSE, theApp.GetMenuIcon(IDI_ITEM));
-                CMenuIcon::AddIconToMenuItem(hMetricSub, ID_OPEN_MAIN_TEXT_SETTINGS, FALSE, DarkMode::CreateMonochromeMenuIcon(7, theApp.DPI(16)));
-                CMenuIcon::AddIconToMenuItem(hMetricSub, ID_OPEN_MAIN_COLOR_SETTINGS, FALSE, theApp.GetMenuIcon(IDI_MAIN_WINDOW));
-                ::InsertMenuW(hMenu, static_cast<UINT>(insertPos), MF_BYPOSITION | MF_POPUP, reinterpret_cast<UINT_PTR>(hMetricSub), subLbl.GetString());
-                CMenuIcon::AddIconToMenuItem(hMenu, static_cast<UINT>(insertPos), TRUE, theApp.GetMenuIcon(IDI_ITEM));
+                ::InsertMenuW(hMenu, static_cast<UINT>(insertPos), MF_BYPOSITION | MF_STRING, ID_OPEN_MAIN_DISPLAY_SETTINGS, subLbl.GetString());
+                CMenuIcon::AddIconToMenuItem(hMenu, ID_OPEN_MAIN_DISPLAY_SETTINGS, FALSE, theApp.GetMenuIcon(IDI_ITEM));
             }
-        }
-        else
-        {
-            MENUITEMINFOW miiSub{};
-            miiSub.cbSize = sizeof(miiSub);
-            miiSub.fMask = MIIM_STRING;
-            miiSub.dwTypeData = const_cast<LPWSTR>(subLbl.GetString());
-            ::SetMenuItemInfoW(hMenu, static_cast<UINT>(metricSubPos), TRUE, &miiSub);
-
-            MENUITEMINFOW miiDisp{};
-            miiDisp.cbSize = sizeof(miiDisp);
-            miiDisp.fMask = MIIM_STRING;
-            miiDisp.dwTypeData = const_cast<LPWSTR>(dispLbl.GetString());
-            ::SetMenuItemInfoW(hMetricSub, ID_OPEN_MAIN_DISPLAY_SETTINGS, FALSE, &miiDisp);
-
-            MENUITEMINFOW miiTxt{};
-            miiTxt.cbSize = sizeof(miiTxt);
-            miiTxt.fMask = MIIM_STRING;
-            miiTxt.dwTypeData = const_cast<LPWSTR>(txtLbl.GetString());
-            ::SetMenuItemInfoW(hMetricSub, ID_OPEN_MAIN_TEXT_SETTINGS, FALSE, &miiTxt);
-
-            MENUITEMINFOW miiCol{};
-            miiCol.cbSize = sizeof(miiCol);
-            miiCol.fMask = MIIM_STRING;
-            miiCol.dwTypeData = const_cast<LPWSTR>(colLbl.GetString());
-            ::SetMenuItemInfoW(hMetricSub, ID_OPEN_MAIN_COLOR_SETTINGS, FALSE, &miiCol);
         }
         // Rebuild Widget Opacity submenu with exact 10% steps from 100% down to 10%
         if (hOpacitySub)
@@ -3058,6 +3046,7 @@ void CMetricsMonitorDlg::OnShowCpuMemory()
             pOpt->m_tab1_dlg.SyncWidgetExtrasLive();
     }
     RefreshMetricActiveDots(true);
+    UnifiedMetricsDlg::RefreshIfOpen(true);
     theApp.SaveConfig();
 }
 
@@ -3219,6 +3208,7 @@ void CMetricsMonitorDlg::OnShowMainWnd()
             pOpt->m_tab1_dlg.SyncWidgetExtrasLive();
     }
     RefreshMetricActiveDots(true);
+    UnifiedMetricsDlg::RefreshIfOpen(true);
     theApp.SaveConfig();
 }
 
@@ -3411,6 +3401,7 @@ void CMetricsMonitorDlg::SetOpacityLive(int transparency, bool save_config)
             pOpt->m_tab1_dlg.SyncWidgetExtrasLive();
     }
     RefreshMetricActiveDots(true);
+    UnifiedMetricsDlg::RefreshIfOpen(true);
     theApp.SaveConfig();
 }
 
@@ -3764,207 +3755,32 @@ void CMetricsMonitorDlg::HighlightWidgetMetricRow(CommonDisplayItem item, HWND s
 
 void CMetricsMonitorDlg::OnDisplaySettings()
 {
-    HWND existing = CBaseDialog::GetUniqueHandel(_T("SetItemOrderDlg"));
-    if (existing != NULL && ::IsWindow(existing))
-    {
-        ::ShowWindow(existing, SW_RESTORE);
-        ::SetForegroundWindow(existing);
-        return;
-    }
-    CSetItemOrderDlg* pDlg = new CSetItemOrderDlg(CWnd::GetDesktopWindow());
-    pDlg->SetModeless(true);
-    pDlg->SetItemOrder(theApp.m_taskbar_data.item_order.GetItemOrderConst());
-    pDlg->SetDisplayItem(theApp.m_taskbar_data.display_item);
-    pDlg->SetPluginDisplayItem(theApp.m_taskbar_data.plugin_display_item);
-    pDlg->SetApplyCallback([](const std::vector<int>& order, const DisplayItemSet& items, const StringSet& plugins) {
-        theApp.m_taskbar_data.item_order.SetOrder(order);
-        theApp.m_taskbar_data.display_item = items;
-        theApp.m_taskbar_data.plugin_display_item = plugins;
-        HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
-        if (hOpt != NULL && ::IsWindow(hOpt))
-        {
-            if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
-            {
-                pOpt->m_tab2_dlg.m_data.item_order.SetOrder(order);
-                pOpt->m_tab2_dlg.m_data.display_item = items;
-                pOpt->m_tab2_dlg.m_data.plugin_display_item = plugins;
-                pOpt->SnapshotSavedData();
-            }
-        }
-        CMetricsMonitorDlg::SyncTaskbarMetricDialogsOrder(order);
-        if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
-        {
-            if (pMain->GetTaskbarWindow())
-                pMain->GetTaskbarWindow()->WidthChanged();
-        }
-        theApp.SaveConfig();
-    });
-    if (pDlg->Create(IDD_SELECT_ORDER_DIALOG, CWnd::GetDesktopWindow()))
-        pDlg->ShowWindow(SW_SHOW);
-    else
-        delete pDlg;
+    UnifiedMetricsDlg::OpenOrFocus(false);
 }
 
 void CMetricsMonitorDlg::OnOpenMainDisplaySettings()
 {
-    WidgetDisplayItemsDlg::OpenOrFocus();
+    UnifiedMetricsDlg::OpenOrFocus(true);
 }
 
 void CMetricsMonitorDlg::OnOpenMainColorSettings()
 {
-    HWND existing = CBaseDialog::GetUniqueHandel(_T("MainWndColorDlg"));
-    if (existing != NULL && ::IsWindow(existing))
-    {
-        ::ShowWindow(existing, SW_RESTORE);
-        ::SetForegroundWindow(existing);
-        return;
-    }
-    CMainWndColorDlg* pDlg = new CMainWndColorDlg(theApp.m_main_wnd_data.text_colors, CWnd::GetDesktopWindow());
-    pDlg->SetModeless(true);
-    pDlg->SetApplyCallback([](const std::map<CommonDisplayItem, COLORREF>& colors) {
-        theApp.m_main_wnd_data.specify_each_item_color = true;
-        theApp.m_main_wnd_data.text_colors = colors;
-        HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
-        if (hOpt != NULL && ::IsWindow(hOpt))
-        {
-            if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
-            {
-                pOpt->m_tab1_dlg.m_data.specify_each_item_color = true;
-                pOpt->m_tab1_dlg.CheckDlgButton(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK, BST_CHECKED);
-                pOpt->m_tab1_dlg.ApplyMainWndColorsLive(colors);
-                pOpt->SnapshotSavedData();
-            }
-        }
-        if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
-        {
-            pMain->SetTextFont();
-            pMain->Invalidate(FALSE);
-            pMain->UpdateWindow();
-        }
-        theApp.SaveConfig();
-    });
-    if (pDlg->Create(IDD_MAIN_COLOR_DIALOG, CWnd::GetDesktopWindow()))
-        pDlg->ShowWindow(SW_SHOW);
-    else
-        delete pDlg;
+    UnifiedMetricsDlg::OpenOrFocus(true);
 }
 
 void CMetricsMonitorDlg::OnOpenTaskbarTextSettings()
 {
-    HWND existing = CBaseDialog::GetUniqueHandel(_T("DisplayTextSettingDlg_Taskbar"));
-    if (existing != NULL && ::IsWindow(existing))
-    {
-        ::ShowWindow(existing, SW_RESTORE);
-        ::SetForegroundWindow(existing);
-        return;
-    }
-    CDisplayTextSettingDlg* pDlg = new CDisplayTextSettingDlg(theApp.m_taskbar_data.disp_str, false, CWnd::GetDesktopWindow());
-    pDlg->SetModeless(true);
-    pDlg->SetApplyCallback([](const DispStrings& updated) {
-        theApp.m_taskbar_data.disp_str = updated;
-        HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
-        if (hOpt != NULL && ::IsWindow(hOpt))
-        {
-            if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
-            {
-                pOpt->m_tab2_dlg.m_data.disp_str = updated;
-                pOpt->SnapshotSavedData();
-            }
-        }
-        if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
-        {
-            if (pMain->GetTaskbarWindow())
-                pMain->GetTaskbarWindow()->WidthChanged();
-        }
-        theApp.SaveConfig();
-    });
-    if (pDlg->Create(IDD_DISPLAY_TEXT_SETTINGS_DIALOG, CWnd::GetDesktopWindow()))
-        pDlg->ShowWindow(SW_SHOW);
-    else
-        delete pDlg;
+    UnifiedMetricsDlg::OpenOrFocus(false);
 }
 
 void CMetricsMonitorDlg::OnOpenMainTextSettings()
 {
-    bool forMain = !m_skin.GetLayoutInfo().no_label;
-    LPCTSTR dlgKey = forMain ? _T("DisplayTextSettingDlg_Main") : _T("DisplayTextSettingDlg_Taskbar");
-    HWND existing = CBaseDialog::GetUniqueHandel(dlgKey);
-    if (existing != NULL && ::IsWindow(existing))
-    {
-        ::ShowWindow(existing, SW_RESTORE);
-        ::SetForegroundWindow(existing);
-        return;
-    }
-    if (!forMain)
-    {
-        OnOpenTaskbarTextSettings();
-        return;
-    }
-    CDisplayTextSettingDlg* pDlg = new CDisplayTextSettingDlg(theApp.m_main_wnd_data.disp_str, true, CWnd::GetDesktopWindow());
-    pDlg->SetModeless(true);
-    pDlg->SetApplyCallback([](const DispStrings& updated) {
-        theApp.m_main_wnd_data.disp_str = updated;
-        HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
-        if (hOpt != NULL && ::IsWindow(hOpt))
-        {
-            if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
-            {
-                pOpt->m_tab1_dlg.m_data.disp_str = updated;
-                pOpt->SnapshotSavedData();
-            }
-        }
-        if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
-        {
-            pMain->SetTextFont();
-            pMain->Invalidate(FALSE);
-        }
-        theApp.SaveConfig();
-    });
-    if (pDlg->Create(IDD_DISPLAY_TEXT_SETTINGS_DIALOG, CWnd::GetDesktopWindow()))
-        pDlg->ShowWindow(SW_SHOW);
-    else
-        delete pDlg;
+    UnifiedMetricsDlg::OpenOrFocus(true);
 }
 
 void CMetricsMonitorDlg::OnOpenTaskbarColorSettings()
 {
-    HWND existing = CBaseDialog::GetUniqueHandel(_T("TaskbarColorDlg"));
-    if (existing != NULL && ::IsWindow(existing))
-    {
-        ::ShowWindow(existing, SW_RESTORE);
-        ::SetForegroundWindow(existing);
-        return;
-    }
-    CTaskbarColorDlg* pDlg = new CTaskbarColorDlg(theApp.m_taskbar_data.text_colors, CWnd::GetDesktopWindow());
-    pDlg->SetModeless(true);
-    pDlg->SetApplyCallback([](const std::map<CommonDisplayItem, TaskbarItemColor>& colors) {
-        theApp.m_taskbar_data.specify_each_item_color = true;
-        theApp.m_taskbar_data.text_colors = colors;
-        HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
-        if (hOpt != NULL && ::IsWindow(hOpt))
-        {
-            if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
-            {
-                pOpt->m_tab2_dlg.m_data.specify_each_item_color = true;
-                pOpt->m_tab2_dlg.CheckDlgButton(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK, BST_CHECKED);
-                pOpt->m_tab2_dlg.ApplyTaskbarColorsLive(colors);
-                pOpt->SnapshotSavedData();
-            }
-        }
-        if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
-        {
-            if (pMain->GetTaskbarWindow())
-            {
-                pMain->GetTaskbarWindow()->Invalidate(FALSE);
-                pMain->GetTaskbarWindow()->UpdateWindow();
-            }
-        }
-        theApp.SaveConfig();
-    });
-    if (pDlg->Create(IDD_TASKBAR_COLOR_DIALOG, CWnd::GetDesktopWindow()))
-        pDlg->ShowWindow(SW_SHOW);
-    else
-        delete pDlg;
+    UnifiedMetricsDlg::OpenOrFocus(false);
 }
 
 

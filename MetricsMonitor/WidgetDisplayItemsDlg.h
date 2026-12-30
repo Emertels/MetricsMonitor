@@ -553,7 +553,7 @@ namespace WidgetDisplayItemsDlg
             DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
 
         st.hList = ::CreateWindowExW(0, L"LISTBOX", L"",
-            WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_BORDER | WS_VSCROLL | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | LBS_NOINTEGRALHEIGHT | LBS_NOTIFY,
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_BORDER | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | LBS_NOINTEGRALHEIGHT | LBS_NOTIFY,
             0, 0, 100, 100, st.hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(IDC_WDI_LIST)),
             ::GetModuleHandleW(nullptr), nullptr);
         st.hBtnReset = ::CreateWindowExW(0, L"BUTTON", L"",

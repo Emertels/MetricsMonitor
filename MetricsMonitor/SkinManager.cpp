@@ -39,8 +39,11 @@ void CSkinManager::Init()
                 skin_file.GetSkinDisplayItems(skin_all_items);
 
                 SkinSettingData data;
-                //Text color
-                ini.LoadMainWndColors(app_name.c_str(), L"text_color", skin_all_items, data.text_colors, RGB(255, 255, 255)); //Default missing colors to white instead of dark green/black
+                //Text color (label + optional independent value color; fall back to label color for legacy configs)
+                ini.LoadMainWndColors(app_name.c_str(), L"text_color", skin_all_items, data.text_colors, RGB(255, 255, 255));
+                data.text_value_colors = data.text_colors;
+                if (!ini.GetString(app_name.c_str(), L"text_value_color", L"").empty())
+                    ini.LoadMainWndColors(app_name.c_str(), L"text_value_color", skin_all_items, data.text_value_colors, RGB(255, 255, 255));
                 data.specify_each_item_color = ini.GetBool(app_name.c_str(), L"specify_each_item_color", false);
                 //Font
                 FontInfo default_font{};
@@ -133,8 +136,9 @@ void CSkinManager::Save()
     for (const auto& data : m_skin_setting_data_map)
     {
         std::wstring app_name = SKIN_SETTINGS_PREFIX + data.first;
-        //Text color
+        //Text color (save both label color and value color for full backup parity)
         ini.SaveMainWndColors(app_name.c_str(), L"text_color", data.second.text_colors);
+        ini.SaveMainWndColors(app_name.c_str(), L"text_value_color", data.second.text_value_colors.empty() ? data.second.text_colors : data.second.text_value_colors);
         ini.WriteBool(app_name.c_str(), L"specify_each_item_color", data.second.specify_each_item_color);
         //Font
         ini.SaveFontData(app_name.c_str(), data.second.font);
@@ -171,7 +175,9 @@ void CSkinManager::SkinSettingDataFronSkin(SkinSettingData& skin_setting_data, c
 
     for (const auto& item : skin_all_items)
     {
-        skin_setting_data.text_colors[item] = skin_file.GetSkinInfo().TextColor(i);
+        COLORREF c = skin_file.GetSkinInfo().TextColor(i);
+        skin_setting_data.text_colors[item] = c;
+        skin_setting_data.text_value_colors[item] = c;
         i++;
     }
     //Get skin font

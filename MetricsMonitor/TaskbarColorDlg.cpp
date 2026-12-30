@@ -226,8 +226,8 @@ void CTaskbarColorDlg::LayoutControls()
     if (rect.Width() > 40)
     {
         int width0 = rect.Width() / 2;
-        int width1 = (rect.Width() - width0 - 1) / 2;
-        int width2 = rect.Width() - width0 - width1 - 1;
+        int width1 = (rect.Width() - width0) / 2;
+        int width2 = rect.Width() - width0 - width1;
         m_list_ctrl.SetColumnWidth(0, width0);
         m_list_ctrl.SetColumnWidth(1, width1);
         m_list_ctrl.SetColumnWidth(2, width2);
@@ -258,7 +258,7 @@ void CTaskbarColorDlg::OnDestroy()
     CBaseDialog::OnDestroy();
 }
 
-void CTaskbarColorDlg::FlashItem(CommonDisplayItem item)
+void CTaskbarColorDlg::FlashItem(CommonDisplayItem item, bool singlePulse)
 {
     if (!::IsWindow(m_hWnd) || !::IsWindow(m_list_ctrl.GetSafeHwnd()))
         return;
@@ -275,10 +275,10 @@ void CTaskbarColorDlg::FlashItem(CommonDisplayItem item)
         return;
     m_list_ctrl.EnsureVisible(targetRow, FALSE);
     m_flash_row = targetRow;
-    m_flash_ticks = 6; // 3 crisp blue highlight pulses (~660 ms)
+    m_flash_ticks = singlePulse ? 1 : 6; // 1 crisp pulse on source click, 3 pulses on sibling dialogs
     m_list_ctrl.SetFlashRow(m_flash_row, true);
     KillTimer(TIMER_FLASH_ROW);
-    SetTimer(TIMER_FLASH_ROW, 110, nullptr);
+    SetTimer(TIMER_FLASH_ROW, singlePulse ? 180 : 110, nullptr);
 }
 
 void CTaskbarColorDlg::OnTimer(UINT_PTR nIDEvent)
@@ -368,7 +368,7 @@ void CTaskbarColorDlg::OnNMClickList1(NMHDR *pNMHDR, LRESULT *pResult)
     {
         m_list_ctrl.SetItemState(index, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
         if (col == 0)
-            FlashItem(m_ordered_items[index]);
+            FlashItem(m_ordered_items[index], true);
         CMetricsMonitorDlg::HighlightTaskbarMetricRow(m_ordered_items[index], m_hWnd);
     }
     PickColorAt(index, col);

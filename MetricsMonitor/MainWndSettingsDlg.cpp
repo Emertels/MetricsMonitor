@@ -4,6 +4,7 @@
 #include "stdafx.h"
 #include "MetricsMonitor.h"
 #include "MainWndSettingsDlg.h"
+#include "UnifiedMetricsDlg.h"
 #include "afxdialogex.h"
 #include "CMFCColorDialogEx.h"
 #include "DisplayTextSettingDlg.h"
@@ -821,15 +822,22 @@ void CMainWndSettingsDlg::DrawStaticColor()
         return;
     if (m_data.specify_each_item_color)
     {
-        int color_num{ static_cast<int>(m_data.text_colors.size()) };
+        int color_num{ static_cast<int>(m_data.text_colors.size()) * 2 };
         if (color_num > 16)
             color_num = 16;
         m_color_static.SetColorNum(color_num);
         int index{};
         for (const auto& item : m_data.text_colors)
         {
+            if (index >= color_num) break;
             m_color_static.SetFillColor(index, item.second);
-            index++;
+            COLORREF valClr = item.second;
+            auto itV = m_data.text_value_colors.find(item.first);
+            if (itV != m_data.text_value_colors.end())
+                valClr = itV->second;
+            if (index + 1 < color_num)
+                m_color_static.SetFillColor(index + 1, valClr);
+            index += 2;
         }
         m_color_static.Invalidate();
     }
@@ -841,10 +849,11 @@ void CMainWndSettingsDlg::DrawStaticColor()
     }
 }
 
-void CMainWndSettingsDlg::ApplyMainWndColorsLive(const std::map<CommonDisplayItem, COLORREF>& colors)
+void CMainWndSettingsDlg::ApplyMainWndColorsLive(const std::map<CommonDisplayItem, COLORREF>& colors, const std::map<CommonDisplayItem, COLORREF>& value_colors)
 {
     m_data.specify_each_item_color = true;
     m_data.text_colors = colors;
+    m_data.text_value_colors = value_colors;
     if (::IsWindow(GetSafeHwnd()))
         CheckDlgButton(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK, BST_CHECKED);
     DrawStaticColor();
@@ -1309,48 +1318,20 @@ afx_msg LRESULT CMainWndSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
         //Set text color
         if (m_data.specify_each_item_color)
         {
-            HWND existing = CBaseDialog::GetUniqueHandel(_T("MainWndColorDlg"));
-            if (existing != NULL && ::IsWindow(existing))
-            {
-                ::ShowWindow(existing, SW_RESTORE);
-                ::SetForegroundWindow(existing);
-                break;
-            }
-            CMainWndColorDlg* pDlg = new CMainWndColorDlg(m_data.text_colors, CWnd::GetDesktopWindow());
-            pDlg->SetModeless(true);
-            pDlg->SetApplyCallback([](const std::map<CommonDisplayItem, COLORREF>& colors) {
-                theApp.m_main_wnd_data.specify_each_item_color = true;
-                theApp.m_main_wnd_data.text_colors = colors;
-                HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
-                if (hOpt != NULL && ::IsWindow(hOpt))
-                {
-                    if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
-                    {
-                        pOpt->m_tab1_dlg.m_data.specify_each_item_color = true;
-                        pOpt->m_tab1_dlg.CheckDlgButton(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK, BST_CHECKED);
-                        pOpt->m_tab1_dlg.ApplyMainWndColorsLive(colors);
-                        pOpt->SnapshotSavedData();
-                    }
-                }
-                if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
-                {
-                    pMain->SetTextFont();
-                    pMain->Invalidate(FALSE);
-                    pMain->UpdateWindow();
-                }
-                theApp.SaveConfig();
-            });
-            if (pDlg->Create(IDD_MAIN_COLOR_DIALOG, CWnd::GetDesktopWindow()))
-                pDlg->ShowWindow(SW_SHOW);
-            else
-                delete pDlg;
+            UnifiedMetricsDlg::OpenOrFocus(true);
+            break;
         }
         else if (!m_data.text_colors.empty())
         {
             CMFCColorDialogEx colorDlg(m_data.text_colors.begin()->second, 0, this);
             if (colorDlg.DoModal() == IDOK)
             {
-                m_data.text_colors.begin()->second = colorDlg.GetColor();
+                COLORREF c = colorDlg.GetColor();
+                m_data.text_colors.begin()->second = c;
+                if (!m_data.text_value_colors.empty())
+                    m_data.text_value_colors.begin()->second = c;
+                else
+                    m_data.text_value_colors[m_data.text_colors.begin()->first] = c;
                 DrawStaticColor();
             }
         }
@@ -1372,18 +1353,23 @@ void CMainWndSettingsDlg::OnBnClickedSpecifyEachItemColorCheck()
         constexpr COLORREF kWhite = RGB(255, 255, 255);
         for (auto& kv : m_data.text_colors)
             kv.second = kWhite;
+        for (auto& kv : m_data.text_value_colors)
+            kv.second = kWhite;
         if (CMetricsMonitorDlg* pMainWnd = CMetricsMonitorDlg::Instance())
         {
             std::set<CommonDisplayItem> all_skin_items;
             pMainWnd->GetCurSkin().GetSkinDisplayItems(all_skin_items);
             for (const auto& it : all_skin_items)
+            {
                 m_data.text_colors[it] = kWhite;
+                m_data.text_value_colors[it] = kWhite;
+            }
         }
         HWND hCol = CBaseDialog::GetUniqueHandel(_T("MainWndColorDlg"));
         if (hCol != NULL && ::IsWindow(hCol))
         {
             if (auto* pCol = dynamic_cast<CMainWndColorDlg*>(CWnd::FromHandlePermanent(hCol)))
-                pCol->ReloadColors(m_data.text_colors);
+                pCol->ReloadColors(m_data.text_colors, m_data.text_value_colors);
         }
     }
     DrawStaticColor();
@@ -1443,34 +1429,7 @@ void CMainWndSettingsDlg::OnBnClickedBrowseButton()
 
 void CMainWndSettingsDlg::OnBnClickedDisplayTextSettingButton()
 {
-    HWND existing = CBaseDialog::GetUniqueHandel(_T("DisplayTextSettingDlg_Main"));
-    if (existing != NULL && ::IsWindow(existing))
-    {
-        ::ShowWindow(existing, SW_RESTORE);
-        ::SetForegroundWindow(existing);
-        return;
-    }
-    CDisplayTextSettingDlg* pDlg = new CDisplayTextSettingDlg(m_data.disp_str, true, CWnd::GetDesktopWindow());
-    pDlg->SetModeless(true);
-    pDlg->SetApplyCallback([](const DispStrings& updated) {
-        theApp.m_main_wnd_data.disp_str = updated;
-        HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
-        if (hOpt != NULL && ::IsWindow(hOpt))
-        {
-            if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
-                pOpt->m_tab1_dlg.m_data.disp_str = updated;
-        }
-        if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
-        {
-            pMain->SetTextFont();
-            pMain->Invalidate(FALSE);
-        }
-        theApp.SaveConfig();
-    });
-    if (pDlg->Create(IDD_DISPLAY_TEXT_SETTINGS_DIALOG, CWnd::GetDesktopWindow()))
-        pDlg->ShowWindow(SW_SHOW);
-    else
-        delete pDlg;
+    UnifiedMetricsDlg::OpenOrFocus(true);
 }
 
 
@@ -1518,6 +1477,7 @@ void CMainWndSettingsDlg::OnBnClickedResotreSkinDefaultButton()
         CSkinManager::SkinSettingDataFronSkin(skin_setting_data, pMainWnd->GetCurSkin());
         // Restore the skin's own default colors and specify_each_item_color flag from skin.xml
         m_data.text_colors = skin_setting_data.text_colors;
+        m_data.text_value_colors = skin_setting_data.text_value_colors.empty() ? skin_setting_data.text_colors : skin_setting_data.text_value_colors;
         std::set<CommonDisplayItem> all_skin_items;
         pMainWnd->GetCurSkin().GetSkinDisplayItems(all_skin_items);
         COLORREF fallbackClr = m_data.text_colors.empty() ? RGB(255, 255, 255) : m_data.text_colors.begin()->second;
@@ -1525,6 +1485,8 @@ void CMainWndSettingsDlg::OnBnClickedResotreSkinDefaultButton()
         {
             if (m_data.text_colors.find(it) == m_data.text_colors.end())
                 m_data.text_colors[it] = fallbackClr;
+            if (m_data.text_value_colors.find(it) == m_data.text_value_colors.end())
+                m_data.text_value_colors[it] = m_data.text_colors[it];
         }
         m_data.specify_each_item_color = skin_setting_data.specify_each_item_color;
         m_data.font = skin_setting_data.font;
@@ -1539,7 +1501,7 @@ void CMainWndSettingsDlg::OnBnClickedResotreSkinDefaultButton()
         if (hCol != NULL && ::IsWindow(hCol))
         {
             if (auto* pCol = dynamic_cast<CMainWndColorDlg*>(CWnd::FromHandlePermanent(hCol)))
-                pCol->ReloadColors(m_data.text_colors);
+                pCol->ReloadColors(m_data.text_colors, m_data.text_value_colors);
         }
         PostResizeLayout();
     }
@@ -1636,8 +1598,7 @@ void CMainWndSettingsDlg::OnBnClickedResetWidgetPos()
 
 void CMainWndSettingsDlg::OnBnClickedWidgetMetricTexts()
 {
-    if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
-        pMain->PostMessage(WM_COMMAND, 0x7713, 0); // ID_OPEN_MAIN_TEXT_SETTINGS
+    UnifiedMetricsDlg::OpenOrFocus(true);
 }
 
 void CMainWndSettingsDlg::SyncWidgetExtrasLive()

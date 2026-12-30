@@ -12,11 +12,12 @@ class CMainWndColorDlg : public CBaseDialog
 	DECLARE_DYNAMIC(CMainWndColorDlg)
 
 public:
-	CMainWndColorDlg(const std::map<CommonDisplayItem, COLORREF>& colors, CWnd* pParent = NULL);   // Standard constructor
+    CMainWndColorDlg(const std::map<CommonDisplayItem, COLORREF>& colors, const std::map<CommonDisplayItem, COLORREF>& value_colors = {}, CWnd* pParent = NULL);   // Standard constructor
 	virtual ~CMainWndColorDlg();
 
     const std::map<CommonDisplayItem, COLORREF>& GetColors() const { return m_colors; }
-    void SetApplyCallback(std::function<void(const std::map<CommonDisplayItem, COLORREF>&)> cb) { m_apply_cb = std::move(cb); }
+    const std::map<CommonDisplayItem, COLORREF>& GetValueColors() const { return m_value_colors; }
+    void SetApplyCallback(std::function<void(const std::map<CommonDisplayItem, COLORREF>&, const std::map<CommonDisplayItem, COLORREF>&)> cb) { m_apply_cb = std::move(cb); }
 
 // Dialog data
 #ifdef AFX_DESIGN_TIME
@@ -24,7 +25,8 @@ public:
 #endif
 protected:
     std::map<CommonDisplayItem, COLORREF> m_colors;
-    std::function<void(const std::map<CommonDisplayItem, COLORREF>&)> m_apply_cb;
+    std::map<CommonDisplayItem, COLORREF> m_value_colors;
+    std::function<void(const std::map<CommonDisplayItem, COLORREF>&, const std::map<CommonDisplayItem, COLORREF>&)> m_apply_cb;
     CColorSettingListCtrl m_list_ctrl;
     CButton m_restore_btn;
     CStatic m_tip_label;
@@ -44,8 +46,8 @@ protected:
 	DECLARE_MESSAGE_MAP()
 public:
 	virtual BOOL OnInitDialog();
-    void ReloadColors(const std::map<CommonDisplayItem, COLORREF>& colors);
-    void FlashItem(CommonDisplayItem item);
+    void ReloadColors(const std::map<CommonDisplayItem, COLORREF>& colors, const std::map<CommonDisplayItem, COLORREF>& value_colors = {});
+    void FlashItem(CommonDisplayItem item, bool singlePulse = false);
     afx_msg void OnBnClickedRestoreDefaultButton();
     afx_msg void OnNMClickList1(NMHDR *pNMHDR, LRESULT *pResult);
     afx_msg void OnNMDblclkList1(NMHDR *pNMHDR, LRESULT *pResult);

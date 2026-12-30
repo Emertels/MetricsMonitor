@@ -6,6 +6,7 @@
 #include "SkinManager.h"
 #include "MetricsMonitorDlg.h"
 #include "WidgetDisplayItemsDlg.h"
+#include "UnifiedMetricsDlg.h"
 #include "DarkFontDlg.h"
 #include <algorithm>
 #include <ctime>
@@ -1002,6 +1003,7 @@ void CBackupManagerDlg::RestoreFromEntry(const BackupManager::BackupEntry& entry
                 ::PostMessageW(hDlg, WM_CLOSE, 0, 0);
         }
         WidgetDisplayItemsDlg::CloseIfOpen();
+        UnifiedMetricsDlg::CloseIfOpen();
         CDarkFontDlg::CloseAll();
 
 #ifndef WITHOUT_TEMPERATURE

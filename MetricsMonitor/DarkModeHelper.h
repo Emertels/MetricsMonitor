@@ -2524,7 +2524,8 @@ namespace DarkMode
                 ::SetWindowTheme(hHeader, L"", L"");
                 ::SetWindowSubclass(hHeader, DarkHeaderSubclassProc, 6, 0);
             }
-            ThinScroll::AttachToListView(hCtrl);
+            if (!(::GetWindowLongPtrW(hCtrl, GWL_STYLE) & LVS_NOSCROLL))
+                ThinScroll::AttachToListView(hCtrl);
         }
         else if (_wcsicmp(cls, L"SysTabControl32") == 0)
         {

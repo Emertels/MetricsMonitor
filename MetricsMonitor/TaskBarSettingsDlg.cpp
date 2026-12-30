@@ -4,6 +4,7 @@
 #include "stdafx.h"
 #include "MetricsMonitor.h"
 #include "TaskBarSettingsDlg.h"
+#include "UnifiedMetricsDlg.h"
 #include "afxdialogex.h"
 #include "CMFCColorDialogEx.h"
 #include "CAutoAdaptSettingsDlg.h"
@@ -799,43 +800,8 @@ afx_msg LRESULT CTaskBarSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
         //Set text color
         if (m_data.specify_each_item_color)
         {
-            HWND existing = CBaseDialog::GetUniqueHandel(_T("TaskbarColorDlg"));
-            if (existing != NULL && ::IsWindow(existing))
-            {
-                ::ShowWindow(existing, SW_RESTORE);
-                ::SetForegroundWindow(existing);
-                break;
-            }
-            CTaskbarColorDlg* pDlg = new CTaskbarColorDlg(m_data.text_colors, CWnd::GetDesktopWindow());
-            pDlg->SetModeless(true);
-            pDlg->SetApplyCallback([](const std::map<CommonDisplayItem, TaskbarItemColor>& colors) {
-                theApp.m_taskbar_data.specify_each_item_color = true;
-                theApp.m_taskbar_data.text_colors = colors;
-                HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
-                if (hOpt != NULL && ::IsWindow(hOpt))
-                {
-                    if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
-                    {
-                        pOpt->m_tab2_dlg.m_data.specify_each_item_color = true;
-                        pOpt->m_tab2_dlg.CheckDlgButton(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK, BST_CHECKED);
-                        pOpt->m_tab2_dlg.ApplyTaskbarColorsLive(colors);
-                        pOpt->SnapshotSavedData();
-                    }
-                }
-                if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
-                {
-                    if (pMain->GetTaskbarWindow())
-                    {
-                        pMain->GetTaskbarWindow()->Invalidate(FALSE);
-                        pMain->GetTaskbarWindow()->UpdateWindow();
-                    }
-                }
-                theApp.SaveConfig();
-            });
-            if (pDlg->Create(IDD_TASKBAR_COLOR_DIALOG, CWnd::GetDesktopWindow()))
-                pDlg->ShowWindow(SW_SHOW);
-            else
-                delete pDlg;
+            UnifiedMetricsDlg::OpenOrFocus(false);
+            break;
         }
         else if (!m_data.text_colors.empty())
         {
@@ -1093,37 +1059,7 @@ void CTaskBarSettingsDlg::OnBnClickedAutoSetBackColorCheck()
 
 void CTaskBarSettingsDlg::OnBnClickedDisplayTextSettingButton()
 {
-    HWND existing = CBaseDialog::GetUniqueHandel(_T("DisplayTextSettingDlg_Taskbar"));
-    if (existing != NULL && ::IsWindow(existing))
-    {
-        ::ShowWindow(existing, SW_RESTORE);
-        ::SetForegroundWindow(existing);
-        return;
-    }
-    CDisplayTextSettingDlg* pDlg = new CDisplayTextSettingDlg(m_data.disp_str, false, CWnd::GetDesktopWindow());
-    pDlg->SetModeless(true);
-    pDlg->SetApplyCallback([](const DispStrings& updated) {
-        theApp.m_taskbar_data.disp_str = updated;
-        HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
-        if (hOpt != NULL && ::IsWindow(hOpt))
-        {
-            if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
-            {
-                pOpt->m_tab2_dlg.m_data.disp_str = updated;
-                pOpt->SnapshotSavedData();
-            }
-        }
-        if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
-        {
-            if (pMain->GetTaskbarWindow())
-                pMain->GetTaskbarWindow()->WidthChanged();
-        }
-        theApp.SaveConfig();
-    });
-    if (pDlg->Create(IDD_DISPLAY_TEXT_SETTINGS_DIALOG, CWnd::GetDesktopWindow()))
-        pDlg->ShowWindow(SW_SHOW);
-    else
-        delete pDlg;
+    UnifiedMetricsDlg::OpenOrFocus(false);
 }
 
 
@@ -1145,45 +1081,7 @@ void CTaskBarSettingsDlg::OnBnClickedShowDashedBox()
 
 void CTaskBarSettingsDlg::OnBnClickedSetOrderButton()
 {
-    HWND existing = CBaseDialog::GetUniqueHandel(_T("SetItemOrderDlg"));
-    if (existing != NULL && ::IsWindow(existing))
-    {
-        ::ShowWindow(existing, SW_RESTORE);
-        ::SetForegroundWindow(existing);
-        return;
-    }
-    CSetItemOrderDlg* pDlg = new CSetItemOrderDlg(CWnd::GetDesktopWindow());
-    pDlg->SetModeless(true);
-    pDlg->SetItemOrder(m_data.item_order.GetItemOrderConst());
-    pDlg->SetDisplayItem(m_data.display_item);
-    pDlg->SetPluginDisplayItem(m_data.plugin_display_item);
-    pDlg->SetApplyCallback([](const std::vector<int>& order, const DisplayItemSet& items, const StringSet& plugins) {
-        theApp.m_taskbar_data.item_order.SetOrder(order);
-        theApp.m_taskbar_data.display_item = items;
-        theApp.m_taskbar_data.plugin_display_item = plugins;
-        HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
-        if (hOpt != NULL && ::IsWindow(hOpt))
-        {
-            if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
-            {
-                pOpt->m_tab2_dlg.m_data.item_order.SetOrder(order);
-                pOpt->m_tab2_dlg.m_data.display_item = items;
-                pOpt->m_tab2_dlg.m_data.plugin_display_item = plugins;
-                pOpt->SnapshotSavedData();
-            }
-        }
-        CMetricsMonitorDlg::SyncTaskbarMetricDialogsOrder(order);
-        if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
-        {
-            if (pMain->GetTaskbarWindow())
-                pMain->GetTaskbarWindow()->WidthChanged();
-        }
-        theApp.SaveConfig();
-    });
-    if (pDlg->Create(IDD_SELECT_ORDER_DIALOG, CWnd::GetDesktopWindow()))
-        pDlg->ShowWindow(SW_SHOW);
-    else
-        delete pDlg;
+    UnifiedMetricsDlg::OpenOrFocus(false);
 }
 
 

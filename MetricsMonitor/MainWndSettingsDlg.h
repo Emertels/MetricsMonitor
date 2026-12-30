@@ -23,7 +23,7 @@ public:
     void RefreshComboTexts();
     void SyncFromControlsSilent();
     void SyncSkinSettings(const SkinSettingData& data);
-    void ApplyMainWndColorsLive(const std::map<CommonDisplayItem, COLORREF>& colors);
+    void ApplyMainWndColorsLive(const std::map<CommonDisplayItem, COLORREF>& colors, const std::map<CommonDisplayItem, COLORREF>& value_colors);
     void SyncWidgetExtrasLive();
     int GetDesiredHeight() const;
 

@@ -47,7 +47,7 @@ protected:
 public:
 	virtual BOOL OnInitDialog();
     void ReloadOrder(const std::vector<int>& item_order);
-    void FlashItem(CommonDisplayItem item);
+    void FlashItem(CommonDisplayItem item, bool singlePulse = false);
     afx_msg void OnDestroy();
     afx_msg void OnTimer(UINT_PTR nIDEvent);
     afx_msg void OnBnClickedRestoreDefaultButton();

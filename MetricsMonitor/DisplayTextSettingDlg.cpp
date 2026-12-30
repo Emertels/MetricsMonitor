@@ -257,7 +257,7 @@ void CDisplayTextSettingDlg::UpdateListColumns()
     if (rect.Width() <= 40)
         return;
     int width0 = rect.Width() / 2;
-    int width1 = rect.Width() - width0 - 1;
+    int width1 = rect.Width() - width0;
     m_list_ctrl.SetColumnWidth(0, width0);
     m_list_ctrl.SetColumnWidth(1, width1);
 }

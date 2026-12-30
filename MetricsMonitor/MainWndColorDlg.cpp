@@ -15,8 +15,8 @@
 
 IMPLEMENT_DYNAMIC(CMainWndColorDlg, CBaseDialog)
 
-CMainWndColorDlg::CMainWndColorDlg(const std::map<CommonDisplayItem, COLORREF>& colors, CWnd* pParent /*=NULL*/)
-	: CBaseDialog(IDD_MAIN_COLOR_DIALOG, pParent), m_colors(colors)
+CMainWndColorDlg::CMainWndColorDlg(const std::map<CommonDisplayItem, COLORREF>& colors, const std::map<CommonDisplayItem, COLORREF>& value_colors, CWnd* pParent /*=NULL*/)
+	: CBaseDialog(IDD_MAIN_COLOR_DIALOG, pParent), m_colors(colors), m_value_colors(value_colors.empty() ? colors : value_colors)
 {
 }
 
@@ -66,11 +66,12 @@ BOOL CMainWndColorDlg::OnInitDialog()
     CRect rect;
     m_list_ctrl.GetClientRect(rect);
     m_list_ctrl.SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_LABELTIP);
-    int width0, width1;
-    width0 = rect.Width() * 2 / 3;
-    width1 = rect.Width() - width0 - theApp.DPI(20) - 1;
-    m_list_ctrl.InsertColumn(0, CCommon::LoadText(IDS_ITEM), LVCFMT_LEFT, width0);		//Insert column 0
-    m_list_ctrl.InsertColumn(1, CCommon::LoadText(IDS_COLOR), LVCFMT_LEFT, width1);		//Insert column 1
+    int width0 = rect.Width() / 2;
+    int width1 = (rect.Width() - width0) / 2;
+    int width2 = rect.Width() - width0 - width1;
+    m_list_ctrl.InsertColumn(0, CCommon::LoadText(IDS_ITEM), LVCFMT_LEFT, width0);
+    m_list_ctrl.InsertColumn(1, CCommon::LoadText(IDS_COLOR_LABEL), LVCFMT_LEFT, width1);
+    m_list_ctrl.InsertColumn(2, CCommon::LoadText(IDS_COLOR_VALUE), LVCFMT_LEFT, width2);
     m_list_ctrl.SetDrawItemRangMargin(theApp.DPI(2));
     m_list_ctrl.SetActiveCallback([this](int row) -> bool {
         if (row < 0 || row >= static_cast<int>(m_ordered_items.size()))
@@ -95,9 +96,12 @@ BOOL CMainWndColorDlg::OnInitDialog()
         int index = m_list_ctrl.GetItemCount();
         m_ordered_items.push_back(item);
         COLORREF clr = (m_colors.count(item) > 0) ? m_colors[item] : RGB(255, 255, 255);
+        COLORREF valClr = (m_value_colors.count(item) > 0) ? m_value_colors[item] : clr;
         m_colors[item] = clr;
+        m_value_colors[item] = valClr;
         m_list_ctrl.InsertItem(index, item_name);
         m_list_ctrl.SetItemColor(index, 1, clr);
+        m_list_ctrl.SetItemColor(index, 2, valClr);
         m_list_ctrl.SetItemData(index, static_cast<DWORD_PTR>(index));
     };
     for (DisplayItem di : kWidgetOrder)
@@ -205,10 +209,12 @@ void CMainWndColorDlg::LayoutControls()
     m_list_ctrl.GetClientRect(&rect);
     if (rect.Width() > 40)
     {
-        int col0 = rect.Width() * 2 / 3;
-        int col1 = rect.Width() - col0 - 1;
+        int col0 = rect.Width() / 2;
+        int col1 = (rect.Width() - col0) / 2;
+        int col2 = rect.Width() - col0 - col1;
         m_list_ctrl.SetColumnWidth(0, col0);
         m_list_ctrl.SetColumnWidth(1, col1);
+        m_list_ctrl.SetColumnWidth(2, col2);
     }
 }
 
@@ -219,13 +225,16 @@ void CMainWndColorDlg::OnSize(UINT nType, int cx, int cy)
         LayoutControls();
 }
 
-void CMainWndColorDlg::ReloadColors(const std::map<CommonDisplayItem, COLORREF>& colors)
+void CMainWndColorDlg::ReloadColors(const std::map<CommonDisplayItem, COLORREF>& colors, const std::map<CommonDisplayItem, COLORREF>& value_colors)
 {
     m_colors = colors;
+    m_value_colors = value_colors.empty() ? colors : value_colors;
     for (int i = 0; i < static_cast<int>(m_ordered_items.size()); ++i)
     {
         COLORREF clr = (m_colors.count(m_ordered_items[i]) > 0) ? m_colors[m_ordered_items[i]] : RGB(255, 255, 255);
+        COLORREF valClr = (m_value_colors.count(m_ordered_items[i]) > 0) ? m_value_colors[m_ordered_items[i]] : clr;
         m_list_ctrl.SetItemColor(i, 1, clr);
+        m_list_ctrl.SetItemColor(i, 2, valClr);
     }
     if (::IsWindow(m_list_ctrl.GetSafeHwnd()))
     {
@@ -239,15 +248,19 @@ void CMainWndColorDlg::OnBnClickedRestoreDefaultButton()
     constexpr COLORREF kWhite = RGB(255, 255, 255);
     for (auto& kv : m_colors)
         kv.second = kWhite;
+    for (auto& kv : m_value_colors)
+        kv.second = kWhite;
     for (int i = 0; i < static_cast<int>(m_ordered_items.size()); ++i)
     {
         m_colors[m_ordered_items[i]] = kWhite;
+        m_value_colors[m_ordered_items[i]] = kWhite;
         m_list_ctrl.SetItemColor(i, 1, kWhite);
+        m_list_ctrl.SetItemColor(i, 2, kWhite);
     }
     m_list_ctrl.Invalidate(FALSE);
     m_list_ctrl.UpdateWindow();
     if (IsModeless() && m_apply_cb)
-        m_apply_cb(m_colors);
+        m_apply_cb(m_colors, m_value_colors);
 }
 
 
@@ -256,22 +269,25 @@ void CMainWndColorDlg::PickColorAt(int index, int col)
 {
     if (m_picking_color)
         return;
-    if (index < 0 || index >= static_cast<int>(m_ordered_items.size()) || col != 1)
+    if (index < 0 || index >= static_cast<int>(m_ordered_items.size()) || (col != 1 && col != 2))
         return;
     CommonDisplayItem item = m_ordered_items[index];
 
     m_picking_color = true;
-    COLORREF color = m_list_ctrl.GetItemColor(index, 1);
+    COLORREF color = m_list_ctrl.GetItemColor(index, col);
     CMFCColorDialogEx colorDlg(color, 0, this);
     if (colorDlg.DoModal() == IDOK)
     {
         color = colorDlg.GetColor();
-        m_list_ctrl.SetItemColor(index, 1, color);
+        m_list_ctrl.SetItemColor(index, col, color);
         m_list_ctrl.RedrawItems(index, index);
         m_list_ctrl.UpdateWindow();
-        m_colors[item] = color;
+        if (col == 1)
+            m_colors[item] = color;
+        else
+            m_value_colors[item] = color;
         if (IsModeless() && m_apply_cb)
-            m_apply_cb(m_colors);
+            m_apply_cb(m_colors, m_value_colors);
     }
     m_picking_color = false;
 }
@@ -293,14 +309,14 @@ void CMainWndColorDlg::OnNMClickList1(NMHDR *pNMHDR, LRESULT *pResult)
     {
         m_list_ctrl.SetItemState(index, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
         if (col == 0)
-            FlashItem(m_ordered_items[index]);
+            FlashItem(m_ordered_items[index], true);
         CMetricsMonitorDlg::HighlightWidgetMetricRow(m_ordered_items[index], m_hWnd);
     }
     PickColorAt(index, col);
     *pResult = 0;
 }
 
-void CMainWndColorDlg::FlashItem(CommonDisplayItem item)
+void CMainWndColorDlg::FlashItem(CommonDisplayItem item, bool singlePulse)
 {
     if (!::IsWindow(m_hWnd) || !::IsWindow(m_list_ctrl.GetSafeHwnd()))
         return;
@@ -312,11 +328,11 @@ void CMainWndColorDlg::FlashItem(CommonDisplayItem item)
     if (targetRow < 0) return;
     m_list_ctrl.EnsureVisible(targetRow, FALSE);
     m_flash_row = targetRow;
-    m_flash_ticks = 6; // 3 crisp #60CDFF highlight pulses (~660 ms)
+    m_flash_ticks = singlePulse ? 1 : 6; // 1 crisp pulse on source click, 3 pulses on sibling dialogs
     m_flash_on = true;
     m_list_ctrl.SetFlashRow(m_flash_row, true);
     KillTimer(TIMER_MW_FLASH_ROW);
-    SetTimer(TIMER_MW_FLASH_ROW, 110, nullptr);
+    SetTimer(TIMER_MW_FLASH_ROW, singlePulse ? 180 : 110, nullptr);
 }
 
 void CMainWndColorDlg::OnTimer(UINT_PTR nIDEvent)

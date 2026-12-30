@@ -151,6 +151,7 @@ private:
     };
 
     static void DrawSkinText(IDrawCommon& drawer, DrawStr draw_str, CRect rect, COLORREF color, Alignment align);
+    static void DrawSkinText(IDrawCommon& drawer, DrawStr draw_str, CRect rect, COLORREF label_color, COLORREF value_color, Alignment align);
 
     //Draw all display items in the main UI except the background image
     void DrawItemsInfo(IDrawCommon& drawer, Layout& layout, CFont& font) const;
