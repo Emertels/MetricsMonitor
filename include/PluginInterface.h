@@ -1,5 +1,5 @@
 ﻿/*********************************************************
-* TrafficMonitor Plugin Interface
+* MetricsMonitor Plugin Interface
 **********************************************************/
 #pragma once
 
@@ -169,7 +169,7 @@ public:
     virtual int IsDoubleLineExclusive() const { return 0; }
 };
 
-class ITrafficMonitor;
+class IMetricsMonitor;
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 //Plugin interface
@@ -335,27 +335,27 @@ public:
 
     /**
      * @brief   Initializes the plugin.
-     * @detail  Called when the plugin is loaded, passing a pointer to ITrafficMonitor. The plugin may save it to call ITrafficMonitor functions.
+     * @detail  Called when the plugin is loaded, passing a pointer to IMetricsMonitor. The plugin may save it to call IMetricsMonitor functions.
      * @param   pApp
      */
-    virtual void OnInitialize(ITrafficMonitor* pApp) {}
+    virtual void OnInitialize(IMetricsMonitor* pApp) {}
 };
 
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 //Main application interface
-class ITrafficMonitor
+class IMetricsMonitor
 {
 public:
     /**
      * @brief   Gets the version of this interface.
-     * @attention Plugins must check the interface version before calling functions on ITrafficMonitor.
+     * @attention Plugins must check the interface version before calling functions on IMetricsMonitor.
      * @return  int
      */
     virtual int GetAPIVersion() = 0;
 
     /**
-     * @brief   Gets the TrafficMonitor version.
+     * @brief   Gets the MetricsMonitor version.
      * @return  const wchar_t*
      */
     virtual const wchar_t* GetVersion() = 0;

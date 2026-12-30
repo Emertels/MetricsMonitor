@@ -10,16 +10,17 @@ Guia técnico completo para agentes de IA e mantenedores trabalharem com seguran
 
 ## 1. Arquitetura e escopo
 
-- **Solução ativa:** `TrafficMonitor.sln` (projetos `MetricsMonitor`, `OpenHardwareMonitorApi` e `PluginDemo`). A variante Lite (`TrafficMonitor_Lite.sln`) foi removida.
+- **Solução ativa:** `MetricsMonitor.sln` (projetos `MetricsMonitor`, `OpenHardwareMonitorApi` e `PluginDemo`). A variante Lite (`MetricsMonitor_Lite.sln`) foi removida.
 - **Stack:** C++17 / Win32 / MFC / Direct2D (`D2D1`) / GDI+ (`v143`, Unicode) + wrapper/bridge gerenciado C++/CLI (`OpenHardwareMonitorApi.dll`) sobre `LibreHardwareMonitorLib.dll` `0.9.6.0` (`.NET Framework 4.7.2`).
-- **Versão:** definida em `TrafficMonitor/stdafx.h` (`#define VERSION L"1.1.0"`), exibida como **`v1.1.0 • x64 Portable`** no banner (`DarkModeHelper.h`) e nos `TXT_ABOUT_VERSION` dos `language/*.ini` (`MetricsMonitor • v1.1.0 (x64)`), espelhada em `TrafficMonitor/TrafficMonitor.rc`, `README.md`, `README_en-us.md`, `CHANGELOG.md` e `CHANGELOG_en-us.md`.
+- **Versão:** definida em `MetricsMonitor/stdafx.h` (`#define VERSION L"1.1.0"`), exibida como **`v1.1.0 • x64 Portable`** no banner (`DarkModeHelper.h`) e nos `TXT_ABOUT_VERSION` dos `language/*.ini` (`MetricsMonitor • v1.1.0 (x64)`), espelhada em `MetricsMonitor/MetricsMonitor.rc`, `README.md`, `README_en-us.md`, `CHANGELOG.md` e `CHANGELOG_en-us.md`.
+- **Identidade limpa (`V1.1.0`):** código, classes (`CMetricsMonitorApp`, `CMetricsMonitorDlg`, `IMetricsMonitor`), `.sln`/`.vcxproj`/`.rc`/`.rc2`/`.ico`, chaves `.ini` (`IDS_METRICSMONITOR*`, `TXT_METRICSMONITOR_*`), pasta interna `MetricsMonitor/` e raiz `C:\Projetos\MetricsMonitor\` totalmente padronizados (**`872`** alterações: `859` substituições em `116` arquivos + `10` arquivos + `2` pastas + `1` limpeza CJK em `Test.cpp`).
 - **Canal oficial e atualizador:** exclusivamente `https://github.com/Emertels/MetricsMonitor` (`UpdateDlg.h` nativo escuro com progresso azul em tempo real, fechamento assistido e opção **Forçar atualização**). Sem Gitee, sem e-mails externos e sem créditos de tradutores dentro da UI (`TRANSLATOR = ""`); créditos originais (`zhongyang219`, licença Anti 996) preservados em `LICENSE` e no rodapé dos READMEs.
 - **Idioma de código:** comentários C/C++ padronizados em **inglês** (`3.408` comentários traduzidos). Mantenha novos comentários sempre em inglês.
 - **Sem emojis:** mantenha `CHANGELOG.md`, `CHANGELOG_en-us.md` e notas de release limpos, sem emojis.
 
 ```text
-TrafficMonitor.sln
-├── TrafficMonitor/              # Aplicação Win32/MFC principal (x64 Release)
+MetricsMonitor.sln
+├── MetricsMonitor/              # Aplicação Win32/MFC principal (x64 Release)
 │   ├── DarkModeHelper.h         # Tema escuro nativo, divisórias #464646, títulos #60CDFF, banner Sobre v1.1.0, barras de rolagem finas azuis, tooltips anti-pisca com auto-fechamento 3,5 s (`AutoPopTipState`), `ShowMessageBox()` desbloqueado e centralizado via `GA_ROOT`, `OpenLicenseWindow()`, ícones vetoriais (kind 0..12) e `ApplyPairedMetricsWindowSizeAndCenter()`
 │   ├── DarkFontDlg.h            # Seletor de fonte escuro nativo (busca ao vivo, limites 5–50 Widget / 5–15 Barra de Tarefas, prévia)
 │   ├── UpdateDlg.h              # Atualizador nativo escuro (download direto GitHub, barra azul em tempo real, extração, Forçar atualização)
@@ -53,7 +54,7 @@ Pré-requisitos: Visual Studio 2022 / Build Tools (`v143` + ATL/MFC + C++/CLI), 
 
 ```powershell
 & "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\MSBuild.exe" `
-  "TrafficMonitor.sln" -t:TrafficMonitor -p:Configuration=Release -p:Platform=x64 `
+  "MetricsMonitor.sln" -t:MetricsMonitor -p:Configuration=Release -p:Platform=x64 `
   -p:PlatformToolset=v143 -p:WindowsTargetPlatformVersion=10.0.22621.0 -m -v:minimal
 
 & "C:\Program Files\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "Bin\x64\Release\MetricsMonitor.exe"
@@ -73,10 +74,10 @@ Pré-requisitos: Visual Studio 2022 / Build Tools (`v143` + ATL/MFC + C++/CLI), 
 
 | Arquivo(s) | Codificação / Quebra de linha | Regra invariante |
 | --- | --- | --- |
-| `TrafficMonitor/TrafficMonitor.rc` | **UTF-16LE BOM + CRLF** | Nunca salvar como UTF-8. Validar `AFX_DIALOG_LAYOUT` após editar. |
-| `TrafficMonitor/HistoryTrafficFile.cpp`, `PluginDemo/PluginDemo.rc` | **GBK (`CP936`)** | Nunca salvar `PluginDemo.rc` como UTF-8 (`#pragma code_page(936)`). |
-| `TrafficMonitor/language/*.ini` | Preservar BOM exato + CRLF | Manter **437/437 chaves**, zero duplicatas, `""` (nunca `\"`), `TRANSLATOR = ""`, `•` em `TXT_ABOUT_VERSION`. |
-| `TrafficMonitor/LocalizedExtras.h` | UTF-8 BOM | Traduzir sempre todos os **21 idiomas**. |
+| `MetricsMonitor/MetricsMonitor.rc` | **UTF-16LE BOM + CRLF** | Nunca salvar como UTF-8. Validar `AFX_DIALOG_LAYOUT` após editar. |
+| `MetricsMonitor/HistoryTrafficFile.cpp`, `PluginDemo/PluginDemo.rc` | **GBK (`CP936`)** | Nunca salvar `PluginDemo.rc` como UTF-8 (`#pragma code_page(936)`). |
+| `MetricsMonitor/language/*.ini` | Preservar BOM exato + CRLF | Manter **437/437 chaves**, zero duplicatas, `""` (nunca `\"`), `TRANSLATOR = ""`, `•` em `TXT_ABOUT_VERSION`. |
+| `MetricsMonitor/LocalizedExtras.h` | UTF-8 BOM | Traduzir sempre todos os **21 idiomas**. |
 | `*.md` | UTF-8 | Sem Gitee, sem emojis em `CHANGELOG*.md`/release notes, preservando `LICENSE` Anti 996 e atribuição a `zhongyang219`. |
 
 ## 4. Invariantes Win32 / MFC (não reintroduzir)
@@ -92,8 +93,8 @@ Pré-requisitos: Visual Studio 2022 / Build Tools (`v143` + ATL/MFC + C++/CLI), 
 
 ## 5. Checklist de release
 
-1. Sincronizar `VERSION` em `stdafx.h`, `TrafficMonitor.rc`, `README*.md`, `CHANGELOG*.md`, `AGENTS.md` e `TXT_ABOUT_VERSION` nos 21 `.ini`.
-2. Auditar os **21** `TrafficMonitor/language/*.ini` (`437/437` chaves, `0` faltando, `0` erros de sintaxe, `0` marcas residuais, BOMs preservados).
+1. Sincronizar `VERSION` em `stdafx.h`, `MetricsMonitor.rc`, `README*.md`, `CHANGELOG*.md`, `AGENTS.md` e `TXT_ABOUT_VERSION` nos 21 `.ini`.
+2. Auditar os **21** `MetricsMonitor/language/*.ini` (`437/437` chaves, `0` faltando, `0` erros de sintaxe, `0` marcas residuais, BOMs preservados).
 3. Compilar `Release|x64` (`MSBUILD_EXIT=0`), validar `Skin 00`..`Skin 15`, zero `.sys` embutidos e escanear `MetricsMonitor.exe` (build + destino) e o `.zip` com `MpCmdRun.exe -Scan -ScanType 3`.
 4. Empacotar no ZIP público (`MetricsMonitor-V<versão>-x64-Portable.zip`): `MetricsMonitor.exe`, 10 DLLs runtime, `language\` (21 `.ini`), `skins\` (16 skins), `Logo\` e `LICENSE` (sem `config.ini`, `history_traffic.dat`, `global_cfg.ini` ou `config-backup\`).
 5. Confirmar zero emojis em `CHANGELOG*.md`/release notes, publicar commit/tag `V<versão>` e release via `gh release create`, com notas bilíngues completas.
@@ -106,10 +107,11 @@ Concise technical reference for AI agents and maintainers working safely in this
 
 ## 1. Architecture & Scope
 
-- **Active solution:** `TrafficMonitor.sln` (`MetricsMonitor`, `OpenHardwareMonitorApi`, and `PluginDemo`). Lite edition (`TrafficMonitor_Lite.sln`) has been removed.
+- **Active solution:** `MetricsMonitor.sln` (`MetricsMonitor`, `OpenHardwareMonitorApi`, and `PluginDemo`). Lite edition (`MetricsMonitor_Lite.sln`) has been removed.
 - **Stack:** C++17 / Win32 / MFC / Direct2D (`D2D1`) / GDI+ (`v143`, Unicode) + managed C++/CLI bridge (`OpenHardwareMonitorApi.dll`) wrapping `LibreHardwareMonitorLib.dll` `0.9.6.0` (`.NET Framework 4.7.2`).
-- **Version source of truth:** `TrafficMonitor/stdafx.h` (`#define VERSION L"1.1.0"`), rendered as **`v1.1.0 • x64 Portable`** in the About banner (`DarkModeHelper.h`) and `TXT_ABOUT_VERSION` lines (`MetricsMonitor • v1.1.0 (x64)`), mirrored across `TrafficMonitor.rc`, `README*.md`, `CHANGELOG*.md`, and `AGENTS.md`.
+- **Version source of truth:** `MetricsMonitor/stdafx.h` (`#define VERSION L"1.1.0"`), rendered as **`v1.1.0 • x64 Portable`** in the About banner (`DarkModeHelper.h`) and `TXT_ABOUT_VERSION` lines (`MetricsMonitor • v1.1.0 (x64)`), mirrored across `MetricsMonitor.rc`, `README*.md`, `CHANGELOG*.md`, and `AGENTS.md`.
 - **Official channel & updater:** exclusively `https://github.com/Emertels/MetricsMonitor` (`UpdateDlg.h` native dark updater with real-time blue progress bar, assisted close, and **Force update** option). Zero Gitee, external emails, or UI translator credits (`TRANSLATOR = ""`); original `zhongyang219` Anti 996 credit kept in `LICENSE` and README footers.
+- **Clean codebase identity (`V1.1.0`):** classes (`CMetricsMonitorApp`, `CMetricsMonitorDlg`, `IMetricsMonitor`), `.sln`/`.vcxproj`/`.rc`/`.rc2`/`.ico`, `.ini` keys (`IDS_METRICSMONITOR*`, `TXT_METRICSMONITOR_*`), inner folder `MetricsMonitor/`, and root folder `C:\Projetos\MetricsMonitor\` fully standardized (**`872`** total changes: `859` replacements across `116` files + `10` renamed files + `2` renamed folders + `1` CJK cleanup in `Test.cpp`).
 - **Source comment language:** C/C++ comments standardized in **English** (`3,408` translated comments). Write all new comments in English.
 - **No emojis:** keep `CHANGELOG.md`, `CHANGELOG_en-us.md`, and release notes emoji-free.
 
@@ -119,7 +121,7 @@ Concise technical reference for AI agents and maintainers working safely in this
 - **Build & Defender scan:**
   ```powershell
   & "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\MSBuild.exe" `
-    "TrafficMonitor.sln" -t:TrafficMonitor -p:Configuration=Release -p:Platform=x64 `
+    "MetricsMonitor.sln" -t:MetricsMonitor -p:Configuration=Release -p:Platform=x64 `
     -p:PlatformToolset=v143 -p:WindowsTargetPlatformVersion=10.0.22621.0 -m -v:minimal
 
   & "C:\Program Files\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "Bin\x64\Release\MetricsMonitor.exe"
@@ -129,14 +131,14 @@ Concise technical reference for AI agents and maintainers working safely in this
 
 - **First-launch & factory-reset defaults:** Widget open (`m_hide_main_window = false`), Taskbar visible (`m_show_task_bar_wnd = true`), `m_show_more_info = true`, `m_widget_hidden_items = 0`, `m_widget_default_corner = 0` (bottom-right), **`m_widget_corner_margin_mm = 15` (`1.5 cm`, gradual `0.5–2.5 cm` EDID scale)**, font size **`10`**, abbreviations `false` (`[general] abbreviate_metric_names` and `[task_bar] abbreviate_taskbar_texts`), Taskbar canonical order `{ 0,1,12,10,2,4,3,9,5,6,8,7,11 }`, **6 default checked items** (`bitmask 119`), `hardware_monitor_item = 15`, all-white colors `RGB(255,255,255)`, `backup_auto_enable = true` (`7d / 12:00 / 10 backups`).
 - **Symmetrical context menus:** **`Metric Options`** → **`Other Functions`** → **`General Options...`** (Widget omits *Change Icon*; Taskbar includes *Traffic History*, *Plugins*, and *Change Icon*). Icons: `kind == 4` (Opacity), `kind == 7` (Texts), `kind == 8` (Backup), `kind == 12` (Other Functions).
-- **Encoding rules:** `TrafficMonitor.rc` = **UTF-16LE BOM + CRLF**; `HistoryTrafficFile.cpp` and `PluginDemo/PluginDemo.rc` = **GBK (`CP936`)** (never UTF-8); `language/*.ini` = exact per-file BOM + CRLF, **437/437 keys**, zero duplicates, `""` escaping, `TRANSLATOR = ""`, `•` in `TXT_ABOUT_VERSION`; `LocalizedExtras.h` = UTF-8 BOM (21 languages).
+- **Encoding rules:** `MetricsMonitor.rc` = **UTF-16LE BOM + CRLF**; `HistoryTrafficFile.cpp` and `PluginDemo/PluginDemo.rc` = **GBK (`CP936`)** (never UTF-8); `language/*.ini` = exact per-file BOM + CRLF, **437/437 keys**, zero duplicates, `""` escaping, `TRANSLATOR = ""`, `•` in `TXT_ABOUT_VERSION`; `LocalizedExtras.h` = UTF-8 BOM (21 languages).
 - **Win32/MFC invariants:** keep `ShowMessageBox()` unlocked (never call `EnableWindow(hParent, FALSE)`) with `GA_ROOT` centering, scoped `Esc`/`Enter`/`Ctrl+C`, `WM_DESTROY`/`WM_QUIT` safety, and per-owner dedupe; keep `AutoPopTipState` (`WM_WINDOWPOSCHANGING` + `0x77D1`/`0x77D2`); guard temp icon reflow with `plan.tempChanged`; single-click text selects/flashes while double-click anywhere on row toggles checkboxes; call `SyncOpenOptionsDialogLive()` / `SyncWidgetExtrasLive()` on menu changes; keep `BackupDlg` watcher (`FindFirstChangeNotificationW`, `500 ms`, `OnDestroy()`) + `F5` + `5 s` status hold; preserve `AFX_DIALOG_LAYOUT` `59 == 59` in `IDD_GENERAL_SETTINGS_DIALOG`; never call `WM_SETREDRAW(FALSE/TRUE)` or `UpdateWindow()` in child subclasses.
 - **Tracked-file exclusions:** never commit `Logo\`, `config.ini`, `config-backup\`, `history_traffic.dat`, `global_cfg.ini`, `error.log`, `.bak`, `.orig`, `.pdb`, `.vcxproj.user`, or `.dmp`.
 
 ## 4. Release Packaging Checklist
 
-1. Sync `VERSION` (`stdafx.h`, `TrafficMonitor.rc`, `README*.md`, `CHANGELOG*.md`, `AGENTS.md`) and `TXT_ABOUT_VERSION` across all 21 `.ini` files.
-2. Audit all **21** `TrafficMonitor/language/*.ini` files (`437/437` keys, `0` missing, `0` syntax errors, `0` legacy brand leaks, exact BOMs preserved).
+1. Sync `VERSION` (`stdafx.h`, `MetricsMonitor.rc`, `README*.md`, `CHANGELOG*.md`, `AGENTS.md`) and `TXT_ABOUT_VERSION` across all 21 `.ini` files.
+2. Audit all **21** `MetricsMonitor/language/*.ini` files (`437/437` keys, `0` missing, `0` syntax errors, `0` legacy brand leaks, exact BOMs preserved).
 3. Build `Release|x64`, validate all 16 skins, confirm zero embedded `.sys` files, and scan `MetricsMonitor.exe` (build + install) and the `.zip` with `MpCmdRun.exe -Scan -ScanType 3`.
 4. Package **only** `MetricsMonitor.exe`, 10 runtime DLLs, `language\` (21 `.ini`), `skins\` (16 skins), `Logo\`, and `LICENSE` (never include user configs or backups).
 5. Ensure zero emojis in `CHANGELOG*.md` / release notes, push commit + tag `V<version>`, and create the GitHub Release via `gh release create` with full bilingual release notes.
