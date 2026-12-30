@@ -694,6 +694,16 @@ void CTrafficMonitorApp::CheckUpdate(bool message)
         pInfo->is_update_available = update_available;
         pInfo->is_no_releases = false;
 
+        // Wait for the main dialog window to exist on fast/cached startup checks so the popup is never dropped
+        for (int waitIdx = 0; waitIdx < 60; ++waitIdx)
+        {
+            if (m_pMainWnd && ::IsWindow(m_pMainWnd->GetSafeHwnd()))
+                break;
+            ::Sleep(250);
+        }
+        if (!message)
+            ::Sleep(450);
+
         if (!m_pMainWnd || !::IsWindow(m_pMainWnd->GetSafeHwnd()) || !::PostMessageW(m_pMainWnd->GetSafeHwnd(), WM_OPEN_UPDATE_DLG, 0, reinterpret_cast<LPARAM>(pInfo)))
         {
             delete pInfo;

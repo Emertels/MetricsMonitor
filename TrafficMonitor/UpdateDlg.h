@@ -45,8 +45,33 @@ namespace UpdateDlg
         constexpr UINT IDC_UPD_BTN_PRIMARY = 0x7A04;
         constexpr UINT IDC_UPD_BTN_GITHUB  = 0x7A05;
         constexpr UINT IDC_UPD_BTN_FOLDER  = 0x7A06;
-        constexpr UINT IDC_UPD_BTN_CANCEL  = 0x7A07;
-        constexpr UINT IDC_UPD_PROG_BAR    = 0x7A08;
+        constexpr UINT IDC_UPD_BTN_CANCEL   = 0x7A07;
+        constexpr UINT IDC_UPD_PROG_BAR     = 0x7A08;
+        constexpr UINT IDC_UPD_CHK_RELAUNCH = 0x7A09;
+
+        inline const wchar_t* GetRelaunchCheckboxLabel()
+        {
+            const std::wstring bcp = LocalizedExtras::CurrentBcp47();
+            if (bcp == L"pt-BR" || bcp == L"pt-PT") return L"Abrir o MetricsMonitor automaticamente ap\u00F3s atualizar";
+            if (bcp.rfind(L"es", 0) == 0) return L"Abrir MetricsMonitor autom\u00E1ticamente despu\u00E9s de actualizar";
+            if (bcp.rfind(L"fr", 0) == 0) return L"Ouvrir MetricsMonitor automatiquement apr\u00E8s la mise \u00E0 jour";
+            if (bcp.rfind(L"de", 0) == 0) return L"MetricsMonitor nach dem Update automatisch starten";
+            if (bcp.rfind(L"it", 0) == 0) return L"Apri MetricsMonitor automaticamente dopo l'aggiornamento";
+            if (bcp.rfind(L"nl", 0) == 0) return L"MetricsMonitor automatisch openen na de update";
+            if (bcp.rfind(L"ru", 0) == 0) return L"\u0410\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u044C MetricsMonitor \u043F\u043E\u0441\u043B\u0435 \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F";
+            if (bcp.rfind(L"uk", 0) == 0) return L"\u0410\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u043D\u043E \u0432\u0456\u0434\u043A\u0440\u0438\u0442\u0438 MetricsMonitor \u043F\u0456\u0441\u043B\u044F \u043E\u043D\u043E\u0432\u043B\u0435\u043D\u043D\u044F";
+            if (bcp.rfind(L"pl", 0) == 0) return L"Automatycznie uruchom MetricsMonitor po aktualizacji";
+            if (bcp.rfind(L"tr", 0) == 0) return L"G\u00FCncellemeden sonra MetricsMonitor'u otomatik a\u00E7";
+            if (bcp.rfind(L"hu", 0) == 0) return L"A MetricsMonitor automatikus megnyit\u00E1sa friss\u00EDt\u00E9s ut\u00E1n";
+            if (bcp.rfind(L"sl", 0) == 0) return L"Samodejno za\u017Eeni MetricsMonitor po posodobitvi";
+            if (bcp.rfind(L"he", 0) == 0) return L"\u05E4\u05EA\u05D7 \u05D0\u05EA MetricsMonitor \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA \u05DC\u05D0\u05D7\u05E8 \u05D4\u05E2\u05D3\u05DB\u05D5\u05DF";
+            if (bcp.rfind(L"vi", 0) == 0) return L"T\u1EF1 \u0111\u1ED9ng m\u1EDF MetricsMonitor sau khi c\u1EADp nh\u1EADt";
+            if (bcp == L"zh-CN") return L"\u66F4\u65B0\u540E\u81EA\u52A8\u6253\u5F00 MetricsMonitor";
+            if (bcp == L"zh-TW") return L"\u66F4\u65B0\u5F8C\u81EA\u52D5\u958B\u555F MetricsMonitor";
+            if (bcp.rfind(L"ja", 0) == 0) return L"\u66F4\u65B0\u5F8C\u306B MetricsMonitor \u3092\u81EA\u52D5\u3067\u8D77\u52D5\u3059\u308B";
+            if (bcp.rfind(L"ko", 0) == 0) return L"\uC5C5\uB370\uC774\uD2B8 \uD6C4 MetricsMonitor \uC790\uB3D9 \uC2E4\uD589";
+            return L"Automatically open MetricsMonitor after updating";
+        }
 
         enum class Phase
         {
@@ -112,7 +137,16 @@ namespace UpdateDlg
             wchar_t buf[64]{};
             double mb = static_cast<double>(bytes) / (1024.0 * 1024.0);
             if (mb >= 1.0)
+            {
                 swprintf_s(buf, L"%.2f MB", mb);
+                const std::wstring bcp = LocalizedExtras::CurrentBcp47();
+                bool useDot = (bcp.rfind(L"en", 0) == 0 || bcp.rfind(L"ja", 0) == 0 || bcp.rfind(L"ko", 0) == 0 || bcp.rfind(L"zh", 0) == 0 || bcp.rfind(L"he", 0) == 0);
+                if (!useDot)
+                {
+                    for (wchar_t& ch : buf)
+                        if (ch == L'.') ch = L',';
+                }
+            }
             else if (bytes >= 1024)
                 swprintf_s(buf, L"%.0f KB", static_cast<double>(bytes) / 1024.0);
             else
@@ -340,7 +374,7 @@ namespace UpdateDlg
             return pids;
         }
 
-        inline bool LaunchApplyUpdateScript(const std::wstring& stagingRoot, const std::wstring& payloadDir, const std::wstring& targetDir)
+        inline bool LaunchApplyUpdateScript(const std::wstring& stagingRoot, const std::wstring& payloadDir, const std::wstring& targetDir, bool autoRelaunch)
         {
             std::wstring scriptPath = stagingRoot + L"\\apply_update.ps1";
             std::wstring dst = TrimTrailingSlash(targetDir);
@@ -360,27 +394,39 @@ namespace UpdateDlg
             ps += L"$src = " + PsQuote(src) + L"\r\n";
             ps += L"$dst = " + PsQuote(dst) + L"\r\n";
             ps += L"$stage = " + PsQuote(stagingRoot) + L"\r\n";
-            ps += L"$pids = @(" + pidArr + L")\r\n";
+            ps += L"$autoRelaunch = " + std::wstring(autoRelaunch ? L"$true" : L"$false") + L"\r\n";
+            ps += L"$targetExe = Join-Path $dst 'MetricsMonitor.exe'\r\n";
+            ps += L"$logFile = Join-Path $env:TEMP 'MetricsMonitorUpdate.log'\r\n";
+            ps += L"function Write-UpdLog([string]$m) { try { Add-Content -LiteralPath $logFile -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff') + ' ' + $m) -Encoding UTF8 } catch {} }\r\n";
+            ps += L"Set-Location -LiteralPath $env:TEMP\r\n";
+            ps += L"Write-UpdLog ('START src=' + $src + ' dst=' + $dst + ' autoRelaunch=' + $autoRelaunch)\r\n";
+            ps += L"$waitIds = @(" + pidArr + L")\r\n";
             ps += L"$deadline = (Get-Date).AddSeconds(25)\r\n";
             ps += L"while ((Get-Date) -lt $deadline) {\r\n";
             ps += L"    $alive = $false\r\n";
-            ps += L"    foreach ($id in $pids) {\r\n";
+            ps += L"    foreach ($id in $waitIds) {\r\n";
             ps += L"        if (Get-Process -Id $id -ErrorAction SilentlyContinue) { $alive = $true; break }\r\n";
             ps += L"    }\r\n";
-            ps += L"    if (-not $alive) { break }\r\n";
+            ps += L"    if (-not $alive) {\r\n";
+            ps += L"        $samePath = Get-Process -Name 'MetricsMonitor' -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -and [string]::Equals($_.Path, $targetExe, [System.StringComparison]::OrdinalIgnoreCase) } catch { $false } }\r\n";
+            ps += L"        if (-not $samePath) { break }\r\n";
+            ps += L"    }\r\n";
             ps += L"    Start-Sleep -Milliseconds 250\r\n";
             ps += L"}\r\n";
-            ps += L"Start-Sleep -Milliseconds 350\r\n";
+            ps += L"Start-Sleep -Milliseconds 400\r\n";
+            ps += L"Write-UpdLog 'PROCESSES_EXITED'\r\n";
             ps += L"$skipRootFiles = @('config.ini','config.ini.bak','config.ini.tmp','history_traffic.dat','history_traffic.dat.bak','error.log')\r\n";
             ps += L"$skipRootDirs = @('config-backup','plugins')\r\n";
             ps += L"function Copy-WithRetry([string]$s, [string]$d) {\r\n";
             ps += L"    $parent = Split-Path -Parent $d\r\n";
             ps += L"    if ($parent -and -not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }\r\n";
-            ps += L"    for ($try = 0; $try -lt 12; $try++) {\r\n";
+            ps += L"    for ($try = 0; $try -lt 15; $try++) {\r\n";
             ps += L"        try { Copy-Item -LiteralPath $s -Destination $d -Force -ErrorAction Stop; return $true } catch { Start-Sleep -Milliseconds 300 }\r\n";
             ps += L"    }\r\n";
+            ps += L"    Write-UpdLog ('COPY_FAIL ' + $d)\r\n";
             ps += L"    return $false\r\n";
             ps += L"}\r\n";
+            ps += L"$copied = 0; $failed = 0\r\n";
             ps += L"Get-ChildItem -LiteralPath $src -Recurse -File | ForEach-Object {\r\n";
             ps += L"    $rel = $_.FullName.Substring($src.Length).TrimStart('\\','/')\r\n";
             ps += L"    $parts = $rel -split '[\\\\/]'\r\n";
@@ -391,12 +437,26 @@ namespace UpdateDlg
             ps += L"    } else {\r\n";
             ps += L"        if ($skipRootDirs -contains $parts[0].ToLowerInvariant()) { return }\r\n";
             ps += L"    }\r\n";
-            ps += L"    Copy-WithRetry $_.FullName (Join-Path $dst $rel) | Out-Null\r\n";
+            ps += L"    if (Copy-WithRetry $_.FullName (Join-Path $dst $rel)) { $copied++ } else { $failed++ }\r\n";
             ps += L"}\r\n";
-            ps += L"$exe = Join-Path $dst 'MetricsMonitor.exe'\r\n";
-            ps += L"if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -WorkingDirectory $dst }\r\n";
-            ps += L"Start-Sleep -Milliseconds 900\r\n";
+            ps += L"Write-UpdLog ('COPY_DONE copied=' + $copied + ' failed=' + $failed)\r\n";
+            ps += L"if ($autoRelaunch -and (Test-Path -LiteralPath $targetExe)) {\r\n";
+            ps += L"    try {\r\n";
+            ps += L"        $psi = New-Object System.Diagnostics.ProcessStartInfo\r\n";
+            ps += L"        $psi.FileName = $targetExe\r\n";
+            ps += L"        $psi.WorkingDirectory = $dst\r\n";
+            ps += L"        $psi.UseShellExecute = $true\r\n";
+            ps += L"        $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Normal\r\n";
+            ps += L"        [System.Diagnostics.Process]::Start($psi) | Out-Null\r\n";
+            ps += L"        Write-UpdLog 'RELAUNCH_OK'\r\n";
+            ps += L"    } catch {\r\n";
+            ps += L"        Write-UpdLog ('RELAUNCH_PSI_ERR ' + $_.Exception.Message)\r\n";
+            ps += L"        try { Start-Process -FilePath 'explorer.exe' -ArgumentList ('\"' + $targetExe + '\"') -ErrorAction Stop; Write-UpdLog 'RELAUNCH_EXPLORER_OK' } catch { Write-UpdLog ('RELAUNCH_EXPLORER_ERR ' + $_.Exception.Message) }\r\n";
+            ps += L"    }\r\n";
+            ps += L"}\r\n";
+            ps += L"Start-Sleep -Milliseconds 1000\r\n";
             ps += L"Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue\r\n";
+            ps += L"Write-UpdLog 'CLEANUP_DONE'\r\n";
 
             std::string utf8 = CCommon::UnicodeToStr(ps.c_str(), true);
             std::ofstream ofs(scriptPath, std::ios::binary | std::ios::trunc);
@@ -410,17 +470,20 @@ namespace UpdateDlg
             wchar_t sysDir[MAX_PATH]{};
             ::GetSystemDirectoryW(sysDir, MAX_PATH);
             std::wstring psPath = std::wstring(sysDir) + L"\\WindowsPowerShell\\v1.0\\powershell.exe";
-            std::wstring cmd = L"\"" + psPath + L"\" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + scriptPath + L"\"";
+            std::wstring cmd = L"\"" + psPath + L"\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + scriptPath + L"\"";
             std::vector<wchar_t> cmdBuf(cmd.begin(), cmd.end());
             cmdBuf.push_back(L'\0');
 
+            // Never combine DETACHED_PROCESS with CREATE_NO_WINDOW (forbidden by Win32 CreateProcessW)
             STARTUPINFOW si{};
             si.cb = sizeof(si);
             si.dwFlags = STARTF_USESHOWWINDOW;
             si.wShowWindow = SW_HIDE;
             PROCESS_INFORMATION pi{};
+            wchar_t tempDir[MAX_PATH]{};
+            ::GetTempPathW(MAX_PATH, tempDir);
             if (!::CreateProcessW(nullptr, cmdBuf.data(), nullptr, nullptr, FALSE,
-                DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW, nullptr, dst.c_str(), &si, &pi))
+                CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW, nullptr, tempDir, &si, &pi))
                 return false;
             ::CloseHandle(pi.hThread);
             ::CloseHandle(pi.hProcess);
@@ -454,6 +517,7 @@ namespace UpdateDlg
             HWND hNotes{ nullptr };
             HWND hChkForce{ nullptr };
             HWND hChkClose{ nullptr };
+            HWND hChkRelaunch{ nullptr };
             HWND hProgBar{ nullptr };
             HWND hBtnPrimary{ nullptr };
             HWND hBtnGitHub{ nullptr };
@@ -472,6 +536,7 @@ namespace UpdateDlg
             RECT rcHeader{};
             RECT rcCard{};
             RECT rcNotesLabel{};
+            RECT rcNotesFrame{};
             RECT rcStatusText{};
             RECT rcFooter{};
             RECT rcDivider1{};
@@ -738,12 +803,14 @@ namespace UpdateDlg
             int progTop = footerTop - S(12) - progH;
             int statusTop = progTop - statusH - S(4);
             int chkBottom = statusTop - S(8);
-            int chkCloseTop = chkBottom - chkH;
+            int chkRelaunchTop = chkBottom - chkH;
+            int chkCloseTop = chkRelaunchTop - chkH - S(4);
             int chkForceTop = chkCloseTop - chkH - S(4);
             int notesBottom = (showForce ? chkForceTop : chkCloseTop) - S(8);
             int notesH = (std::max)(S(64), notesBottom - y);
 
-            if (st->hNotes) ::MoveWindow(st->hNotes, pad, y, w - pad * 2, notesH, TRUE);
+            st->rcNotesFrame = { pad, y, w - pad, y + notesH };
+            if (st->hNotes) ::MoveWindow(st->hNotes, pad + 1, y + 1, (std::max)(10, w - pad * 2 - 2), (std::max)(10, notesH - 2), TRUE);
             if (st->hChkForce)
             {
                 ::ShowWindow(st->hChkForce, showForce ? SW_SHOW : SW_HIDE);
@@ -751,6 +818,8 @@ namespace UpdateDlg
             }
             if (st->hChkClose)
                 ::MoveWindow(st->hChkClose, pad, chkCloseTop, w - pad * 2, chkH, TRUE);
+            if (st->hChkRelaunch)
+                ::MoveWindow(st->hChkRelaunch, pad, chkRelaunchTop, w - pad * 2, chkH, TRUE);
 
             st->rcStatusText = { pad, statusTop, w - pad, statusTop + statusH };
             if (st->hProgBar) ::MoveWindow(st->hProgBar, pad, progTop, w - pad * 2, progH, TRUE);
@@ -803,6 +872,7 @@ namespace UpdateDlg
                 ::EnableWindow(st->hBtnPrimary, FALSE);
                 if (st->hChkForce) ::EnableWindow(st->hChkForce, FALSE);
                 if (st->hChkClose) ::EnableWindow(st->hChkClose, FALSE);
+                if (st->hChkRelaunch) ::EnableWindow(st->hChkRelaunch, FALSE);
                 ::SetWindowTextW(st->hBtnCancel, st->tx.btn_cancel);
                 ::EnableWindow(st->hBtnCancel, TRUE);
             }
@@ -810,6 +880,7 @@ namespace UpdateDlg
             {
                 if (st->hChkForce) ::EnableWindow(st->hChkForce, TRUE);
                 if (st->hChkClose) ::EnableWindow(st->hChkClose, TRUE);
+                if (st->hChkRelaunch) ::EnableWindow(st->hChkRelaunch, TRUE);
                 ::SetWindowTextW(st->hBtnCancel, st->tx.btn_close);
                 if (!hasZip)
                 {
@@ -842,7 +913,8 @@ namespace UpdateDlg
             }
             if (stage.empty() || payload.empty())
                 return;
-            if (!LaunchApplyUpdateScript(stage, payload, st->target_dir))
+            bool autoRelaunch = !st->hChkRelaunch || (::SendMessageW(st->hChkRelaunch, BM_GETCHECK, 0, 0) == BST_CHECKED);
+            if (!LaunchApplyUpdateScript(stage, payload, st->target_dir, autoRelaunch))
             {
                 std::lock_guard<std::mutex> lk(st->worker->mtx);
                 st->worker->phase = Phase::Error;
@@ -1274,10 +1346,15 @@ namespace UpdateDlg
             RECT rcP{ cx, cy, cr, cy + S(18) };
             ::DrawTextW(hdc, pkgLine.c_str(), -1, &rcP, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
 
-            // Notes header
+            // Notes header + subtle dark border around notes edit
             ::SelectObject(hdc, st->hBoldFont);
             ::SetTextColor(hdc, DarkMode::ACCENT_COLOR);
             ::DrawTextW(hdc, st->tx.label_notes, -1, &st->rcNotesLabel, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+            {
+                HBRUSH nb = ::CreateSolidBrush(DarkMode::BORDER_COLOR);
+                ::FrameRect(hdc, &st->rcNotesFrame, nb);
+                ::DeleteObject(nb);
+            }
 
             // Status text above blue progress bar
             COLORREF liveCol = RGB(195, 200, 210);
@@ -1322,7 +1399,7 @@ namespace UpdateDlg
                 UINT dpi = ::GetDpiForWindow(hWnd);
                 if (dpi < 96) dpi = 96;
                 mmi->ptMinTrackSize.x = ::MulDiv(580, static_cast<int>(dpi), 96);
-                mmi->ptMinTrackSize.y = ::MulDiv(430, static_cast<int>(dpi), 96);
+                mmi->ptMinTrackSize.y = ::MulDiv(460, static_cast<int>(dpi), 96);
                 return 0;
             }
             case WM_ERASEBKGND:
@@ -1542,7 +1619,7 @@ namespace UpdateDlg
             OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
 
         int winW = S(640);
-        int winH = S(490);
+        int winH = S(524);
         HMONITOR hMon = ::MonitorFromWindow(theApp.m_pMainWnd ? theApp.m_pMainWnd->GetSafeHwnd() : ::GetActiveWindow(), MONITOR_DEFAULTTONEAREST);
         MONITORINFO mi{ sizeof(mi) };
         ::GetMonitorInfoW(hMon, &mi);
@@ -1564,7 +1641,7 @@ namespace UpdateDlg
         std::wstring notes = Detail::NormalizeNewlines(info.notes);
         if (notes.empty())
             notes = info.is_update_available ? st->tx.status_available : st->tx.status_uptodate;
-        st->hNotes = ::CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", notes.c_str(),
+        st->hNotes = ::CreateWindowExW(0, L"EDIT", notes.c_str(),
             WS_CHILD | WS_VISIBLE | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL,
             0, 0, 100, 100, hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(Detail::IDC_UPD_NOTES)), ::GetModuleHandleW(nullptr), nullptr);
         ::SendMessageW(st->hNotes, WM_SETFONT, reinterpret_cast<WPARAM>(st->hFont), TRUE);
@@ -1582,6 +1659,13 @@ namespace UpdateDlg
         ::SendMessageW(st->hChkClose, WM_SETFONT, reinterpret_cast<WPARAM>(st->hFont), TRUE);
         ::SendMessageW(st->hChkClose, BM_SETCHECK, BST_CHECKED, 0);
         DarkMode::ApplyToControl(st->hChkClose);
+
+        st->hChkRelaunch = ::CreateWindowExW(0, L"BUTTON", Detail::GetRelaunchCheckboxLabel(),
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
+            0, 0, 100, 20, hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(Detail::IDC_UPD_CHK_RELAUNCH)), ::GetModuleHandleW(nullptr), nullptr);
+        ::SendMessageW(st->hChkRelaunch, WM_SETFONT, reinterpret_cast<WPARAM>(st->hFont), TRUE);
+        ::SendMessageW(st->hChkRelaunch, BM_SETCHECK, BST_CHECKED, 0);
+        DarkMode::ApplyToControl(st->hChkRelaunch);
 
         st->hProgBar = ::CreateWindowExW(0, kProgCls, L"",
             WS_CHILD | WS_VISIBLE,
