@@ -58,9 +58,13 @@ namespace UnifiedMetricsDlg
         int topBandH{ 46 };
         int actionBandH{ 34 };
         int footerH{ 48 };
-        int tipsCardH{ 66 };
+        int tipsCardH{ 82 };
         int minWinW{ 620 };
         int minWinH{ 420 };
+        int minColW0{ 190 };
+        int minColW1{ 110 };
+        int minColW2{ 108 };
+        int minColW3{ 108 };
         int colW0{ 240 };
         int colW1{ 140 };
         int colW2{ 108 };
@@ -269,13 +273,129 @@ namespace UnifiedMetricsDlg
             ::EnableWindow(st.hBtnDown, (st.selectedRow >= 0 && st.selectedRow < n - 1) ? TRUE : FALSE);
     }
 
+    inline int MeasureTextW(HDC hdc, HFONT hFont, const wchar_t* text)
+    {
+        if (!hdc || !text || !text[0]) return 0;
+        HGDIOBJ oldF = hFont ? ::SelectObject(hdc, hFont) : nullptr;
+        RECT rc{};
+        ::DrawTextW(hdc, text, -1, &rc, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+        if (oldF) ::SelectObject(hdc, oldF);
+        return rc.right - rc.left;
+    }
+
+    inline int MeasureRequiredClientWidth(State& st, int dpi)
+    {
+        auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+        int padX = S(14);
+
+        int c0 = S(196), c1 = S(112), c2 = S(104), c3 = S(104);
+        int topMinW = S(420), actMinW = S(420), footMinW = S(320);
+        if (st.hWnd && ::IsWindow(st.hWnd))
+        {
+            if (HDC hdc = ::GetDC(st.hWnd))
+            {
+                CString hdrLbls[4] = {
+                    CCommon::LoadText(IDS_ITEM),
+                    CCommon::LoadText(IDS_VALUE),
+                    CCommon::LoadText(IDS_COLOR_LABEL),
+                    CCommon::LoadText(IDS_COLOR_VALUE)
+                };
+                c0 = (std::max)(c0, MeasureTextW(hdc, st.hBoldFont, hdrLbls[0]) + S(24));
+                c1 = (std::max)(c1, MeasureTextW(hdc, st.hBoldFont, hdrLbls[1]) + S(24));
+                c2 = (std::max)(c2, MeasureTextW(hdc, st.hBoldFont, hdrLbls[2]) + S(24));
+                c3 = (std::max)(c3, MeasureTextW(hdc, st.hBoldFont, hdrLbls[3]) + S(24));
+
+                for (const auto& item : st.items)
+                {
+                    CString name = item.GetItemName();
+                    int nw = MeasureTextW(hdc, st.hFont, name) + S(62); // checkbox + gap + active dot + pad
+                    if (nw > c0) c0 = nw;
+                    std::wstring dispTxt = GetItemDisplayText(st, item);
+                    int vw = MeasureTextW(hdc, st.hFont, dispTxt.c_str()) + S(24);
+                    if (vw > c1) c1 = vw;
+                }
+
+                CString title = LocalizedExtras::GetMetricOptionsMenuLabel(st.isDesktop);
+                int badgeW = MeasureTextW(hdc, st.hBoldFont, L"13 / 13") + S(22);
+                topMinW = padX + S(18) + S(9) + MeasureTextW(hdc, st.hTitleFont, title) + S(24) + badgeW + padX;
+
+                int abbrevW = MeasureTextW(hdc, st.hFont, LocalizedExtras::GetAbbreviateShortLabel()) + S(32);
+                int boldW = MeasureTextW(hdc, st.hFont, LocalizedExtras::GetBoldShortLabel()) + S(32);
+                actMinW = padX + abbrevW + S(16) + boldW + padX;
+                if (!st.isDesktop)
+                {
+                    std::wstring upTxt = StripAmp(theApp.m_str_table.LoadText(L"TXT_MOVE_UP_BUTTON"));
+                    std::wstring dnTxt = StripAmp(theApp.m_str_table.LoadText(L"TXT_MOVE_DOWN_BUTTON"));
+                    int wUp = (std::max)(S(92), MeasureTextW(hdc, st.hFont, upTxt.c_str()) + S(28));
+                    int wDn = (std::max)(S(92), MeasureTextW(hdc, st.hFont, dnTxt.c_str()) + S(28));
+                    actMinW += S(28) + wUp + S(8) + wDn;
+                }
+
+                std::wstring rst = theApp.m_str_table.LoadText(L"TXT_RESTORE_DEFAULT_BUTTON");
+                if (rst.empty()) rst = theApp.m_str_table.LoadText(L"TXT_RESTORE_DEFAULT");
+                if (rst.empty()) rst = L"Restaurar padrão";
+                std::wstring cls = theApp.m_str_table.LoadText(L"TXT_CLOSE");
+                if (cls.empty()) cls = L"Fechar";
+                int wRst = (std::max)(S(108), MeasureTextW(hdc, st.hFont, StripAmp(rst).c_str()) + S(28));
+                int wCls = (std::max)(S(84), MeasureTextW(hdc, st.hFont, StripAmp(cls).c_str()) + S(30));
+                footMinW = padX + wRst + S(32) + wCls + padX;
+
+                ::ReleaseDC(st.hWnd, hdc);
+            }
+        }
+
+        st.minColW0 = c0;
+        st.minColW1 = c1;
+        st.minColW2 = c2;
+        st.minColW3 = c3;
+        int gridMinW = 2 + c0 + c1 + c2 + c3;
+        int needed = (std::max)({ S(612), gridMinW + padX * 2, topMinW, actMinW, footMinW });
+
+        HMONITOR hMon = st.hWnd ? ::MonitorFromWindow(st.hWnd, MONITOR_DEFAULTTONEAREST) : nullptr;
+        if (!hMon)
+        {
+            POINT pt{}; ::GetCursorPos(&pt);
+            hMon = ::MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
+        }
+        MONITORINFO mi{ sizeof(mi) };
+        if (hMon && ::GetMonitorInfoW(hMon, &mi))
+        {
+            int maxClientW = (mi.rcWork.right - mi.rcWork.left) - S(40);
+            if (maxClientW > S(480) && needed > maxClientW)
+                needed = maxClientW;
+        }
+        return needed;
+    }
+
     inline void UpdateColumns(State& st, int gridW)
     {
         int inner = (std::max)(200, gridW - 2);
-        st.colW0 = inner * 40 / 100;
-        st.colW1 = inner * 22 / 100;
-        st.colW2 = (inner - st.colW0 - st.colW1) / 2;
-        st.colW3 = inner - st.colW0 - st.colW1 - st.colW2;
+        int baseSum = st.minColW0 + st.minColW1 + st.minColW2 + st.minColW3;
+        if (baseSum <= 0)
+        {
+            st.colW0 = inner * 40 / 100;
+            st.colW1 = inner * 22 / 100;
+            st.colW2 = (inner - st.colW0 - st.colW1) / 2;
+            st.colW3 = inner - st.colW0 - st.colW1 - st.colW2;
+            return;
+        }
+        if (inner <= baseSum)
+        {
+            st.colW0 = st.minColW0;
+            st.colW1 = st.minColW1;
+            st.colW2 = st.minColW2;
+            st.colW3 = (std::max)(60, inner - st.colW0 - st.colW1 - st.colW2);
+            return;
+        }
+        int extra = inner - baseSum;
+        int e0 = extra * 40 / 100;
+        int e1 = extra * 22 / 100;
+        int e2 = (extra - e0 - e1) / 2;
+        int e3 = extra - e0 - e1 - e2;
+        st.colW0 = st.minColW0 + e0;
+        st.colW1 = st.minColW1 + e1;
+        st.colW2 = st.minColW2 + e2;
+        st.colW3 = st.minColW3 + e3;
     }
 
     inline void CommitInlineEdit(State& st, bool save)
@@ -1031,10 +1151,11 @@ namespace UnifiedMetricsDlg
     inline int MeasureTipsCardHeight(const State& st, int cardW, int dpi)
     {
         auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
-        const wchar_t* tips[3] = {
+        const wchar_t* tips[4] = {
             LocalizedExtras::GetMetricDisplayedTip(),
             LocalizedExtras::GetMetricTextsTip(),
-            LocalizedExtras::GetMetricColorsTip()
+            LocalizedExtras::GetMetricColorsTip(),
+            LocalizedExtras::GetMetricCompanionPulseTip()
         };
         int hSum = S(8);
         if (HDC hdc = ::GetDC(st.hWnd))
@@ -1053,9 +1174,9 @@ namespace UnifiedMetricsDlg
         }
         else
         {
-            hSum += S(54);
+            hSum += S(78);
         }
-        return hSum + S(5);
+        return hSum + S(6);
     }
 
     inline void LayoutControls(State& st)
@@ -1211,7 +1332,7 @@ namespace UnifiedMetricsDlg
         ::SetTextColor(memDC, DarkMode::ACCENT_COLOR);
         ::DrawTextW(memDC, badge, -1, &rcBadge, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
-        // Quick-tips card (#191919 bg, #464646 border, all 3 tips in #60CDFF blue)
+        // Quick-tips card (#191919 bg, #464646 border, all 4 tips in #60CDFF blue)
         int rows = (std::max)(1, static_cast<int>(st.items.size()));
         int gridY = st.topBandH + st.actionBandH + S(8);
         int gridH = 1 + st.headerH + rows * st.rowH + 1;
@@ -1229,10 +1350,11 @@ namespace UnifiedMetricsDlg
 
             if (st.hSmallFont) ::SelectObject(memDC, st.hSmallFont);
             ::SetTextColor(memDC, DarkMode::ACCENT_COLOR);
-            const wchar_t* tips[3] = {
+            const wchar_t* tips[4] = {
                 LocalizedExtras::GetMetricDisplayedTip(),
                 LocalizedExtras::GetMetricTextsTip(),
-                LocalizedExtras::GetMetricColorsTip()
+                LocalizedExtras::GetMetricColorsTip(),
+                LocalizedExtras::GetMetricCompanionPulseTip()
             };
             int tx = rcCard.left + S(12);
             int tw = (std::max)(80, static_cast<int>(rcCard.right - rcCard.left) - S(24));
@@ -1404,13 +1526,14 @@ namespace UnifiedMetricsDlg
         return ::DefWindowProcW(hWnd, msg, wParam, lParam);
     }
 
+    inline void RefreshIfOpen(bool isDesktop);
+
     inline void OpenOrFocus(bool isDesktop)
     {
         State& st = GetState(isDesktop);
         if (st.hWnd && ::IsWindow(st.hWnd))
         {
-            CollectItems(st);
-            UpdateTexts(st);
+            RefreshIfOpen(isDesktop);
             ::ShowWindow(st.hWnd, SW_RESTORE);
             ::SetForegroundWindow(st.hWnd);
             return;
@@ -1489,7 +1612,9 @@ namespace UnifiedMetricsDlg
         if (HICON hIcon = theApp.GetMenuIcon(isDesktop ? IDI_MAIN_WINDOW : IDI_TASKBAR_WINDOW))
             ::SendMessageW(st.hWnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(hIcon));
 
-        // Measure exact tips card height in active language & compute final exact non-scrolling window size
+        // Measure exact client width & tips height in active language (zero clipping across all 21 languages)
+        int reqClientW = MeasureRequiredClientWidth(st, dpi);
+        clientW = reqClientW;
         st.tipsCardH = MeasureTipsCardHeight(st, clientW - S(28), dpi);
         int finalClientH = st.topBandH + st.actionBandH + S(8) + (1 + st.headerH + rows * st.rowH + 1) + S(10) + st.tipsCardH + S(10) + st.footerH;
         RECT rcFinal{ 0, 0, clientW, finalClientH };
@@ -1573,17 +1698,38 @@ namespace UnifiedMetricsDlg
             int dpi = static_cast<int>(::GetDpiForWindow(st.hWnd));
             if (dpi <= 0) dpi = 96;
             auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+            int reqClientW = MeasureRequiredClientWidth(st, dpi);
             RECT rcC{};
             ::GetClientRect(st.hWnd, &rcC);
-            int clientW = (std::max)(S(612), static_cast<int>(rcC.right - rcC.left));
+            int curW = static_cast<int>(rcC.right - rcC.left);
+            int clientW = (std::max)(reqClientW, curW);
             st.tipsCardH = MeasureTipsCardHeight(st, clientW - S(28), dpi);
             int rows = (std::max)(1, static_cast<int>(st.items.size()));
             int finalClientH = st.topBandH + st.actionBandH + S(8) + (1 + st.headerH + rows * st.rowH + 1) + S(10) + st.tipsCardH + S(10) + st.footerH;
             DWORD style = static_cast<DWORD>(::GetWindowLongPtrW(st.hWnd, GWL_STYLE));
+            RECT rcMin{ 0, 0, reqClientW, finalClientH };
+            ::AdjustWindowRectEx(&rcMin, style, FALSE, 0);
+            st.minWinW = rcMin.right - rcMin.left;
+            st.minWinH = rcMin.bottom - rcMin.top;
             RECT rcFinal{ 0, 0, clientW, finalClientH };
             ::AdjustWindowRectEx(&rcFinal, style, FALSE, 0);
-            st.minWinH = rcFinal.bottom - rcFinal.top;
-            ::SetWindowPos(st.hWnd, nullptr, 0, 0, rcFinal.right - rcFinal.left, st.minWinH, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+            int targetW = rcFinal.right - rcFinal.left;
+            int targetH = rcFinal.bottom - rcFinal.top;
+            // Clamp X so auto-widening never pushes the window off-screen
+            RECT rcWnd{};
+            ::GetWindowRect(st.hWnd, &rcWnd);
+            int posX = rcWnd.left;
+            int posY = rcWnd.top;
+            HMONITOR hMon = ::MonitorFromWindow(st.hWnd, MONITOR_DEFAULTTONEAREST);
+            MONITORINFO mi{ sizeof(mi) };
+            if (hMon && ::GetMonitorInfoW(hMon, &mi))
+            {
+                if (posX + targetW > mi.rcWork.right - S(8)) posX = mi.rcWork.right - S(8) - targetW;
+                if (posX < mi.rcWork.left + S(8)) posX = mi.rcWork.left + S(8);
+                if (posY + targetH > mi.rcWork.bottom - S(8)) posY = mi.rcWork.bottom - S(8) - targetH;
+                if (posY < mi.rcWork.top + S(8)) posY = mi.rcWork.top + S(8);
+            }
+            ::SetWindowPos(st.hWnd, nullptr, posX, posY, targetW, targetH, SWP_NOZORDER | SWP_NOACTIVATE);
             UpdateTexts(st);
         }
     }

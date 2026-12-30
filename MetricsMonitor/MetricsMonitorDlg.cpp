@@ -27,6 +27,8 @@
 #include "UpdateDlg.h"
 #include "WidgetDisplayItemsDlg.h"
 #include "UnifiedMetricsDlg.h"
+#include "DarkColorDlg.h"
+#include "DarkFontDlg.h"
 
 namespace
 {
@@ -812,27 +814,80 @@ void CMetricsMonitorDlg::OnToggleCompactText()
     ApplyMetricLabelMode(true);
 }
 
+    static bool IsShortableMetricItem(DisplayItem di)
+    {
+        return di == TDI_TODAY_TRAFFIC || di == TDI_MEMORY || di == TDI_HDD_USAGE
+            || di == TDI_HDD_TEMP || di == TDI_MAIN_BOARD_TEMP || di == TDI_CPU_FREQ;
+    }
+
+    static bool ReconcileMetricLabelsForLanguage(bool mainNoLabel, bool saveIfChanged)
+    {
+        bool widgetChanged = false;
+        bool tbChanged = false;
+        const bool abbrevWidget = theApp.m_general_data.abbreviate_metric_names;
+        const bool abbrevTb = theApp.m_general_data.abbreviate_taskbar_metric_names;
+
+        for (DisplayItem di : AllDisplayItems)
+        {
+            CommonDisplayItem ci(di);
+            if (!mainNoLabel)
+            {
+                const std::wstring curW = theApp.m_main_wnd_data.disp_str.GetConst(di);
+                if (LocalizedExtras::IsKnownDefaultOrShortLabel(di, true, curW))
+                {
+                    const std::wstring targetW = (abbrevWidget && IsShortableMetricItem(di))
+                        ? LocalizedExtras::GetShortMetricLabel(di)
+                        : ci.DefaultString(true);
+                    if (targetW != curW)
+                    {
+                        theApp.m_main_wnd_data.disp_str.Get(di) = targetW;
+                        widgetChanged = true;
+                    }
+                }
+            }
+            const std::wstring curT = theApp.m_taskbar_data.disp_str.GetConst(di);
+            if (LocalizedExtras::IsKnownDefaultOrShortLabel(di, false, curT))
+            {
+                const std::wstring targetT = (abbrevTb && IsShortableMetricItem(di))
+                    ? LocalizedExtras::GetShortMetricLabel(di)
+                    : ci.DefaultString(false);
+                if (targetT != curT)
+                {
+                    theApp.m_taskbar_data.disp_str.Get(di) = targetT;
+                    tbChanged = true;
+                }
+            }
+        }
+
+        if (widgetChanged)
+        {
+            CSkinManager::Instance().AddSkinSettingData(theApp.m_cfg_data.m_skin_name, theApp.m_main_wnd_data.ToSkinSettingData());
+            CSkinManager::Instance().Save();
+        }
+        if ((widgetChanged || tbChanged) && saveIfChanged)
+            theApp.SaveConfig();
+        return widgetChanged || tbChanged;
+    }
+
 void CMetricsMonitorDlg::RefreshLanguageLive()
 {
     IniConnectionMenu(theApp.m_main_menu.GetSubMenu(0)->GetSubMenu(0));
     IniConnectionMenu(theApp.m_main_menu_plugin.GetSubMenu(0)->GetSubMenu(0));
     IniTaskBarConnectionMenu();
 
-    // Update built-in display labels on the floating window to match the new active language
-    if (!m_skin.GetLayoutInfo().no_label)
-    {
-        for (DisplayItem item : AllDisplayItems)
-        {
-            theApp.m_main_wnd_data.disp_str.Get(item) = CommonDisplayItem(item).DefaultString(true);
-        }
-    }
-    ApplyMetricLabelMode(false);
+    // Non-destructively re-translate all built-in/short labels on both Widget and Taskbar
+    // while keeping user-typed custom labels untouched
+    ReconcileMetricLabelsForLanguage(m_skin.GetLayoutInfo().no_label, true);
+
     const std::wstring& bcp47 = theApp.m_str_table.GetLanguageInfo().bcp_47;
     if (bcp47.rfind(L"zh", 0) != 0 && theApp.m_main_wnd_data.font.name.CompareNoCase(_T("Microsoft YaHei")) == 0)
     {
         theApp.m_main_wnd_data.font.name = theApp.m_str_table.GetLanguageInfo().default_font_name.c_str();
-        SetTextFont();
     }
+    SetTextFont();
+    LoadBackGroundImage();
+    SetItemPosition();
+    CheckWindowPos();
 
     UpdateNotifyIconTip();
     if (IsTaskbarWndValid())
@@ -840,6 +895,9 @@ void CMetricsMonitorDlg::RefreshLanguageLive()
         m_tBarDlg->WidthChanged();
     }
     WidgetDisplayItemsDlg::RefreshIfOpen();
+    UnifiedMetricsDlg::RefreshAllIfOpen();
+    DarkColorDlg::RefreshLanguageIfOpen();
+    CDarkFontDlg::RefreshAllIfOpen();
     // Live-refresh every open modeless dialog when language switches
     for (const wchar_t* dlgName : {
         L"SkinDlg", L"SkinAutoAdaptSettingDlg", L"BackupManagerDlg",
@@ -855,7 +913,8 @@ void CMetricsMonitorDlg::RefreshLanguageLive()
                 pBase->RefreshLanguage();
         }
     }
-    Invalidate();
+    Invalidate(FALSE);
+    UpdateWindow();
 }
 
 void CMetricsMonitorDlg::ShowNotifyTip(const wchar_t* title, const wchar_t* message)
@@ -1416,8 +1475,9 @@ BOOL CMetricsMonitorDlg::OnInitDialog()
             }
         }
         theApp.m_main_wnd_data.FormSkinSettingData(cur_skin_data);
-        // Keep Memory, Disk, and Motherboard labels synced with active UI language and compact/expanded toggle
+        // Keep Memory, Disk, Motherboard, Traffic, and CPU Freq labels synced with active UI language
         ApplyMetricLabelMode(false);
+        ReconcileMetricLabelsForLanguage(m_skin.GetLayoutInfo().no_label, true);
     }
 
     //Set window opacity

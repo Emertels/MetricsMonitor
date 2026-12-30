@@ -1,5 +1,10 @@
 ﻿#pragma once
 #include <string>
+#include <vector>
+#include <map>
+#include <set>
+#include <fstream>
+#include <cwctype>
 #include <afxstr.h>
 #include "MetricsMonitor.h"
 #include "DisplayItem.h"
@@ -970,12 +975,15 @@ namespace LocalizedExtras
         else { showCompact = L"Show Compact Text"; showExpanded = L"Show Full Text"; checkboxLabel = L"Abbreviate metric names on widget"; }
     }
 
-    inline std::wstring GetShortMetricLabel(DisplayItem item)
+    inline std::wstring GetShortMetricLabelForBcp(DisplayItem item, const std::wstring& bcp)
     {
-        const std::wstring bcp = CurrentBcp47();
         if (item == TDI_MEMORY)
         {
-            if (bcp == L"nl") return L"GEH: ";
+            if (bcp.rfind(L"nl", 0) == 0) return L"GEH: ";
+            if (bcp.rfind(L"de", 0) == 0) return L"RAM: ";
+            if (bcp.rfind(L"fr", 0) == 0) return L"MÉM: ";
+            if (bcp.rfind(L"pl", 0) == 0) return L"PAM: ";
+            if (bcp.rfind(L"tr", 0) == 0) return L"BEL: ";
             if (bcp.rfind(L"ru", 0) == 0) return L"ОЗУ: ";
             if (bcp.rfind(L"uk", 0) == 0) return L"ОЗП: ";
             if (bcp.rfind(L"sl", 0) == 0) return L"POM: ";
@@ -990,10 +998,12 @@ namespace LocalizedExtras
         if (item == TDI_HDD_TEMP || item == TDI_HDD_USAGE)
         {
             if (bcp == L"pt-BR" || bcp == L"pt-PT") return L"HD: ";
-            if (bcp == L"nl") return L"SCH: ";
+            if (bcp.rfind(L"nl", 0) == 0) return L"SCH: ";
             if (bcp.rfind(L"ru", 0) == 0 || bcp.rfind(L"uk", 0) == 0) return L"ДСК: ";
             if (bcp.rfind(L"sl", 0) == 0) return L"TD: ";
             if (bcp.rfind(L"he", 0) == 0) return L"דיסק: ";
+            if (bcp.rfind(L"ja", 0) == 0) return L"ディスク: ";
+            if (bcp.rfind(L"ko", 0) == 0) return L"디스크: ";
             if (bcp == L"zh-CN") return L"硬盘: ";
             if (bcp == L"zh-TW") return L"硬碟: ";
             return L"HDD: ";
@@ -1001,12 +1011,18 @@ namespace LocalizedExtras
         if (item == TDI_MAIN_BOARD_TEMP)
         {
             if (bcp == L"pt-BR" || bcp == L"pt-PT") return L"PL.M: ";
+            if (bcp.rfind(L"es", 0) == 0) return L"PB: ";
             if (bcp.rfind(L"fr", 0) == 0) return L"CM: ";
+            if (bcp.rfind(L"de", 0) == 0) return L"MB: ";
+            if (bcp.rfind(L"it", 0) == 0) return L"SM: ";
+            if (bcp.rfind(L"nl", 0) == 0) return L"MB: ";
+            if (bcp.rfind(L"pl", 0) == 0) return L"PG: ";
+            if (bcp.rfind(L"tr", 0) == 0) return L"ANAK: ";
+            if (bcp.rfind(L"hu", 0) == 0) return L"ALPL: ";
             if (bcp.rfind(L"ru", 0) == 0 || bcp.rfind(L"uk", 0) == 0) return L"МП: ";
             if (bcp.rfind(L"sl", 0) == 0) return L"MP: ";
-            if (bcp.rfind(L"vi", 0) == 0) return L"MB: ";
+            if (bcp.rfind(L"vi", 0) == 0 || bcp.rfind(L"ja", 0) == 0 || bcp.rfind(L"ko", 0) == 0) return L"MB: ";
             if (bcp.rfind(L"he", 0) == 0) return L"לוח אם: ";
-            if (bcp.rfind(L"ja", 0) == 0 || bcp.rfind(L"ko", 0) == 0) return L"MB: ";
             if (bcp == L"zh-CN") return L"主板: ";
             if (bcp == L"zh-TW") return L"主機板: ";
             return L"MBD: ";
@@ -1015,7 +1031,7 @@ namespace LocalizedExtras
         {
             if (bcp == L"pt-BR" || bcp == L"pt-PT" || bcp.rfind(L"es", 0) == 0) return L"TRÁF: ";
             if (bcp.rfind(L"fr", 0) == 0 || bcp.rfind(L"it", 0) == 0) return L"TRAF: ";
-            if (bcp.rfind(L"de", 0) == 0 || bcp == L"nl") return L"VERK: ";
+            if (bcp.rfind(L"de", 0) == 0 || bcp.rfind(L"nl", 0) == 0) return L"VERK: ";
             if (bcp.rfind(L"ru", 0) == 0 || bcp.rfind(L"uk", 0) == 0) return L"ТРАФ: ";
             if (bcp.rfind(L"pl", 0) == 0) return L"RUCH: ";
             if (bcp.rfind(L"tr", 0) == 0) return L"TRF: ";
@@ -1034,7 +1050,7 @@ namespace LocalizedExtras
             if (bcp.rfind(L"es", 0) == 0) return L"FREC. CPU: ";
             if (bcp.rfind(L"fr", 0) == 0) return L"FRÉQ. CPU: ";
             if (bcp.rfind(L"de", 0) == 0) return L"CPU-TAKT: ";
-            if (bcp == L"nl") return L"CPU-FRQ: ";
+            if (bcp.rfind(L"nl", 0) == 0) return L"CPU-FRQ: ";
             if (bcp.rfind(L"ru", 0) == 0 || bcp.rfind(L"uk", 0) == 0) return L"CPU ЧАСТ: ";
             if (bcp.rfind(L"pl", 0) == 0) return L"CZĘST. CPU: ";
             if (bcp.rfind(L"tr", 0) == 0) return L"CPU FREK: ";
@@ -1049,6 +1065,171 @@ namespace LocalizedExtras
             return L"CPU FRQ: ";
         }
         return CommonDisplayItem(item).DefaultString(true);
+    }
+
+    inline std::wstring GetShortMetricLabel(DisplayItem item)
+    {
+        return GetShortMetricLabelForBcp(item, CurrentBcp47());
+    }
+
+    inline std::wstring NormalizeMetricLabelKey(const std::wstring& raw)
+    {
+        size_t a = 0;
+        size_t b = raw.size();
+        auto isTrim = [](wchar_t ch) {
+            return ch == L' ' || ch == L'\t' || ch == L'\r' || ch == L'\n' || ch == L':' || ch == L'\uFF1A';
+        };
+        while (a < b && isTrim(raw[a])) ++a;
+        while (b > a && isTrim(raw[b - 1])) --b;
+        std::wstring out;
+        out.reserve(b - a);
+        for (size_t i = a; i < b; ++i)
+            out.push_back(static_cast<wchar_t>(::towlower(raw[i])));
+        return out;
+    }
+
+    inline std::map<DisplayItem, std::pair<std::wstring, std::wstring>>& PrevDefaultLabels()
+    {
+        static std::map<DisplayItem, std::pair<std::wstring, std::wstring>> s_prev;
+        return s_prev;
+    }
+
+    inline void CachePrevDefaults(const std::map<DisplayItem, std::pair<std::wstring, std::wstring>>& snapshot)
+    {
+        PrevDefaultLabels() = snapshot;
+    }
+
+    inline void LoadAllIniDefaultLabelKeys(std::map<DisplayItem, std::set<std::wstring>>& out)
+    {
+        static bool s_loaded = false;
+        static std::map<DisplayItem, std::set<std::wstring>> s_cache;
+        if (s_loaded)
+        {
+            out = s_cache;
+            return;
+        }
+        s_loaded = true;
+
+        auto addKey = [&](DisplayItem di, const std::wstring& val) {
+            std::wstring k = NormalizeMetricLabelKey(val);
+            if (!k.empty()) s_cache[di].insert(k);
+        };
+
+        // Always include standard cross-language short labels across all 20 BCP-47 tags
+        static const wchar_t* kBcps[] = {
+            L"pt-BR", L"pt-PT", L"es-ES", L"fr-FR", L"de-DE", L"it-IT", L"nl-NL",
+            L"ru-RU", L"uk-UA", L"pl-PL", L"tr-TR", L"hu-HU", L"sl-SI", L"he-IL",
+            L"vi-VN", L"ja-JP", L"ko-KR", L"zh-CN", L"zh-TW", L"en-US"
+        };
+        static const DisplayItem kShortItems[] = {
+            TDI_MEMORY, TDI_HDD_TEMP, TDI_HDD_USAGE, TDI_MAIN_BOARD_TEMP, TDI_TODAY_TRAFFIC, TDI_CPU_FREQ
+        };
+        for (DisplayItem di : kShortItems)
+        {
+            for (const wchar_t* b : kBcps)
+                addKey(di, GetShortMetricLabelForBcp(di, b));
+        }
+
+        // Standard universal metric tokens
+        addKey(TDI_UP, L"↑");
+        addKey(TDI_UP, L"UP");
+        addKey(TDI_DOWN, L"↓");
+        addKey(TDI_DOWN, L"DN");
+        addKey(TDI_DOWN, L"DOWN");
+        addKey(TDI_TOTAL_SPEED, L"↑↓");
+        addKey(TDI_CPU, L"CPU");
+        addKey(TDI_CPU_TEMP, L"CPU");
+        addKey(TDI_GPU_USAGE, L"GPU");
+        addKey(TDI_GPU_TEMP, L"GPU");
+        addKey(TDI_HDD_USAGE, L"HD");
+        addKey(TDI_HDD_USAGE, L"HDD");
+        addKey(TDI_HDD_TEMP, L"HD");
+        addKey(TDI_HDD_TEMP, L"HDD");
+        addKey(TDI_MEMORY, L"MEM");
+        addKey(TDI_MEMORY, L"RAM");
+
+        // Parse the 8 display-label keys from every language/*.ini file once so even pre-existing
+        // config.ini files written in another language auto-heal on startup without touching custom names
+        std::wstring langDir = theApp.m_module_dir;
+        if (!langDir.empty() && langDir.back() != L'\\' && langDir.back() != L'/')
+            langDir.push_back(L'\\');
+        langDir += L"language\\";
+        WIN32_FIND_DATAW fd{};
+        HANDLE hFind = ::FindFirstFileW((langDir + L"*.ini").c_str(), &fd);
+        if (hFind != INVALID_HANDLE_VALUE)
+        {
+            do
+            {
+                if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+                    continue;
+                std::ifstream ifs(langDir + fd.cFileName, std::ios::binary);
+                if (!ifs) continue;
+                std::string bytes((std::istreambuf_iterator<char>(ifs)), std::istreambuf_iterator<char>());
+                size_t start = 0;
+                if (bytes.size() >= 3 && static_cast<unsigned char>(bytes[0]) == 0xEF &&
+                    static_cast<unsigned char>(bytes[1]) == 0xBB && static_cast<unsigned char>(bytes[2]) == 0xBF)
+                    start = 3;
+                int wlen = ::MultiByteToWideChar(CP_UTF8, 0, bytes.data() + start, static_cast<int>(bytes.size() - start), nullptr, 0);
+                if (wlen <= 0) continue;
+                std::wstring text(static_cast<size_t>(wlen), L'\0');
+                ::MultiByteToWideChar(CP_UTF8, 0, bytes.data() + start, static_cast<int>(bytes.size() - start), &text[0], wlen);
+
+                size_t pos = 0;
+                while (pos < text.size())
+                {
+                    size_t eol = text.find(L'\n', pos);
+                    std::wstring line = (eol == std::wstring::npos) ? text.substr(pos) : text.substr(pos, eol - pos);
+                    pos = (eol == std::wstring::npos) ? text.size() : eol + 1;
+                    if (!line.empty() && line.back() == L'\r') line.pop_back();
+                    size_t eq = line.find(L'=');
+                    if (eq == std::wstring::npos) continue;
+                    std::wstring key = line.substr(0, eq);
+                    while (!key.empty() && (key.back() == L' ' || key.back() == L'\t')) key.pop_back();
+                    while (!key.empty() && (key.front() == L' ' || key.front() == L'\t')) key.erase(key.begin());
+                    if (key.empty() || key[0] == L';') continue;
+                    std::wstring val = line.substr(eq + 1);
+                    size_t q1 = val.find(L'"');
+                    size_t q2 = val.rfind(L'"');
+                    if (q1 != std::wstring::npos && q2 != std::wstring::npos && q2 > q1)
+                        val = val.substr(q1 + 1, q2 - q1 - 1);
+                    if (key == L"IDS_UPLOAD_DISP") addKey(TDI_UP, val);
+                    else if (key == L"IDS_DOWNLOAD_DISP") addKey(TDI_DOWN, val);
+                    else if (key == L"IDS_TRAFFIC_USED") addKey(TDI_TODAY_TRAFFIC, val);
+                    else if (key == L"IDS_CPU_FREQ") addKey(TDI_CPU_FREQ, val);
+                    else if (key == L"IDS_MEMORY_DISP") addKey(TDI_MEMORY, val);
+                    else if (key == L"IDS_GPU_DISP") { addKey(TDI_GPU_USAGE, val); addKey(TDI_GPU_TEMP, val); }
+                    else if (key == L"IDS_HDD_DISP") { addKey(TDI_HDD_USAGE, val); addKey(TDI_HDD_TEMP, val); }
+                    else if (key == L"IDS_MAINBOARD_DISP") addKey(TDI_MAIN_BOARD_TEMP, val);
+                }
+            } while (::FindNextFileW(hFind, &fd));
+            ::FindClose(hFind);
+        }
+        out = s_cache;
+    }
+
+    inline bool IsKnownDefaultOrShortLabel(DisplayItem item, bool isMain, const std::wstring& curVal)
+    {
+        std::wstring key = NormalizeMetricLabelKey(curVal);
+        if (key.empty())
+            return true;
+        CommonDisplayItem ci(item);
+        if (key == NormalizeMetricLabelKey(ci.DefaultString(isMain)) ||
+            key == NormalizeMetricLabelKey(ci.DefaultString(!isMain)))
+            return true;
+        const auto& prev = PrevDefaultLabels();
+        auto pit = prev.find(item);
+        if (pit != prev.end())
+        {
+            if (key == NormalizeMetricLabelKey(pit->second.first) ||
+                key == NormalizeMetricLabelKey(pit->second.second))
+                return true;
+        }
+        std::map<DisplayItem, std::set<std::wstring>> allKeys;
+        LoadAllIniDefaultLabelKeys(allKeys);
+        auto it = allKeys.find(item);
+        if (it != allKeys.end() && it->second.find(key) != it->second.end())
+            return true;
+        return false;
     }
 
     inline const wchar_t* GetAbbreviateShortLabel()
@@ -3565,6 +3746,31 @@ namespace LocalizedExtras
         if (bcp == L"zh-CN") return L"提示：点击颜色可单独修改每一项。";
         if (bcp == L"zh-TW") return L"提示：點擊顏色可單獨修改每一項。";
         return L"Tip: Click a color to change each item individually.";
+    }
+
+    inline const wchar_t* GetMetricCompanionPulseTip()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return L"Dica: Ao clicar em uma cor (rótulo ou valor), o painel aberto pisca 3 vezes a cor do par vizinho para referência.";
+        if (bcp == L"pt-PT") return L"Dica: Ao clicar numa cor (rótulo ou valor), o painel aberto pisca 3 vezes a cor do par vizinho para referência.";
+        if (bcp.rfind(L"es", 0) == 0) return L"Consejo: Al hacer clic en un color (etiqueta o valor), el panel parpadea 3 veces con el color del par vecino como referencia.";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Astuce : En cliquant sur une couleur (libellé ou valeur), le panneau fait clignoter 3 fois la couleur voisine comme repère.";
+        if (bcp.rfind(L"de", 0) == 0) return L"Tipp: Beim Klick auf eine Farbe (Beschriftung oder Wert) blinkt im Panel 3-mal die Nachbarfarbe als Referenz.";
+        if (bcp.rfind(L"it", 0) == 0) return L"Suggerimento: Facendo clic su un colore (etichetta o valore), il pannello lampeggia 3 volte con il colore del campo vicino.";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Tip: Als u op een kleur (label of waarde) klikt, knippert het paneel 3 keer met de buurkleur als referentie.";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Совет: При нажатии на цвет (метки или значения) панель 3 раза мигнёт цветом соседнего поля для ориентира.";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Порада: Під час натискання на колір (підпису чи значення) панель 3 рази блимне кольором сусіднього поля для орієнтиру.";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Wskazówka: Po kliknięciu koloru (etykiety lub wartości) panel mignie 3 razy kolorem sąsiedniego pola jako odniesienie.";
+        if (bcp.rfind(L"tr", 0) == 0) return L"İpucu: Bir renge (etiket veya değer) tıkladığınızda, açılan panel referans için komşu rengi 3 kez yanıp söndürür.";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Tipp: Egy színre (címke vagy érték) kattintva a panel 3-szor felvillantja a szomszédos színt támpontként.";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Nasvet: Ob kliku barve (oznake ali vrednosti) plošča 3-krat utripne s sosednjo barvo za referenco.";
+        if (bcp.rfind(L"he", 0) == 0) return L"טיפ: בלחיצה על צבע (תווית או ערך), החלון יהבהב 3 פעמים בצבע השכן לצורך התייחסות.";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo: Khi nhấp vào màu (nhãn hoặc giá trị), bảng màu sẽ nháy 3 lần màu kế bên để bạn dễ đối chiếu.";
+        if (bcp.rfind(L"ja", 0) == 0) return L"ヒント: 色（ラベルまたは値）をクリックすると、参照用に隣の項目の色がパネル内で3回点滅します。";
+        if (bcp.rfind(L"ko", 0) == 0) return L"팁: 색상(레이블 또는 값)을 클릭하면 참고할 수 있도록 옆 항목의 색상이 패널에서 3번 깜박입니다.";
+        if (bcp == L"zh-CN") return L"提示：点击标签或数值颜色时，打开的面板会闪烁 3 次相邻项的颜色作为参考。";
+        if (bcp == L"zh-TW") return L"提示：點擊標籤或數值色彩時，開啟的面板會閃爍 3 次相鄰項目的色彩作為參考。";
+        return L"Tip: When clicking a color (label or value), the panel flashes the neighbor color 3 times for reference.";
     }
 
     struct ColorPickerTexts

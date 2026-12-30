@@ -90,6 +90,8 @@ namespace DarkColorDlg
         int minWinW{ 460 };
         int minWinH{ 410 };
         int tipBarH{ 40 };
+        int sideW{ 118 };
+        int lblW{ 62 };
         RECT rcTab0{}, rcTab1{};
         RECT rcCard{};
         RECT rcSpec{}, rcLum{};
@@ -385,10 +387,56 @@ namespace DarkColorDlg
         return needH;
     }
 
+    inline int MeasureRequiredClientWidth(State& st)
+    {
+        auto tx = LocalizedExtras::GetColorPickerTexts();
+        int pad = Sc(st, 14);
+        int sideW = Sc(st, 118);
+        int leftW = Sc(st, 300);
+        int lblW = Sc(st, 62);
+        if (st.hWnd && ::IsWindow(st.hWnd))
+        {
+            if (HDC hdc = ::GetDC(st.hWnd))
+            {
+                auto mw = [&](HFONT hf, const wchar_t* s) -> int {
+                    if (!s || !s[0]) return 0;
+                    HGDIOBJ of = hf ? ::SelectObject(hdc, hf) : nullptr;
+                    RECT rc{};
+                    ::DrawTextW(hdc, s, -1, &rc, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+                    if (of) ::SelectObject(hdc, of);
+                    return rc.right - rc.left;
+                };
+                int tabW = (std::max)(mw(st.hBoldFont, tx.tab_standard), mw(st.hBoldFont, tx.tab_custom)) + Sc(st, 30);
+                leftW = (std::max)(leftW, tabW * 2 + Sc(st, 4));
+                const wchar_t* lbls[6] = { tx.lbl_hue, tx.lbl_sat, tx.lbl_lum, tx.lbl_red, tx.lbl_green, tx.lbl_blue };
+                for (const wchar_t* l : lbls)
+                    lblW = (std::max)(lblW, mw(st.hSmallFont, l) + Sc(st, 8));
+                leftW = (std::max)(leftW, 2 * (lblW + Sc(st, 58)) + Sc(st, 36));
+                int wSel = mw(st.hFont, tx.btn_select) + Sc(st, 42);
+                int wCls = mw(st.hBoldFont, tx.btn_close) + Sc(st, 28);
+                int wNew = mw(st.hSmallFont, tx.lbl_new) + Sc(st, 16);
+                int wCur = mw(st.hSmallFont, tx.lbl_current) + Sc(st, 16);
+                sideW = (std::max)({ sideW, wSel, wCls, wNew, wCur });
+                ::ReleaseDC(st.hWnd, hdc);
+            }
+        }
+        st.sideW = sideW;
+        st.lblW = lblW;
+        int needed = (std::max)(Sc(st, 476), leftW + sideW + pad * 3);
+        HMONITOR hMon = st.hWnd ? ::MonitorFromWindow(st.hWnd, MONITOR_DEFAULTTONEAREST) : nullptr;
+        MONITORINFO mi{ sizeof(mi) };
+        if (hMon && ::GetMonitorInfoW(hMon, &mi))
+        {
+            int maxW = (mi.rcWork.right - mi.rcWork.left) - Sc(st, 36);
+            if (maxW > Sc(st, 400) && needed > maxW) needed = maxW;
+        }
+        return needed;
+    }
+
     inline void ComputeLayout(State& st, int clientW, int clientH)
     {
         int pad = Sc(st, 14);
-        int sideW = Sc(st, 118);
+        int sideW = (std::max)(Sc(st, 118), st.sideW);
         int leftW = (std::max)(Sc(st, 280), clientW - pad * 3 - sideW);
         int tabH = Sc(st, 30);
 
@@ -415,7 +463,7 @@ namespace DarkColorDlg
         int rowH = Sc(st, 24);
         int rowGap = Sc(st, 6);
         int colW = ((st.rcCard.right - st.rcCard.left) - cp * 2 - Sc(st, 12)) / 2;
-        int lblW = Sc(st, 62);
+        int lblW = (std::max)(Sc(st, 62), st.lblW);
         int edW = (std::max)(Sc(st, 44), colW - lblW - Sc(st, 4));
         for (int r = 0; r < 3; ++r)
         {
@@ -1297,9 +1345,23 @@ namespace DarkColorDlg
         {
             auto tx = LocalizedExtras::GetColorPickerTexts();
             ::SetWindowTextW(st.hWnd, tx.title);
+            int reqW = MeasureRequiredClientWidth(st);
             RECT rcC{};
             ::GetClientRect(st.hWnd, &rcC);
-            ComputeLayout(st, rcC.right, rcC.bottom);
+            int clientW = (std::max)(reqW, static_cast<int>(rcC.right - rcC.left));
+            int baseH = Sc(st, 408);
+            int tipH = MeasureTipBarHeight(st, clientW - Sc(st, 28));
+            int reqH = baseH + (tipH > Sc(st, 36) ? (tipH - Sc(st, 36)) : 0);
+            int clientH = (std::max)(reqH, static_cast<int>(rcC.bottom - rcC.top));
+            DWORD style = static_cast<DWORD>(::GetWindowLongPtrW(st.hWnd, GWL_STYLE));
+            RECT rcMin{ 0, 0, reqW, reqH };
+            ::AdjustWindowRectEx(&rcMin, style, FALSE, 0);
+            st.minWinW = rcMin.right - rcMin.left;
+            st.minWinH = rcMin.bottom - rcMin.top;
+            RECT rcF{ 0, 0, clientW, clientH };
+            ::AdjustWindowRectEx(&rcF, style, FALSE, 0);
+            ::SetWindowPos(st.hWnd, nullptr, 0, 0, rcF.right - rcF.left, rcF.bottom - rcF.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+            ComputeLayout(st, clientW, clientH);
             ::InvalidateRect(st.hWnd, nullptr, FALSE);
         }
     }
@@ -1429,18 +1491,18 @@ namespace DarkColorDlg
         ComputeLayout(st, clientW, clientH);
         SyncEditsFromColor(st);
         ApplyTabVisibility(st);
-        // Re-check final tip bar height after font creation (guarantees zero clipping in all 21 languages)
+        // Re-check final required width & tip bar height after font creation (guarantees zero clipping in all 21 languages)
+        int reqClientW = MeasureRequiredClientWidth(st);
+        if (reqClientW > clientW) clientW = reqClientW;
+        st.tipBarH = MeasureTipBarHeight(st, clientW - Sc(st, 28));
         if (st.tipBarH > Sc(st, 36))
-        {
-            int extra = st.tipBarH - Sc(st, 36);
-            clientH += extra;
-            RECT rcAdj{ 0, 0, clientW, clientH };
-            ::AdjustWindowRectEx(&rcAdj, style, FALSE, 0);
-            st.minWinW = rcAdj.right - rcAdj.left;
-            st.minWinH = rcAdj.bottom - rcAdj.top;
-            ::SetWindowPos(st.hWnd, nullptr, 0, 0, st.minWinW, st.minWinH, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
-            ComputeLayout(st, clientW, clientH);
-        }
+            clientH += (st.tipBarH - Sc(st, 36));
+        RECT rcAdj{ 0, 0, clientW, clientH };
+        ::AdjustWindowRectEx(&rcAdj, style, FALSE, 0);
+        st.minWinW = rcAdj.right - rcAdj.left;
+        st.minWinH = rcAdj.bottom - rcAdj.top;
+        ::SetWindowPos(st.hWnd, nullptr, 0, 0, st.minWinW, st.minWinH, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+        ComputeLayout(st, clientW, clientH);
 
         // Pulse the companion (neighbor label/value) color 3 times in Standard hex grid when provided
         if (st.companionColor != CLR_INVALID)

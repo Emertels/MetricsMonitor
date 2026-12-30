@@ -1089,10 +1089,11 @@ void COptionsDlg::RefreshAllLanguages()
         }
     }
 
-    // Sync refreshed floating-window display labels/font into tab1 snapshot
+    // Sync refreshed floating-window and taskbar display labels/font into tab snapshots
     m_tab1_dlg.m_data.disp_str = theApp.m_main_wnd_data.disp_str;
     m_tab1_dlg.m_data.font.name = theApp.m_main_wnd_data.font.name;
     m_tab1_dlg.SetDlgItemText(IDC_FONT_NAME_EDIT, m_tab1_dlg.m_data.font.name);
+    m_tab2_dlg.m_data.disp_str = theApp.m_taskbar_data.disp_str;
     if (!m_tab_height.empty() && !m_tab_vect.empty())
     {
         m_tab_height[0] = m_tab3_dlg.GetDesiredHeight();

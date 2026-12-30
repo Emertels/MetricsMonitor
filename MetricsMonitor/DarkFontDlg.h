@@ -46,6 +46,7 @@ public:
 
         auto* st = new State();
         st->key = key;
+        st->titleSuffix = titleSuffix;
         st->font = initial;
         st->minSize = minSize;
         st->maxSize = maxSize;
@@ -100,6 +101,70 @@ public:
         ::SetWindowTheme(st->hWnd, L"DarkMode_Explorer", nullptr);
         ::ShowWindow(st->hWnd, SW_SHOW);
         ::UpdateWindow(st->hWnd);
+    }
+
+    static void RefreshAllIfOpen()
+    {
+        auto tx = GetTexts();
+        for (auto& kv : Instances())
+        {
+            State* st = kv.second;
+            if (!st || !st->hWnd || !::IsWindow(st->hWnd))
+                continue;
+            std::wstring fullTitle = tx.title;
+            if (!st->titleSuffix.empty())
+                fullTitle += L" \"" + st->titleSuffix + L"\"";
+            ::SetWindowTextW(st->hWnd, fullTitle.c_str());
+
+            wchar_t sizeTitle[64]{};
+            swprintf_s(sizeTitle, L"%s (%d\u2013%d)", tx.lbl_size, st->minSize, st->maxSize);
+            if (st->hLblFont)    ::SetWindowTextW(st->hLblFont, tx.lbl_font);
+            if (st->hLblStyle)   ::SetWindowTextW(st->hLblStyle, tx.lbl_style);
+            if (st->hLblSize)    ::SetWindowTextW(st->hLblSize, sizeTitle);
+            if (st->hLblEffects) ::SetWindowTextW(st->hLblEffects, tx.grp_effects);
+            if (st->hChkUnder)   ::SetWindowTextW(st->hChkUnder, tx.chk_underline);
+            if (st->hChkStrike)  ::SetWindowTextW(st->hChkStrike, tx.chk_strikeout);
+            if (st->hLblPreview) ::SetWindowTextW(st->hLblPreview, tx.grp_preview);
+            if (st->hBtnClose)   ::SetWindowTextW(st->hBtnClose, tx.btn_close);
+
+            if (st->hListStyle)
+            {
+                st->syncing = true;
+                int sel = (st->font.bold ? 2 : 0) + (st->font.italic ? 1 : 0);
+                ::SendMessageW(st->hListStyle, LB_RESETCONTENT, 0, 0);
+                ::SendMessageW(st->hListStyle, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(tx.style_reg));
+                ::SendMessageW(st->hListStyle, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(tx.style_italic));
+                ::SendMessageW(st->hListStyle, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(tx.style_bold));
+                ::SendMessageW(st->hListStyle, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(tx.style_bi));
+                ::SendMessageW(st->hListStyle, LB_SETCURSEL, sel, 0);
+                st->syncing = false;
+            }
+
+            // Auto-widen window cleanly when long languages require more horizontal space
+            int dpi = static_cast<int>(::GetDpiForWindow(st->hWnd));
+            if (dpi <= 0) dpi = 96;
+            auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+            int wUnder = st->hChkUnder ? DarkMode::MeasureControlTextWidth(st->hChkUnder) + S(32) : 0;
+            int wStrike = st->hChkStrike ? DarkMode::MeasureControlTextWidth(st->hChkStrike) + S(32) : 0;
+            int wCol2 = (std::max)({ S(156), wUnder, wStrike });
+            int wLblSize = st->hLblSize ? DarkMode::MeasureControlTextWidth(st->hLblSize) + S(12) : S(84);
+            int minClientW = (std::max)(S(560), S(32 + 28) + S(230) + wCol2 + (std::max)(S(96), wLblSize));
+            DWORD style = static_cast<DWORD>(::GetWindowLongPtrW(st->hWnd, GWL_STYLE));
+            RECT rcC{};
+            ::GetClientRect(st->hWnd, &rcC);
+            int curH = (std::max)(static_cast<int>(rcC.bottom - rcC.top), S(420));
+            RECT rcMinW{ 0, 0, minClientW, S(380) };
+            ::AdjustWindowRectEx(&rcMinW, style, FALSE, 0);
+            st->minWinW = rcMinW.right - rcMinW.left;
+            if (rcC.right - rcC.left < minClientW)
+            {
+                RECT rcW{ 0, 0, minClientW, curH };
+                ::AdjustWindowRectEx(&rcW, style, FALSE, 0);
+                ::SetWindowPos(st->hWnd, nullptr, 0, 0, rcW.right - rcW.left, rcW.bottom - rcW.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+            Layout(st);
+            UpdatePreview(st);
+        }
     }
 
     static void CloseAll()
@@ -272,6 +337,8 @@ private:
     struct State
     {
         std::wstring key;
+        std::wstring titleSuffix;
+        int minWinW{ 480 };
         HWND hWnd{ nullptr };
         HWND hLblFont{ nullptr };
         HWND hEditSearch{ nullptr };
@@ -619,6 +686,26 @@ private:
             ::SendMessageW(st->hChkStrike, BM_SETCHECK, st->font.strike_out ? BST_CHECKED : BST_UNCHECKED, 0);
             st->syncing = false;
 
+            // Auto-widen initial window cleanly for long languages
+            {
+                int wUnder = st->hChkUnder ? DarkMode::MeasureControlTextWidth(st->hChkUnder) + S(32) : 0;
+                int wStrike = st->hChkStrike ? DarkMode::MeasureControlTextWidth(st->hChkStrike) + S(32) : 0;
+                int wCol2 = (std::max)({ S(156), wUnder, wStrike });
+                int wLblSize = st->hLblSize ? DarkMode::MeasureControlTextWidth(st->hLblSize) + S(12) : S(84);
+                int minClientW = (std::max)(S(560), S(32 + 28) + S(230) + wCol2 + (std::max)(S(96), wLblSize));
+                DWORD style = static_cast<DWORD>(::GetWindowLongPtrW(hWnd, GWL_STYLE));
+                RECT rcMinW{ 0, 0, minClientW, S(380) };
+                ::AdjustWindowRectEx(&rcMinW, style, FALSE, 0);
+                st->minWinW = rcMinW.right - rcMinW.left;
+                RECT rcC{};
+                ::GetClientRect(hWnd, &rcC);
+                if (rcC.right - rcC.left < minClientW)
+                {
+                    RECT rcW{ 0, 0, minClientW, (std::max)(static_cast<int>(rcC.bottom - rcC.top), S(420)) };
+                    ::AdjustWindowRectEx(&rcW, style, FALSE, 0);
+                    ::SetWindowPos(hWnd, nullptr, 0, 0, rcW.right - rcW.left, rcW.bottom - rcW.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+                }
+            }
             Layout(st);
             UpdatePreview(st);
             return 0;
@@ -778,7 +865,7 @@ private:
             int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
             if (dpi <= 0) dpi = 96;
             auto* mmi = reinterpret_cast<MINMAXINFO*>(lParam);
-            mmi->ptMinTrackSize.x = ::MulDiv(480, dpi, 96);
+            mmi->ptMinTrackSize.x = (std::max)(::MulDiv(480, dpi, 96), st ? st->minWinW : 0);
             mmi->ptMinTrackSize.y = ::MulDiv(380, dpi, 96);
             return 0;
         }

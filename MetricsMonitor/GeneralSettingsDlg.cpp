@@ -1305,6 +1305,16 @@ void CGeneralSettingsDlg::OnCbnSelchangeLanguageCombo()
             new_lang = lang_list[idx];
     }
 
+    // Cache previous language built-in labels so RefreshLanguageLive() swaps defaults non-destructively
+    {
+        std::map<DisplayItem, std::pair<std::wstring, std::wstring>> prevDefs;
+        for (DisplayItem di : AllDisplayItems)
+        {
+            CommonDisplayItem ci(di);
+            prevDefs[di] = { ci.DefaultString(true), ci.DefaultString(false) };
+        }
+        LocalizedExtras::CachePrevDefaults(prevDefs);
+    }
     m_data.language = new_lang;
     theApp.m_general_data.language = new_lang;
     theApp.m_str_table.Reload();
@@ -1312,6 +1322,7 @@ void CGeneralSettingsDlg::OnCbnSelchangeLanguageCombo()
     theApp.ReloadMenusForLanguage();
     DarkColorDlg::RefreshLanguageIfOpen();
     UnifiedMetricsDlg::RefreshAllIfOpen();
+    CDarkFontDlg::RefreshAllIfOpen();
 
     if (COptionsDlg* pOptions = dynamic_cast<COptionsDlg*>(GetParentWindow()))
     {
@@ -1486,11 +1497,22 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
         theApp.InitOpenHardwareLibInThread();
 #endif
 
+    // Cache previous language built-in labels before reloading for factory reset
+    {
+        std::map<DisplayItem, std::pair<std::wstring, std::wstring>> prevDefs;
+        for (DisplayItem di : AllDisplayItems)
+        {
+            CommonDisplayItem ci(di);
+            prevDefs[di] = { ci.DefaultString(true), ci.DefaultString(false) };
+        }
+        LocalizedExtras::CachePrevDefaults(prevDefs);
+    }
     theApp.m_str_table.Reload();
     CCommon::SetThreadLanguage(theApp.m_str_table.GetLanguageInfo().language_id);
     theApp.ReloadMenusForLanguage();
     DarkColorDlg::RefreshLanguageIfOpen();
     UnifiedMetricsDlg::RefreshAllIfOpen();
+    CDarkFontDlg::RefreshAllIfOpen();
 
     if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
     {

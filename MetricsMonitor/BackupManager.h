@@ -614,7 +614,7 @@ namespace BackupManager
 
         std::wstring env;
         env += L"# MetricsMonitor V1.1.0 Full Configuration Backup (.zip)\r\n";
-        env += L"# Covers: widget (hidden items, reflow, corner/margin_mm, opacity, fonts/bold, label/value colors, texts, skins), taskbar (order, texts, label/value colors, abbrev, fonts/bold), general (notify_tip, backup, language, global_cfg.ini, plugins), history_traffic.dat\r\n";
+        env += L"# Covers: widget (hidden items, reflow, corner/margin_mm, opacity, fonts/bold, label/value colors, texts, skins, skin_schedule_*), taskbar (order, texts, label/value colors, abbrev, fonts/bold), general (notify_tip, backup, language, global_cfg.ini, plugins), history_traffic.dat\r\n";
         env += L"MM_BACKUP_VERSION=\"1.1.0\"\r\n";
         env += L"MM_BACKUP_TIMESTAMP=\"" + std::wstring(tsHuman) + L"\"\r\n";
         env += L"MM_BACKUP_SCOPES=\"" + scopes + L"\"\r\n";
@@ -903,6 +903,15 @@ namespace BackupManager
             theApp.m_cfg_data.m_widget_default_corner = 0;
         if (theApp.m_cfg_data.m_widget_corner_margin_mm < 5 || theApp.m_cfg_data.m_widget_corner_margin_mm > 25)
             theApp.m_cfg_data.m_widget_corner_margin_mm = 15;
+        // Clamp skin schedule bounds and enforce mutual exclusivity with Windows light/dark auto-adapt
+        if (theApp.m_cfg_data.skin_schedule_dark_hour < 0 || theApp.m_cfg_data.skin_schedule_dark_hour > 23)
+            theApp.m_cfg_data.skin_schedule_dark_hour = 18;
+        if (theApp.m_cfg_data.skin_schedule_light_hour < 0 || theApp.m_cfg_data.skin_schedule_light_hour > 23)
+            theApp.m_cfg_data.skin_schedule_light_hour = 6;
+        theApp.m_cfg_data.skin_schedule_dark_min = (theApp.m_cfg_data.skin_schedule_dark_min >= 30) ? 30 : 0;
+        theApp.m_cfg_data.skin_schedule_light_min = (theApp.m_cfg_data.skin_schedule_light_min >= 30) ? 30 : 0;
+        if (theApp.m_cfg_data.skin_schedule_enable && theApp.m_cfg_data.skin_auto_adapt)
+            theApp.m_cfg_data.skin_auto_adapt = false;
         theApp.SaveConfig();
         return true;
     }
