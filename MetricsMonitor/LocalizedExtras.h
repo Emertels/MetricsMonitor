@@ -3982,12 +3982,12 @@ namespace LocalizedExtras
         if (bcp.rfind(L"nl", 0) == 0) return L"Vorige Status Herstellen";
         if (bcp.rfind(L"ru", 0) == 0) return L"Восстановить предыдущее состояние";
         if (bcp.rfind(L"uk", 0) == 0) return L"Відновити попередній стан";
-        if (bcp.rfind(L"pl", 0) == 0) return L"Przywróć poprzedni stan";
-        if (bcp.rfind(L"tr", 0) == 0) return L"Önceki durumu geri yükle";
-        if (bcp.rfind(L"hu", 0) == 0) return L"Előző állapot visszaállítása";
-        if (bcp.rfind(L"sl", 0) == 0) return L"Obnovi prejšnje stanje";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Przywróć Poprzedni Stan";
+        if (bcp.rfind(L"tr", 0) == 0) return L"Önceki Durumu Geri Yükle";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Előző Állapot Visszaállítása";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Obnovi Prejšnje Stanje";
         if (bcp.rfind(L"he", 0) == 0) return L"שחזר מצב קודם";
-        if (bcp.rfind(L"vi", 0) == 0) return L"Khôi phục trạng thái trước";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Khôi Phục Trạng Thái Trước";
         if (bcp.rfind(L"ja", 0) == 0) return L"以前の状態に戻す";
         if (bcp.rfind(L"ko", 0) == 0) return L"이전 상태 복원";
         if (bcp == L"zh-CN") return L"恢复上一个状态";

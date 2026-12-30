@@ -49,6 +49,8 @@ namespace DarkColorDlg
     {
         HWND hWnd{ nullptr };
         HWND hOwner{ nullptr };
+        RECT lastOwnerRect{};
+        bool hasLastOwnerRect{ false };
         HWND hEdHex{ nullptr };
         HWND hEdH{ nullptr };
         HWND hEdS{ nullptr };
@@ -1317,6 +1319,7 @@ namespace DarkColorDlg
             st.hEdHex = st.hEdH = st.hEdS = st.hEdL = st.hEdR = st.hEdG = st.hEdB = nullptr;
             st.hWnd = nullptr;
             st.targetKey.clear();
+            st.hasLastOwnerRect = false;
             st.specBmpW = st.specBmpH = 0;
             HWND hOwner = st.hOwner;
             auto onClose = std::move(st.onClose);
@@ -1387,6 +1390,38 @@ namespace DarkColorDlg
         return bestIdx;
     }
 
+    inline void ComputeDockedPos(HWND hOwner, int winW, int winH, int& outX, int& outY)
+    {
+        outX = 220;
+        outY = 180;
+        if (!hOwner || !::IsWindow(hOwner))
+            return;
+        RECT rcOwner{};
+        if (!::GetWindowRect(hOwner, &rcOwner))
+            return;
+        HMONITOR hMon = ::MonitorFromWindow(hOwner, MONITOR_DEFAULTTONEAREST);
+        MONITORINFO mi{ sizeof(mi) };
+        RECT rcWork{ 0, 0, 1920, 1040 };
+        if (hMon && ::GetMonitorInfoW(hMon, &mi)) rcWork = mi.rcWork;
+        outX = rcOwner.right + 12;
+        if (outX + winW > rcWork.right - 8) outX = rcOwner.left - winW - 12;
+        if (outX < rcWork.left + 8) outX = rcWork.left + ((rcWork.right - rcWork.left) - winW) / 2;
+        outY = rcOwner.top + ((rcOwner.bottom - rcOwner.top) - winH) / 2;
+        if (outY + winH > rcWork.bottom - 8) outY = rcWork.bottom - 8 - winH;
+        if (outY < rcWork.top + 8) outY = rcWork.top + 8;
+    }
+
+    inline bool DidOwnerMove(const State& st, HWND newOwner, RECT& outCurOwner)
+    {
+        outCurOwner = {};
+        if (!newOwner || !::IsWindow(newOwner) || !::GetWindowRect(newOwner, &outCurOwner))
+            return false;
+        if (!st.hasLastOwnerRect || newOwner != st.hOwner)
+            return true;
+        return outCurOwner.left != st.lastOwnerRect.left || outCurOwner.top != st.lastOwnerRect.top
+            || outCurOwner.right != st.lastOwnerRect.right || outCurOwner.bottom != st.lastOwnerRect.bottom;
+    }
+
     inline void OpenModeless(
         COLORREF clrInit,
         HWND hOwner,
@@ -1400,9 +1435,12 @@ namespace DarkColorDlg
         HWND newOwner = (hOwner && ::IsWindow(hOwner)) ? hOwner : nullptr;
         int newDpi = newOwner ? static_cast<int>(::GetDpiForWindow(newOwner)) : theApp.DPI(96);
         if (newDpi <= 0) newDpi = 96;
+        RECT rcCurOwner{};
+        bool ownerMoved = DidOwnerMove(st, newOwner, rcCurOwner);
 
         // If the user clicks the exact same swatch/option again, keep the window completely still
-        // (zero close/reopen flicker, zero shrink animation) while still re-pulsing the neighbor color 3 times
+        // (zero close/reopen flicker, zero shrink animation), re-dock ONLY if the owner moved,
+        // and always re-pulse the neighbor color 3 times
         if (st.hWnd && ::IsWindow(st.hWnd) && st.dpi == newDpi && !targetKey.empty() && st.targetKey == targetKey)
         {
             ::KillTimer(st.hWnd, TIMER_DC_COMP_PULSE);
@@ -1416,6 +1454,18 @@ namespace DarkColorDlg
             st.onPreview = std::move(onPreview);
             RgbToHsl(clrInit, st.hue, st.sat, st.lum);
             SyncEditsFromColor(st);
+            if (ownerMoved && newOwner)
+            {
+                RECT rcSelf{};
+                if (::GetWindowRect(st.hWnd, &rcSelf))
+                {
+                    int nx = 0, ny = 0;
+                    ComputeDockedPos(newOwner, rcSelf.right - rcSelf.left, rcSelf.bottom - rcSelf.top, nx, ny);
+                    ::SetWindowPos(st.hWnd, nullptr, nx, ny, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                }
+                st.lastOwnerRect = rcCurOwner;
+                st.hasLastOwnerRect = true;
+            }
             st.compHexIdx = -1;
             st.compPulseOn = false;
             st.compPulseTicks = 0;
@@ -1437,10 +1487,11 @@ namespace DarkColorDlg
             return;
         }
 
-        // Preserve user-dragged position when switching from one option to another
+        // Preserve user-dragged picker position ONLY if the owner window did not move;
+        // if the owner moved, re-dock beside it when clicking a color
         bool keepPrevPos = false;
         RECT rcPrev{};
-        if (st.hWnd && ::IsWindow(st.hWnd))
+        if (st.hWnd && ::IsWindow(st.hWnd) && !ownerMoved)
         {
             keepPrevPos = (::GetWindowRect(st.hWnd, &rcPrev) != FALSE);
         }
@@ -1509,18 +1560,11 @@ namespace DarkColorDlg
         }
         else if (st.hOwner && ::IsWindow(st.hOwner))
         {
-            RECT rcOwner{};
-            ::GetWindowRect(st.hOwner, &rcOwner);
-            HMONITOR hMon = ::MonitorFromWindow(st.hOwner, MONITOR_DEFAULTTONEAREST);
-            MONITORINFO mi{ sizeof(mi) };
-            RECT rcWork{ 0, 0, 1920, 1040 };
-            if (hMon && ::GetMonitorInfoW(hMon, &mi)) rcWork = mi.rcWork;
-            posX = rcOwner.right + 12;
-            if (posX + winW > rcWork.right - 8) posX = rcOwner.left - winW - 12;
-            if (posX < rcWork.left + 8) posX = rcWork.left + ((rcWork.right - rcWork.left) - winW) / 2;
-            posY = rcOwner.top + ((rcOwner.bottom - rcOwner.top) - winH) / 2;
-            if (posY + winH > rcWork.bottom - 8) posY = rcWork.bottom - 8 - winH;
-            if (posY < rcWork.top + 8) posY = rcWork.top + 8;
+            ComputeDockedPos(st.hOwner, winW, winH, posX, posY);
+        }
+        if (st.hOwner && ::IsWindow(st.hOwner))
+        {
+            st.hasLastOwnerRect = (::GetWindowRect(st.hOwner, &st.lastOwnerRect) != FALSE);
         }
 
         auto tx = LocalizedExtras::GetColorPickerTexts();

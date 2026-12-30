@@ -354,7 +354,7 @@ namespace UnifiedMetricsDlg
 
                 std::wstring rst = theApp.m_str_table.LoadText(L"TXT_RESTORE_DEFAULT_BUTTON");
                 if (rst.empty()) rst = theApp.m_str_table.LoadText(L"TXT_RESTORE_DEFAULT");
-                if (rst.empty()) rst = L"Restaurar padrão";
+                if (rst.empty()) rst = L"Restaurar Padrão";
                 std::wstring cls = theApp.m_str_table.LoadText(L"TXT_CLOSE");
                 if (cls.empty()) cls = L"Fechar";
                 int wRst = (std::max)(S(108), MeasureTextW(hdc, st.hFont, StripAmp(rst).c_str()) + S(28));
