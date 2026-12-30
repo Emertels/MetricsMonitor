@@ -3942,33 +3942,119 @@ namespace LocalizedExtras
     struct SkinScheduleTexts
     {
         const wchar_t* chk_schedule;
-        const wchar_t* lbl_dark_at;
-        const wchar_t* lbl_light_at;
+        const wchar_t* btn_settings;
+        const wchar_t* dlg_title;
+        const wchar_t* lbl_skin1;
+        const wchar_t* lbl_skin2;
+        const wchar_t* lbl_from;
+        const wchar_t* lbl_to;
+        const wchar_t* tip_schedule;
+        const wchar_t* btn_close;
     };
 
     inline SkinScheduleTexts GetSkinScheduleTexts()
     {
         const std::wstring bcp = CurrentBcp47();
-        if (bcp == L"pt-BR") return { L"Alternar conforme o horário desejado", L"Escura:", L"Clara:" };
-        if (bcp == L"pt-PT") return { L"Alternar conforme o horário pretendido", L"Escura:", L"Clara:" };
-        if (bcp.rfind(L"es", 0) == 0) return { L"Cambiar según el horario deseado", L"Oscuro:", L"Claro:" };
-        if (bcp.rfind(L"fr", 0) == 0) return { L"Changer selon l'horaire souhaité", L"Sombre :", L"Clair :" };
-        if (bcp.rfind(L"de", 0) == 0) return { L"Nach gewünschter Uhrzeit wechseln", L"Dunkel:", L"Hell:" };
-        if (bcp.rfind(L"it", 0) == 0) return { L"Cambia in base all'orario desiderato", L"Scuro:", L"Chiaro:" };
-        if (bcp.rfind(L"nl", 0) == 0) return { L"Wisselen op gewenst tijdstip", L"Donker:", L"Licht:" };
-        if (bcp.rfind(L"ru", 0) == 0) return { L"Переключать по расписанию", L"Тёмный:", L"Светлый:" };
-        if (bcp.rfind(L"uk", 0) == 0) return { L"Перемикати за розкладом", L"Темний:", L"Світлий:" };
-        if (bcp.rfind(L"pl", 0) == 0) return { L"Przełączaj według wybranej godziny", L"Ciemny:", L"Jasny:" };
-        if (bcp.rfind(L"tr", 0) == 0) return { L"İstenen saate göre değiştir", L"Koyu:", L"Açık:" };
-        if (bcp.rfind(L"hu", 0) == 0) return { L"Váltás megadott időpont szerint", L"Sötét:", L"Világos:" };
-        if (bcp.rfind(L"sl", 0) == 0) return { L"Preklopi ob želenem času", L"Temno:", L"Svetlo:" };
-        if (bcp.rfind(L"he", 0) == 0) return { L"החלף לפי שעה מוגדרת", L"כהה:", L"בהיר:" };
-        if (bcp.rfind(L"vi", 0) == 0) return { L"Chuyển theo khung giờ đã chọn", L"Tối:", L"Sáng:" };
-        if (bcp.rfind(L"ja", 0) == 0) return { L"指定した時刻で切り替える", L"ダーク:", L"ライト:" };
-        if (bcp.rfind(L"ko", 0) == 0) return { L"지정한 시간에 따라 전환", L"다크:", L"라이트:" };
-        if (bcp == L"zh-CN") return { L"按设定时间自动切换皮肤", L"深色:", L"浅色:" };
-        if (bcp == L"zh-TW") return { L"依設定時間自動切換面板", L"深色:", L"淺色:" };
-        return { L"Switch automatically by scheduled time", L"Dark:", L"Light:" };
+        if (bcp == L"pt-BR") return {
+            L"Alternar conforme o horário desejado", L"Configurações de horário...",
+            L"Configurações de Troca por Horário", L"Skin 1:", L"Skin 2:", L"De:", L"até:",
+            L"Dica: Cada skin fica ativa do seu horário inicial até o início da outra skin.", L"Fechar"
+        };
+        if (bcp == L"pt-PT") return {
+            L"Alternar conforme o horário pretendido", L"Configurações de horário...",
+            L"Configurações de Troca por Horário", L"Skin 1:", L"Skin 2:", L"De:", L"até:",
+            L"Dica: Cada skin fica ativa desde a hora inicial até ao início da outra skin.", L"Fechar"
+        };
+        if (bcp.rfind(L"es", 0) == 0) return {
+            L"Cambiar según el horario deseado", L"Configurar horario...",
+            L"Configuración de Cambio por Horario", L"Skin 1:", L"Skin 2:", L"De:", L"a:",
+            L"Consejo: Cada skin permanece activa desde su hora inicial hasta el inicio de la otra.", L"Cerrar"
+        };
+        if (bcp.rfind(L"fr", 0) == 0) return {
+            L"Changer selon l'horaire souhaité", L"Configurer l'horaire...",
+            L"Paramètres de Changement Horaire", L"Skin 1 :", L"Skin 2 :", L"De :", L"à :",
+            L"Astuce : Chaque skin reste active de son heure de début jusqu'au début de l'autre.", L"Fermer"
+        };
+        if (bcp.rfind(L"de", 0) == 0) return {
+            L"Nach gewünschter Uhrzeit wechseln", L"Zeiteinstellungen...",
+            L"Zeitgesteuerter Skin-Wechsel", L"Skin 1:", L"Skin 2:", L"Von:", L"bis:",
+            L"Tipp: Jeder Skin bleibt von seiner Startzeit bis zum Start des anderen aktiv.", L"Schließen"
+        };
+        if (bcp.rfind(L"it", 0) == 0) return {
+            L"Cambia in base all'orario desiderato", L"Imposta orario...",
+            L"Impostazioni Cambio Orario", L"Skin 1:", L"Skin 2:", L"Da:", L"a:",
+            L"Suggerimento: Ogni skin resta attiva dall'ora iniziale fino all'inizio dell'altra.", L"Chiudi"
+        };
+        if (bcp.rfind(L"nl", 0) == 0) return {
+            L"Wisselen op gewenst tijdstip", L"Tijdinstellingen...",
+            L"Geplande Skin-Wissel", L"Skin 1:", L"Skin 2:", L"Van:", L"tot:",
+            L"Tip: Elke skin blijft actief vanaf het begintijdstip tot de start van de andere skin.", L"Sluiten"
+        };
+        if (bcp.rfind(L"ru", 0) == 0) return {
+            L"Переключать по расписанию", L"Настройки времени...",
+            L"Настройка Смены Скина по Времени", L"Скин 1:", L"Скин 2:", L"С:", L"до:",
+            L"Совет: Каждый скин активен с указанного времени до начала другого.", L"Закрыть"
+        };
+        if (bcp.rfind(L"uk", 0) == 0) return {
+            L"Перемикати за розкладом", L"Налаштування часу...",
+            L"Налаштування Зміни Скіна за Часом", L"Скін 1:", L"Скін 2:", L"З:", L"до:",
+            L"Порада: Кожен скін активний від початкового часу до початку іншого.", L"Закрити"
+        };
+        if (bcp.rfind(L"pl", 0) == 0) return {
+            L"Przełączaj według wybranej godziny", L"Ustawienia godzin...",
+            L"Zmiana Skórki Według Godziny", L"Skórka 1:", L"Skórka 2:", L"Od:", L"do:",
+            L"Wskazówka: Każda skórka jest aktywna od swojej godziny startu do startu drugiej.", L"Zamknij"
+        };
+        if (bcp.rfind(L"tr", 0) == 0) return {
+            L"İstenen saate göre değiştir", L"Saat ayarları...",
+            L"Zamanlı Görünüm Değiştirme", L"Tema 1:", L"Tema 2:", L"Başlangıç:", L"Bitiş:",
+            L"İpucu: Her tema başlangıç saatinden diğer temanın başlangıcına kadar etkin kalır.", L"Kapat"
+        };
+        if (bcp.rfind(L"hu", 0) == 0) return {
+            L"Váltás megadott időpont szerint", L"Időbeállítások...",
+            L"Időzített Témaváltás", L"Téma 1:", L"Téma 2:", L"Kezdet:", L"Vég:",
+            L"Tipp: Mindegyik téma a kezdési időtől a másik téma kezdetéig marad aktív.", L"Bezárás"
+        };
+        if (bcp.rfind(L"sl", 0) == 0) return {
+            L"Preklopi ob želenem času", L"Nastavitve časa...",
+            L"Nastavitve Časovnega Preklopa", L"Preobleka 1:", L"Preobleka 2:", L"Od:", L"do:",
+            L"Nasvet: Vsaka preobleka je aktivna od začetne ure do začetka druge.", L"Zapri"
+        };
+        if (bcp.rfind(L"he", 0) == 0) return {
+            L"החלף לפי שעה מוגדרת", L"הגדרות שעה...",
+            L"הגדרות החלפה לפי שעה", L"ערכת נושא 1:", L"ערכת נושא 2:", L"מ:", L"עד:",
+            L"טיפ: כל ערכת נושא פעילה משעת ההתחלה שלה עד לתחילת הערכה השנייה.", L"סגור"
+        };
+        if (bcp.rfind(L"vi", 0) == 0) return {
+            L"Chuyển theo khung giờ đã chọn", L"Cài đặt giờ...",
+            L"Cài Đặt Chuyển Skin Theo Giờ", L"Skin 1:", L"Skin 2:", L"Từ:", L"đến:",
+            L"Mẹo: Mỗi skin hoạt động từ giờ bắt đầu cho đến khi skin kia bắt đầu.", L"Đóng"
+        };
+        if (bcp.rfind(L"ja", 0) == 0) return {
+            L"指定した時刻で切り替える", L"時刻設定...",
+            L"時刻によるスキン切替設定", L"スキン 1:", L"スキン 2:", L"開始:", L"終了:",
+            L"ヒント: 各スキンは開始時刻からもう一方の開始時刻まで有効です。", L"閉じる"
+        };
+        if (bcp.rfind(L"ko", 0) == 0) return {
+            L"지정한 시간에 따라 전환", L"시간 설정...",
+            L"시간별 스킨 전환 설정", L"스킨 1:", L"스킨 2:", L"시작:", L"종료:",
+            L"팁: 각 스킨은 시작 시간부터 다른 스킨이 시작될 때까지 적용됩니다.", L"닫기"
+        };
+        if (bcp == L"zh-CN") return {
+            L"按设定时间自动切换皮肤", L"时间设置...",
+            L"定时切换皮肤设置", L"皮肤 1:", L"皮肤 2:", L"从:", L"至:",
+            L"提示：每套皮肤将从起始时间一直生效至另一套皮肤开始。", L"关闭"
+        };
+        if (bcp == L"zh-TW") return {
+            L"依設定時間自動切換面板", L"時間設定...",
+            L"定時切換面板設定", L"面板 1:", L"面板 2:", L"從:", L"至:",
+            L"提示：每套面板將從起始時間一直生效至另一套面板開始。", L"關閉"
+        };
+        return {
+            L"Switch automatically by scheduled time", L"Schedule settings...",
+            L"Scheduled Skin Switch Settings", L"Skin 1:", L"Skin 2:", L"From:", L"to:",
+            L"Tip: Each skin stays active from its start time until the other slot begins.", L"Close"
+        };
     }
 
     inline const wchar_t* GetRestorePreviousStateLabel()

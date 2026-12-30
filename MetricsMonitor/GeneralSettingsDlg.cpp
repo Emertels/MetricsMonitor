@@ -18,6 +18,7 @@
 #include "CMFCColorDialogEx.h"
 #include "DarkColorDlg.h"
 #include "DarkFontDlg.h"
+#include "SkinScheduleSettingDlg.h"
 
 
 // CGeneralSettingsDlg dialog
@@ -1323,6 +1324,7 @@ void CGeneralSettingsDlg::OnCbnSelchangeLanguageCombo()
     DarkColorDlg::RefreshLanguageIfOpen();
     UnifiedMetricsDlg::RefreshAllIfOpen();
     CDarkFontDlg::RefreshAllIfOpen();
+    SkinScheduleSettingDlg::RefreshLanguageIfOpen();
 
     if (COptionsDlg* pOptions = dynamic_cast<COptionsDlg*>(GetParentWindow()))
     {
@@ -1463,6 +1465,8 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     theApp.m_cfg_data.skin_name_dark_mode = L"Skin 00 (Default)";
     theApp.m_cfg_data.skin_name_light_mode = L"Skin 01 (Blue)";
     theApp.m_cfg_data.skin_schedule_enable = false;
+    theApp.m_cfg_data.skin_schedule_dark_skin = L"Skin 00 (Default)";
+    theApp.m_cfg_data.skin_schedule_light_skin = L"Skin 01 (Blue)";
     theApp.m_cfg_data.skin_schedule_dark_hour = 18;
     theApp.m_cfg_data.skin_schedule_dark_min = 0;
     theApp.m_cfg_data.skin_schedule_light_hour = 6;
@@ -1483,6 +1487,7 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     UnifiedMetricsDlg::CloseIfOpen();
     CMFCColorDialogEx::CloseActiveModeless();
     CDarkFontDlg::CloseAll();
+    SkinScheduleSettingDlg::CloseIfOpen();
     for (const wchar_t* dlgName : { L"SetItemOrderDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_Main", L"TaskbarColorDlg", L"MainWndColorDlg", L"SkinDlg" })
     {
         HWND hDlg = CBaseDialog::GetUniqueHandel(dlgName);
@@ -1513,6 +1518,7 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     DarkColorDlg::RefreshLanguageIfOpen();
     UnifiedMetricsDlg::RefreshAllIfOpen();
     CDarkFontDlg::RefreshAllIfOpen();
+    SkinScheduleSettingDlg::RefreshLanguageIfOpen();
 
     if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
     {

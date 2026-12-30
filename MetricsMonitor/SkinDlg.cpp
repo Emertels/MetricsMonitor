@@ -8,38 +8,15 @@
 #include "SkinDlg.h"
 #include "afxdialogex.h"
 #include "SkinAutoAdaptSettingDlg.h"
+#include "SkinScheduleSettingDlg.h"
 #include "SkinManager.h"
 #include "LocalizedExtras.h"
 
 namespace
 {
-    constexpr UINT IDC_SKIN_ABBREV_CHECK     = 0x7711;
-    constexpr UINT IDC_SKIN_SCHED_CHECK      = 0x7712;
-    constexpr UINT IDC_SKIN_SCHED_DARK_LBL   = 0x7713;
-    constexpr UINT IDC_SKIN_SCHED_DARK_CMB   = 0x7714;
-    constexpr UINT IDC_SKIN_SCHED_LIGHT_LBL  = 0x7715;
-    constexpr UINT IDC_SKIN_SCHED_LIGHT_CMB  = 0x7716;
-
-    void PopulateHalfHourTimes(CComboBox& cmb)
-    {
-        cmb.ResetContent();
-        wchar_t buf[16]{};
-        for (int h = 0; h < 24; ++h)
-        {
-            for (int m = 0; m < 60; m += 30)
-            {
-                swprintf_s(buf, L"%02d:%02d", h, m);
-                cmb.AddString(buf);
-            }
-        }
-    }
-    int TimeToIndex(int h, int m) { return (std::max)(0, (std::min)(47, h * 2 + (m >= 30 ? 1 : 0))); }
-    void IndexToTime(int idx, int& h, int& m)
-    {
-        idx = (std::max)(0, (std::min)(47, idx));
-        h = idx / 2;
-        m = (idx % 2) ? 30 : 0;
-    }
+    constexpr UINT IDC_SKIN_ABBREV_CHECK  = 0x7711;
+    constexpr UINT IDC_SKIN_SCHED_CHECK   = 0x7712;
+    constexpr UINT IDC_SKIN_SCHED_BUTTON  = 0x7713;
 }
 
 
@@ -146,8 +123,7 @@ BEGIN_MESSAGE_MAP(CSkinDlg, CBaseDialog)
     ON_BN_CLICKED(IDC_SKIN_AUTO_ADAPT_CHECK, &CSkinDlg::OnBnClickedSkinAutoAdaptCheck)
     ON_BN_CLICKED(IDC_SKIN_ABBREV_CHECK, &CSkinDlg::OnBnClickedAbbrevMetricsCheck)
     ON_BN_CLICKED(IDC_SKIN_SCHED_CHECK, &CSkinDlg::OnBnClickedSkinScheduleCheck)
-    ON_CBN_SELCHANGE(IDC_SKIN_SCHED_DARK_CMB, &CSkinDlg::OnCbnSelchangeSkinScheduleTime)
-    ON_CBN_SELCHANGE(IDC_SKIN_SCHED_LIGHT_CMB, &CSkinDlg::OnCbnSelchangeSkinScheduleTime)
+    ON_BN_CLICKED(IDC_SKIN_SCHED_BUTTON, &CSkinDlg::OnBnClickedSkinScheduleButton)
 END_MESSAGE_MAP()
 
 
@@ -205,42 +181,28 @@ BOOL CSkinDlg::OnInitDialog()
     LocalizedExtras::GetCompactTextToggleLabels(showCompact, showExpanded, chkLbl);
     m_abbrev_metrics_chk.Create(chkLbl, WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, CRect(0, 0, 220, 20), this, IDC_SKIN_ABBREV_CHECK);
 
-    // Add mutually exclusive "Switch by scheduled time" row with Dark / Light half-hour time selectors
+    // Add mutually exclusive "Switch by scheduled time" row with paired "Schedule settings..." popup button
     auto stx = LocalizedExtras::GetSkinScheduleTexts();
     m_skin_sched_chk.Create(stx.chk_schedule, WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX | WS_CLIPSIBLINGS, CRect(0, 0, 220, 20), this, IDC_SKIN_SCHED_CHECK);
-    m_lbl_sched_dark.Create(stx.lbl_dark_at, WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE | WS_CLIPSIBLINGS, CRect(0, 0, 50, 20), this, IDC_SKIN_SCHED_DARK_LBL);
-    m_cmb_sched_dark.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST | WS_CLIPSIBLINGS, CRect(0, 0, 74, 180), this, IDC_SKIN_SCHED_DARK_CMB);
-    m_lbl_sched_light.Create(stx.lbl_light_at, WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE | WS_CLIPSIBLINGS, CRect(0, 0, 50, 20), this, IDC_SKIN_SCHED_LIGHT_LBL);
-    m_cmb_sched_light.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST | WS_CLIPSIBLINGS, CRect(0, 0, 74, 180), this, IDC_SKIN_SCHED_LIGHT_CMB);
+    m_skin_sched_btn.Create(stx.btn_settings, WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON | WS_CLIPSIBLINGS, CRect(0, 0, 160, 22), this, IDC_SKIN_SCHED_BUTTON);
 
     if (CFont* pF = GetFont())
     {
         m_abbrev_metrics_chk.SetFont(pF);
         m_skin_sched_chk.SetFont(pF);
-        m_lbl_sched_dark.SetFont(pF);
-        m_cmb_sched_dark.SetFont(pF);
-        m_lbl_sched_light.SetFont(pF);
-        m_cmb_sched_light.SetFont(pF);
+        m_skin_sched_btn.SetFont(pF);
     }
-    PopulateHalfHourTimes(m_cmb_sched_dark);
-    PopulateHalfHourTimes(m_cmb_sched_light);
-    m_cmb_sched_dark.SetCurSel(TimeToIndex(theApp.m_cfg_data.skin_schedule_dark_hour, theApp.m_cfg_data.skin_schedule_dark_min));
-    m_cmb_sched_light.SetCurSel(TimeToIndex(theApp.m_cfg_data.skin_schedule_light_hour, theApp.m_cfg_data.skin_schedule_light_min));
 
     DarkMode::ApplyToControl(m_abbrev_metrics_chk.GetSafeHwnd());
     DarkMode::ApplyToControl(m_skin_sched_chk.GetSafeHwnd());
-    DarkMode::ApplyToControl(m_cmb_sched_dark.GetSafeHwnd());
-    DarkMode::ApplyToControl(m_cmb_sched_light.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_skin_sched_btn.GetSafeHwnd());
 
     if (theApp.m_cfg_data.skin_schedule_enable && theApp.m_cfg_data.skin_auto_adapt)
         theApp.m_cfg_data.skin_auto_adapt = false;
     CheckDlgButton(IDC_SKIN_AUTO_ADAPT_CHECK, theApp.m_cfg_data.skin_auto_adapt ? BST_CHECKED : BST_UNCHECKED);
     m_skin_sched_chk.SetCheck(theApp.m_cfg_data.skin_schedule_enable ? BST_CHECKED : BST_UNCHECKED);
-    m_cmb_sched_dark.EnableWindow(theApp.m_cfg_data.skin_schedule_enable);
-    m_cmb_sched_light.EnableWindow(theApp.m_cfg_data.skin_schedule_enable);
-    m_lbl_sched_dark.EnableWindow(theApp.m_cfg_data.skin_schedule_enable);
-    m_lbl_sched_light.EnableWindow(theApp.m_cfg_data.skin_schedule_enable);
-    EnableDlgCtrl(IDC_SKIN_AUTO_ADAPT_BUTTON, theApp.m_cfg_data.skin_auto_adapt || theApp.m_cfg_data.skin_schedule_enable);
+    EnableDlgCtrl(IDC_SKIN_AUTO_ADAPT_BUTTON, theApp.m_cfg_data.skin_auto_adapt);
+    m_skin_sched_btn.EnableWindow(theApp.m_cfg_data.skin_schedule_enable);
 
     m_abbrev_metrics_chk.SetCheck(theApp.m_general_data.abbreviate_metric_names ? BST_CHECKED : BST_UNCHECKED);
     // Add WS_CLIPSIBLINGS so checkbox and button never overdraw each other on hover
@@ -305,6 +267,7 @@ void CSkinDlg::OnTimer(UINT_PTR nIDEvent)
 void CSkinDlg::OnDestroy()
 {
     KillTimer(1);
+    SkinScheduleSettingDlg::CloseIfOpen();
     CBaseDialog::OnDestroy();
 }
 
@@ -330,9 +293,9 @@ void CSkinDlg::RefreshLanguage()
     {
         auto stx = LocalizedExtras::GetSkinScheduleTexts();
         m_skin_sched_chk.SetWindowTextW(stx.chk_schedule);
-        m_lbl_sched_dark.SetWindowTextW(stx.lbl_dark_at);
-        m_lbl_sched_light.SetWindowTextW(stx.lbl_light_at);
+        m_skin_sched_btn.SetWindowTextW(stx.btn_settings);
     }
+    SkinScheduleSettingDlg::RefreshLanguageIfOpen();
     if (IsModeless())
     {
         if (CWnd* pCancel = GetDlgItem(IDCANCEL))
@@ -383,9 +346,8 @@ void CSkinDlg::EnsureMinimumSizeForLanguage()
     if (m_skin_sched_chk.GetSafeHwnd())
     {
         int sChkW = DarkMode::MeasureControlTextWidth(m_skin_sched_chk.GetSafeHwnd()) + DPI(28);
-        int dLblW = DarkMode::MeasureControlTextWidth(m_lbl_sched_dark.GetSafeHwnd()) + DPI(6);
-        int lLblW = DarkMode::MeasureControlTextWidth(m_lbl_sched_light.GetSafeHwnd()) + DPI(6);
-        schedRowW = padL + sChkW + DPI(16) + dLblW + DPI(4) + DPI(68) + DPI(12) + lLblW + DPI(4) + DPI(68) + padR;
+        int sBtnW = (std::max)(DPI(140), DarkMode::MeasureControlTextWidth(m_skin_sched_btn.GetSafeHwnd()) + DPI(26));
+        schedRowW = padL + sChkW + colGap + sBtnW + padR;
     }
 
     int courseW = DarkMode::MeasureControlTextWidth(m_skin_course.GetSafeHwnd()) + DPI(6);
@@ -465,38 +427,31 @@ void CSkinDlg::LayoutSkinControls()
     m_skin_course.SetWindowPos(nullptr, padL, linkY, courseW, linkH, SWP_NOZORDER | SWP_NOACTIVATE);
     m_open_skin_dir_lnk.SetWindowPos(nullptr, padL + courseW + DPI(16), linkY, openW, linkH, SWP_NOZORDER | SWP_NOACTIVATE);
 
-    // Stack: Abbreviate -> Windows theme auto-adapt (+ Config button) -> Scheduled time (+ Dark/Light combos)
+    // Stack: Abbreviate -> Windows theme auto-adapt (+ Config button) -> Scheduled time (+ Schedule settings button)
     int autoH = DPI(20);
     int autoBtnH = DPI(22);
-    int schedH = DPI(22);
-    int schedY = btnY - DPI(10) - schedH;
+    int colGap = DPI(16);
+    int abW = pAutoBtn ? (std::max)(DPI(140), DarkMode::MeasureControlTextWidth(pAutoBtn->GetSafeHwnd()) + DPI(26)) : 0;
+    int sbW = m_skin_sched_btn.GetSafeHwnd() ? (std::max)(DPI(140), DarkMode::MeasureControlTextWidth(m_skin_sched_btn.GetSafeHwnd()) + DPI(26)) : 0;
+    int rightBtnW = (std::max)(abW, sbW); // Symmetrical aligned right buttons
+
+    int schedY = btnY - DPI(10) - autoBtnH;
     if (m_skin_sched_chk.GetSafeHwnd())
     {
-        int sChkW = DarkMode::MeasureControlTextWidth(m_skin_sched_chk.GetSafeHwnd()) + DPI(28);
-        int dLblW = DarkMode::MeasureControlTextWidth(m_lbl_sched_dark.GetSafeHwnd()) + DPI(6);
-        int lLblW = DarkMode::MeasureControlTextWidth(m_lbl_sched_light.GetSafeHwnd()) + DPI(6);
-        int cmbW = DPI(68);
-        m_skin_sched_chk.SetWindowPos(nullptr, padL, schedY + (schedH - autoH) / 2, sChkW, autoH, SWP_NOZORDER | SWP_NOACTIVATE);
-        int tx = padL + sChkW + DPI(16);
-        m_lbl_sched_dark.SetWindowPos(nullptr, tx, schedY + (schedH - autoH) / 2, dLblW, autoH, SWP_NOZORDER | SWP_NOACTIVATE);
-        tx += dLblW + DPI(4);
-        m_cmb_sched_dark.SetWindowPos(nullptr, tx, schedY, cmbW, DPI(180), SWP_NOZORDER | SWP_NOACTIVATE);
-        tx += cmbW + DPI(12);
-        m_lbl_sched_light.SetWindowPos(nullptr, tx, schedY + (schedH - autoH) / 2, lLblW, autoH, SWP_NOZORDER | SWP_NOACTIVATE);
-        tx += lLblW + DPI(4);
-        m_cmb_sched_light.SetWindowPos(nullptr, tx, schedY, cmbW, DPI(180), SWP_NOZORDER | SWP_NOACTIVATE);
+        int sbX = rcClient.right - padR - rightBtnW;
+        m_skin_sched_btn.SetWindowPos(nullptr, sbX, schedY, rightBtnW, autoBtnH, SWP_NOZORDER | SWP_NOACTIVATE);
+        int maxSChkW = rcClient.right - padL - padR - rightBtnW - colGap;
+        int sChkW = (std::max)(DPI(80), (std::min)(DarkMode::MeasureControlTextWidth(m_skin_sched_chk.GetSafeHwnd()) + DPI(28), maxSChkW));
+        m_skin_sched_chk.SetWindowPos(nullptr, padL, schedY + (autoBtnH - autoH) / 2, sChkW, autoH, SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
     int autoY = schedY - DPI(6) - autoBtnH;
-    int colGap = DPI(16);
-    int abW = 0;
     if (pAutoBtn)
     {
-        abW = (std::max)(DPI(140), DarkMode::MeasureControlTextWidth(pAutoBtn->GetSafeHwnd()) + DPI(26));
-        int abX = rcClient.right - padR - abW;
-        pAutoBtn->SetWindowPos(nullptr, abX, autoY, abW, autoBtnH, SWP_NOZORDER | SWP_NOACTIVATE);
+        int abX = rcClient.right - padR - rightBtnW;
+        pAutoBtn->SetWindowPos(nullptr, abX, autoY, rightBtnW, autoBtnH, SWP_NOZORDER | SWP_NOACTIVATE);
     }
-    int maxChkW = rcClient.right - padL - padR - (pAutoBtn ? (abW + colGap) : 0);
+    int maxChkW = rcClient.right - padL - padR - (pAutoBtn ? (rightBtnW + colGap) : 0);
     int autoChkW = (std::max)(DPI(80), (std::min)(DarkMode::MeasureControlTextWidth(pAutoChk->GetSafeHwnd()) + DPI(28), maxChkW));
     pAutoChk->SetWindowPos(nullptr, padL, autoY + (autoBtnH - autoH) / 2, autoChkW, autoH, SWP_NOZORDER | SWP_NOACTIVATE);
 
@@ -601,13 +556,10 @@ void CSkinDlg::OnBnClickedSkinAutoAdaptCheck()
     {
         theApp.m_cfg_data.skin_schedule_enable = false;
         if (m_skin_sched_chk.GetSafeHwnd()) m_skin_sched_chk.SetCheck(BST_UNCHECKED);
+        SkinScheduleSettingDlg::CloseIfOpen();
     }
-    bool schedEn = theApp.m_cfg_data.skin_schedule_enable;
-    if (m_cmb_sched_dark.GetSafeHwnd()) m_cmb_sched_dark.EnableWindow(schedEn);
-    if (m_cmb_sched_light.GetSafeHwnd()) m_cmb_sched_light.EnableWindow(schedEn);
-    if (m_lbl_sched_dark.GetSafeHwnd()) m_lbl_sched_dark.EnableWindow(schedEn);
-    if (m_lbl_sched_light.GetSafeHwnd()) m_lbl_sched_light.EnableWindow(schedEn);
-    EnableDlgCtrl(IDC_SKIN_AUTO_ADAPT_BUTTON, autoChecked || schedEn);
+    EnableDlgCtrl(IDC_SKIN_AUTO_ADAPT_BUTTON, autoChecked);
+    if (m_skin_sched_btn.GetSafeHwnd()) m_skin_sched_btn.EnableWindow(theApp.m_cfg_data.skin_schedule_enable);
     theApp.SaveConfig();
 }
 
@@ -621,35 +573,37 @@ void CSkinDlg::OnBnClickedSkinScheduleCheck()
         theApp.m_cfg_data.skin_auto_adapt = false;
         CheckDlgButton(IDC_SKIN_AUTO_ADAPT_CHECK, BST_UNCHECKED);
     }
-    if (m_cmb_sched_dark.GetSafeHwnd()) m_cmb_sched_dark.EnableWindow(schedChecked);
-    if (m_cmb_sched_light.GetSafeHwnd()) m_cmb_sched_light.EnableWindow(schedChecked);
-    if (m_lbl_sched_dark.GetSafeHwnd()) m_lbl_sched_dark.EnableWindow(schedChecked);
-    if (m_lbl_sched_light.GetSafeHwnd()) m_lbl_sched_light.EnableWindow(schedChecked);
-    EnableDlgCtrl(IDC_SKIN_AUTO_ADAPT_BUTTON, schedChecked || theApp.m_cfg_data.skin_auto_adapt);
+    EnableDlgCtrl(IDC_SKIN_AUTO_ADAPT_BUTTON, theApp.m_cfg_data.skin_auto_adapt);
+    if (m_skin_sched_btn.GetSafeHwnd()) m_skin_sched_btn.EnableWindow(schedChecked);
+    if (!schedChecked)
+        SkinScheduleSettingDlg::CloseIfOpen();
     theApp.SaveConfig();
     if (schedChecked)
     {
         if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
         {
-            pMain->CheckScheduledSkin();
+            pMain->CheckScheduledSkin(true);
+            m_skin_selected = CSkinManager::Instance().FindSkinIndex(theApp.m_cfg_data.m_skin_name);
+            m_skin_list_box.SetCurSel(m_skin_selected);
             ShowPreview();
         }
     }
 }
 
-void CSkinDlg::OnCbnSelchangeSkinScheduleTime()
+void CSkinDlg::OnBnClickedSkinScheduleButton()
 {
-    if (!m_cmb_sched_dark.GetSafeHwnd() || !m_cmb_sched_light.GetSafeHwnd())
-        return;
-    IndexToTime(m_cmb_sched_dark.GetCurSel(), theApp.m_cfg_data.skin_schedule_dark_hour, theApp.m_cfg_data.skin_schedule_dark_min);
-    IndexToTime(m_cmb_sched_light.GetCurSel(), theApp.m_cfg_data.skin_schedule_light_hour, theApp.m_cfg_data.skin_schedule_light_min);
-    theApp.SaveConfig();
-    if (theApp.m_cfg_data.skin_schedule_enable)
-    {
-        if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+    HWND hSelf = m_hWnd;
+    SkinScheduleSettingDlg::OpenOrFocus(hSelf, [this, hSelf]() {
+        if (theApp.m_cfg_data.skin_schedule_enable)
         {
-            pMain->CheckScheduledSkin();
+            if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+                pMain->CheckScheduledSkin(true);
+        }
+        if (::IsWindow(hSelf))
+        {
+            m_skin_selected = CSkinManager::Instance().FindSkinIndex(theApp.m_cfg_data.m_skin_name);
+            m_skin_list_box.SetCurSel(m_skin_selected);
             ShowPreview();
         }
-    }
+    });
 }

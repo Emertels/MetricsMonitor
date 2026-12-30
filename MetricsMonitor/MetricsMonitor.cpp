@@ -154,6 +154,12 @@ void CMetricsMonitorApp::LoadConfig()
     if (m_cfg_data.skin_name_light_mode.empty())
         m_cfg_data.skin_name_light_mode = L"Skin 01 (Blue)";
     m_cfg_data.skin_schedule_enable = ini.GetBool(L"skins", L"skin_schedule_enable", false);
+    m_cfg_data.skin_schedule_dark_skin = ini.GetString(L"skins", L"skin_schedule_dark_skin", m_cfg_data.skin_name_dark_mode);
+    if (m_cfg_data.skin_schedule_dark_skin.empty())
+        m_cfg_data.skin_schedule_dark_skin = m_cfg_data.skin_name_dark_mode.empty() ? L"Skin 00 (Default)" : m_cfg_data.skin_name_dark_mode;
+    m_cfg_data.skin_schedule_light_skin = ini.GetString(L"skins", L"skin_schedule_light_skin", m_cfg_data.skin_name_light_mode);
+    if (m_cfg_data.skin_schedule_light_skin.empty())
+        m_cfg_data.skin_schedule_light_skin = m_cfg_data.skin_name_light_mode.empty() ? L"Skin 01 (Blue)" : m_cfg_data.skin_name_light_mode;
     m_cfg_data.skin_schedule_dark_hour = (std::max)(0, (std::min)(23, ini.GetInt(L"skins", L"skin_schedule_dark_hour", 18)));
     m_cfg_data.skin_schedule_dark_min = (ini.GetInt(L"skins", L"skin_schedule_dark_min", 0) >= 30) ? 30 : 0;
     m_cfg_data.skin_schedule_light_hour = (std::max)(0, (std::min)(23, ini.GetInt(L"skins", L"skin_schedule_light_hour", 6)));
@@ -384,6 +390,8 @@ void CMetricsMonitorApp::SaveConfig()
     ini.WriteString(L"skins", L"skin_name_dark_mode", m_cfg_data.skin_name_dark_mode);
     ini.WriteString(L"skins", L"skin_name_light_mode", m_cfg_data.skin_name_light_mode);
     ini.WriteBool(L"skins", L"skin_schedule_enable", m_cfg_data.skin_schedule_enable);
+    ini.WriteString(L"skins", L"skin_schedule_dark_skin", m_cfg_data.skin_schedule_dark_skin);
+    ini.WriteString(L"skins", L"skin_schedule_light_skin", m_cfg_data.skin_schedule_light_skin);
     ini.WriteInt(L"skins", L"skin_schedule_dark_hour", m_cfg_data.skin_schedule_dark_hour);
     ini.WriteInt(L"skins", L"skin_schedule_dark_min", m_cfg_data.skin_schedule_dark_min);
     ini.WriteInt(L"skins", L"skin_schedule_light_hour", m_cfg_data.skin_schedule_light_hour);

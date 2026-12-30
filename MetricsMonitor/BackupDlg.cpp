@@ -9,6 +9,7 @@
 #include "UnifiedMetricsDlg.h"
 #include "CMFCColorDialogEx.h"
 #include "DarkFontDlg.h"
+#include "SkinScheduleSettingDlg.h"
 #include <algorithm>
 #include <ctime>
 
@@ -1007,6 +1008,7 @@ void CBackupManagerDlg::RestoreFromEntry(const BackupManager::BackupEntry& entry
         UnifiedMetricsDlg::CloseIfOpen();
         CMFCColorDialogEx::CloseActiveModeless();
         CDarkFontDlg::CloseAll();
+        SkinScheduleSettingDlg::CloseIfOpen();
 
 #ifndef WITHOUT_TEMPERATURE
         if (theApp.m_general_data.hardware_monitor_item == 0)

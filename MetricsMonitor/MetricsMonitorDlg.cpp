@@ -29,6 +29,7 @@
 #include "UnifiedMetricsDlg.h"
 #include "DarkColorDlg.h"
 #include "DarkFontDlg.h"
+#include "SkinScheduleSettingDlg.h"
 
 namespace
 {
@@ -898,6 +899,7 @@ void CMetricsMonitorDlg::RefreshLanguageLive()
     UnifiedMetricsDlg::RefreshAllIfOpen();
     DarkColorDlg::RefreshLanguageIfOpen();
     CDarkFontDlg::RefreshAllIfOpen();
+    SkinScheduleSettingDlg::RefreshLanguageIfOpen();
     // Live-refresh every open modeless dialog when language switches
     for (const wchar_t* dlgName : {
         L"SkinDlg", L"SkinAutoAdaptSettingDlg", L"BackupManagerDlg",
@@ -3288,10 +3290,14 @@ void CMetricsMonitorDlg::OnShowMainWnd()
 }
 
 
-void CMetricsMonitorDlg::CheckScheduledSkin()
+void CMetricsMonitorDlg::CheckScheduledSkin(bool forceNow)
 {
+    static int s_lastSchedSlot = -1; // -1 = unset, 0 = slot 2 (light), 1 = slot 1 (dark)
     if (!theApp.m_cfg_data.skin_schedule_enable)
+    {
+        s_lastSchedSlot = -1;
         return;
+    }
     std::time_t now = std::time(nullptr);
     std::tm lt{};
     localtime_s(&lt, &now);
@@ -3303,7 +3309,17 @@ void CMetricsMonitorDlg::CheckScheduledSkin()
     bool wantDark = (darkMin > lightMin)
         ? (curMin >= darkMin || curMin < lightMin)
         : (curMin >= darkMin && curMin < lightMin);
-    const std::wstring& targetName = wantDark ? theApp.m_cfg_data.skin_name_dark_mode : theApp.m_cfg_data.skin_name_light_mode;
+    int wantSlot = wantDark ? 1 : 0;
+
+    // Only auto-switch on startup, on explicit schedule change, or when the clock crosses the boundary.
+    // Never overwrite a user's manual skin choice or compact/full toggle every second!
+    if (!forceNow && s_lastSchedSlot == wantSlot)
+        return;
+    s_lastSchedSlot = wantSlot;
+
+    const std::wstring& targetName = wantDark
+        ? (theApp.m_cfg_data.skin_schedule_dark_skin.empty() ? theApp.m_cfg_data.skin_name_dark_mode : theApp.m_cfg_data.skin_schedule_dark_skin)
+        : (theApp.m_cfg_data.skin_schedule_light_skin.empty() ? theApp.m_cfg_data.skin_name_light_mode : theApp.m_cfg_data.skin_schedule_light_skin);
     int skinIdx = CSkinManager::Instance().FindSkinIndex(targetName);
     if (skinIdx >= 0 && skinIdx != m_skin_selected)
         ApplySkin(skinIdx, true);
