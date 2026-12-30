@@ -565,18 +565,12 @@ namespace UnifiedMetricsDlg
         COLORREF startClr = isValueCol ? curVal : curLbl;
         COLORREF companionClr = isValueCol ? curLbl : curVal;
 
-        // Snapshot committed state: hover previews revert cleanly on Close, clicks commit immediately
+        // Track ONLY this single cell so closing/switching never overwrites other rows (e.g. after Restore Default)
         struct Snap {
-            bool spec;
-            std::map<CommonDisplayItem, COLORREF> mainLbl;
-            std::map<CommonDisplayItem, COLORREF> mainVal;
-            std::map<CommonDisplayItem, TaskbarItemColor> tbClr;
+            COLORREF color;
+            bool previewDirty;
         };
-        auto committed = std::make_shared<Snap>();
-        committed->spec = isDesktop ? theApp.m_main_wnd_data.specify_each_item_color : theApp.m_taskbar_data.specify_each_item_color;
-        committed->mainLbl = theApp.m_main_wnd_data.text_colors;
-        committed->mainVal = theApp.m_main_wnd_data.text_value_colors;
-        committed->tbClr = theApp.m_taskbar_data.text_colors;
+        auto committed = std::make_shared<Snap>(Snap{ startClr, false });
 
         auto applyInMemory = [isDesktop, item, isValueCol](COLORREF clr) {
             State& cur = GetState(isDesktop);
@@ -623,29 +617,22 @@ namespace UnifiedMetricsDlg
                 State& cur = GetState(isDesktop);
                 if (!cur.hWnd || !::IsWindow(cur.hWnd))
                     return;
+                committed->color = picked;
+                committed->previewDirty = false;
                 applyInMemory(picked);
                 SyncLive(cur, isDesktop);
-                committed->spec = isDesktop ? theApp.m_main_wnd_data.specify_each_item_color : theApp.m_taskbar_data.specify_each_item_color;
-                committed->mainLbl = theApp.m_main_wnd_data.text_colors;
-                committed->mainVal = theApp.m_main_wnd_data.text_value_colors;
-                committed->tbClr = theApp.m_taskbar_data.text_colors;
             },
-            [isDesktop, committed]() {
-                if (isDesktop)
-                {
-                    theApp.m_main_wnd_data.specify_each_item_color = committed->spec;
-                    theApp.m_main_wnd_data.text_colors = committed->mainLbl;
-                    theApp.m_main_wnd_data.text_value_colors = committed->mainVal;
-                }
-                else
-                {
-                    theApp.m_taskbar_data.specify_each_item_color = committed->spec;
-                    theApp.m_taskbar_data.text_colors = committed->tbClr;
-                }
-                RepaintColorOnly(isDesktop);
+            [applyInMemory, committed]() {
+                if (!committed->previewDirty)
+                    return;
+                committed->previewDirty = false;
+                applyInMemory(committed->color);
             },
             companionClr,
-            applyInMemory,
+            [applyInMemory, committed](COLORREF clr) {
+                committed->previewDirty = true;
+                applyInMemory(clr);
+            },
             targetKey);
     }
 
@@ -752,6 +739,7 @@ namespace UnifiedMetricsDlg
     inline void RestoreDefaults(State& st)
     {
         CommitInlineEdit(st, false);
+        CMFCColorDialogEx::CloseActiveModeless();
         constexpr COLORREF kWhite = RGB(255, 255, 255);
         if (st.isDesktop)
         {

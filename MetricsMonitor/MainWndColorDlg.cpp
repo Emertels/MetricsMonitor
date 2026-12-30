@@ -245,6 +245,7 @@ void CMainWndColorDlg::ReloadColors(const std::map<CommonDisplayItem, COLORREF>&
 
 void CMainWndColorDlg::OnBnClickedRestoreDefaultButton()
 {
+    CMFCColorDialogEx::CloseActiveModeless();
     constexpr COLORREF kWhite = RGB(255, 255, 255);
     for (auto& kv : m_colors)
         kv.second = kWhite;
@@ -273,8 +274,8 @@ void CMainWndColorDlg::PickColorAt(int index, int col)
 
     COLORREF color = m_list_ctrl.GetItemColor(index, col);
     COLORREF companion = m_list_ctrl.GetItemColor(index, col == 1 ? 2 : 1);
-    struct Snap { COLORREF c; std::map<CommonDisplayItem, COLORREF> lbl; std::map<CommonDisplayItem, COLORREF> val; };
-    auto committed = std::make_shared<Snap>(Snap{ color, m_colors, m_value_colors });
+    struct Snap { COLORREF c; bool previewDirty; };
+    auto committed = std::make_shared<Snap>(Snap{ color, false });
     HWND hSelf = GetSafeHwnd();
     auto previewCb = [this, hSelf, index, col, item](COLORREF clr) {
         if (!::IsWindow(hSelf)) return;
@@ -288,27 +289,25 @@ void CMainWndColorDlg::PickColorAt(int index, int col)
         else m_value_colors[item] = clr;
         if (IsModeless() && m_apply_cb) m_apply_cb(m_colors, m_value_colors);
     };
+    std::wstring targetKey = L"MC:" + std::wstring(item.GetItemIniKeyName() ? item.GetItemIniKeyName() : L"") + (col == 1 ? L":L" : L":V");
     CMFCColorDialogEx::OpenModeless(color, hSelf,
         [this, hSelf, previewCb, committed](COLORREF clr) {
             if (!::IsWindow(hSelf)) return;
-            previewCb(clr);
             committed->c = clr;
-            committed->lbl = m_colors;
-            committed->val = m_value_colors;
+            committed->previewDirty = false;
+            previewCb(clr);
         },
-        [this, hSelf, index, col, committed]() {
-            if (!::IsWindow(hSelf)) return;
-            m_colors = committed->lbl;
-            m_value_colors = committed->val;
-            if (index >= 0 && index < m_list_ctrl.GetItemCount())
-            {
-                m_list_ctrl.SetItemColor(index, col, committed->c);
-                m_list_ctrl.RedrawItems(index, index);
-                m_list_ctrl.UpdateWindow();
-            }
-            if (IsModeless() && m_apply_cb) m_apply_cb(m_colors, m_value_colors);
+        [previewCb, committed]() {
+            if (!committed->previewDirty) return;
+            committed->previewDirty = false;
+            previewCb(committed->c);
         },
-        companion, previewCb);
+        companion,
+        [previewCb, committed](COLORREF clr) {
+            committed->previewDirty = true;
+            previewCb(clr);
+        },
+        targetKey);
 }
 
 void CMainWndColorDlg::OnNMClickList1(NMHDR *pNMHDR, LRESULT *pResult)

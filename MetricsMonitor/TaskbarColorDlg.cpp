@@ -304,6 +304,7 @@ void CTaskbarColorDlg::OnTimer(UINT_PTR nIDEvent)
 
 void CTaskbarColorDlg::OnBnClickedRestoreDefaultButton()
 {
+    CMFCColorDialogEx::CloseActiveModeless();
     // Reset ONLY taskbar colors to all white RGB(255, 255, 255)
     constexpr COLORREF kWhite = RGB(255, 255, 255);
     for (auto& kv : m_colors)
@@ -332,7 +333,8 @@ void CTaskbarColorDlg::PickColorAt(int index, int col)
 
     COLORREF color = m_list_ctrl.GetItemColor(index, col);
     COLORREF companion = m_list_ctrl.GetItemColor(index, col == 1 ? 2 : 1);
-    auto committed = std::make_shared<std::pair<COLORREF, std::map<CommonDisplayItem, TaskbarItemColor>>>(color, m_colors);
+    struct Snap { COLORREF c; bool previewDirty; };
+    auto committed = std::make_shared<Snap>(Snap{ color, false });
     HWND hSelf = GetSafeHwnd();
     auto previewCb = [this, hSelf, index, col, item](COLORREF clr) {
         if (!::IsWindow(hSelf)) return;
@@ -346,25 +348,25 @@ void CTaskbarColorDlg::PickColorAt(int index, int col)
         else m_colors[item].value = clr;
         if (IsModeless() && m_apply_cb) m_apply_cb(m_colors);
     };
+    std::wstring targetKey = L"TC:" + std::wstring(item.GetItemIniKeyName() ? item.GetItemIniKeyName() : L"") + (col == 1 ? L":L" : L":V");
     CMFCColorDialogEx::OpenModeless(color, hSelf,
         [this, hSelf, previewCb, committed](COLORREF clr) {
             if (!::IsWindow(hSelf)) return;
+            committed->c = clr;
+            committed->previewDirty = false;
             previewCb(clr);
-            committed->first = clr;
-            committed->second = m_colors;
         },
-        [this, hSelf, index, col, committed]() {
-            if (!::IsWindow(hSelf)) return;
-            m_colors = committed->second;
-            if (index >= 0 && index < m_list_ctrl.GetItemCount())
-            {
-                m_list_ctrl.SetItemColor(index, col, committed->first);
-                m_list_ctrl.RedrawItems(index, index);
-                m_list_ctrl.UpdateWindow();
-            }
-            if (IsModeless() && m_apply_cb) m_apply_cb(m_colors);
+        [previewCb, committed]() {
+            if (!committed->previewDirty) return;
+            committed->previewDirty = false;
+            previewCb(committed->c);
         },
-        companion, previewCb);
+        companion,
+        [previewCb, committed](COLORREF clr) {
+            committed->previewDirty = true;
+            previewCb(clr);
+        },
+        targetKey);
 }
 
 void CTaskbarColorDlg::OnNMClickList1(NMHDR *pNMHDR, LRESULT *pResult)
