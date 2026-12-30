@@ -28,6 +28,7 @@ protected:
     std::function<void(const std::map<CommonDisplayItem, TaskbarItemColor>&)> m_apply_cb;
     CColorSettingListCtrl m_list_ctrl;
     CButton m_restore_btn;
+    CStatic m_tip_label;
     std::vector<CommonDisplayItem> m_ordered_items;
     bool m_picking_color{};
     int m_flash_ticks{};

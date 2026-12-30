@@ -1724,11 +1724,12 @@ namespace DarkMode
         g.FillEllipse(&br, static_cast<float>(dotX), static_cast<float>(dotY), static_cast<float>(dotD), static_cast<float>(dotD));
     }
 
-    // Shared exact mathematical window size + desktop work-area centering for "Displayed metrics" and "Metric texts"
-    inline void ApplyPairedMetricsWindowSizeAndCenter(HWND hWnd, int minRows = 13, int rowHeightPx = 0)
+    // Shared exact mathematical window size + desktop work-area centering for all 3 sibling metric dialogs
+    inline SIZE ApplyPairedMetricsWindowSizeAndCenter(HWND hWnd, int minRows = 13, int rowHeightPx = 0, const std::vector<const wchar_t*>& siblingTitles = {})
     {
+        SIZE outSize{ 0, 0 };
         if (!hWnd || !::IsWindow(hWnd))
-            return;
+            return outSize;
         int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
         if (dpi <= 0) dpi = 96;
         auto S = [dpi](int px) { return ::MulDiv(px, dpi, 96); };
@@ -1751,17 +1752,40 @@ namespace DarkMode
             workH = mi.rcWork.bottom - mi.rcWork.top;
         }
 
-        int rows = (minRows > 5) ? minRows : 5;
-        int itemH = (rowHeightPx > 0) ? rowHeightPx : S(22);
-        int headerH = S(24);
-        int footerH = S(26);
-        if (HWND hCancel = ::GetDlgItem(hWnd, IDCANCEL))
+        // Measure the longest title across all 3 sibling dialogs so every sibling gets the exact same width
+        int captionNeedW = S(388);
+        if (!siblingTitles.empty())
         {
-            RECT rcBtn{};
-            ::GetWindowRect(hCancel, &rcBtn);
-            if (rcBtn.bottom - rcBtn.top > footerH)
-                footerH = rcBtn.bottom - rcBtn.top;
+            NONCLIENTMETRICSW ncm{ sizeof(ncm) };
+            HFONT hCapFont = nullptr;
+            if (::SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0))
+                hCapFont = ::CreateFontIndirectW(&ncm.lfCaptionFont);
+            if (HDC hdc = ::GetDC(hWnd))
+            {
+                HGDIOBJ oldF = hCapFont ? ::SelectObject(hdc, hCapFont) : nullptr;
+                for (const wchar_t* title : siblingTitles)
+                {
+                    if (!title || title[0] == L'\0') continue;
+                    RECT rcT{};
+                    ::DrawTextW(hdc, title, -1, &rcT, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+                    int needW = (rcT.right - rcT.left) + S(128);
+                    if (needW > captionNeedW)
+                        captionNeedW = needW;
+                }
+                if (oldF) ::SelectObject(hdc, oldF);
+                ::ReleaseDC(hWnd, hdc);
+            }
+            if (hCapFont) ::DeleteObject(hCapFont);
         }
+
+        int rows = (minRows > 5) ? minRows : 5;
+        int lbItemH = (rowHeightPx > 0) ? rowHeightPx : S(22);
+        int listBoxNeedH = rows * lbItemH + S(4);
+        int listViewNeedH = S(24) + rows * S(20) + S(6);
+        int needListH = (std::max)(listBoxNeedH, listViewNeedH);
+        const int tipBandH = S(38); // Dedicated centered blue quick-tip band directly below the tight list box
+        const int footerH = S(26);
+
         RECT rcW{}, rcC{};
         ::GetWindowRect(hWnd, &rcW);
         ::GetClientRect(hWnd, &rcC);
@@ -1769,14 +1793,97 @@ namespace DarkMode
         if (ncH < S(28)) ncH = S(40);
 
         // Exact unified dimensions: all 3 Taskbar dialogs match (13 rows); all 3 Widget dialogs match (skin item count)
-        int needListH = headerH + rows * itemH + S(8);
-        int needClientH = S(12) + needListH + S(10) + footerH + S(12);
+        int needClientH = S(12) + needListH + tipBandH + footerH + S(12);
         int needWndH = needClientH + ncH;
-        int targetW = (std::min)(S(388), static_cast<int>(workW * 0.85));
+        int targetW = (std::min)(captionNeedW, static_cast<int>(workW * 0.85));
         int targetH = (std::min)(needWndH, static_cast<int>(workH * 0.88));
         int x = workL + (workW - targetW) / 2;
         int y = workT + (workH - targetH) / 2;
         ::SetWindowPos(hWnd, nullptr, x, y, targetW, targetH, SWP_NOZORDER | SWP_NOACTIVATE);
+        outSize.cx = targetW;
+        outSize.cy = targetH;
+        return outSize;
+    }
+
+    // Measures exact ListView height (header + rows) so its border hugs the bottom edge of the last item
+    inline int MeasureListViewTightHeight(HWND hList, int rowCount, int dpi = 0)
+    {
+        if (dpi <= 0)
+            dpi = (hList && ::IsWindow(hList)) ? static_cast<int>(::GetDpiForWindow(hList)) : 96;
+        if (dpi <= 0) dpi = 96;
+        auto S = [dpi](int px) { return ::MulDiv(px, dpi, 96); };
+        int rows = (rowCount > 0) ? rowCount : 5;
+        int hdrH = S(24);
+        int rowH = S(17);
+        if (hList && ::IsWindow(hList))
+        {
+            if (HWND hHdr = ListView_GetHeader(hList))
+            {
+                RECT rcH{};
+                if (::GetWindowRect(hHdr, &rcH) && (rcH.bottom - rcH.top) > 0)
+                    hdrH = rcH.bottom - rcH.top;
+            }
+            if (ListView_GetItemCount(hList) > 0)
+            {
+                RECT rcI{};
+                if (ListView_GetItemRect(hList, 0, &rcI, LVIR_BOUNDS) && (rcI.bottom - rcI.top) > 0)
+                    rowH = rcI.bottom - rcI.top;
+            }
+        }
+        return hdrH + rows * rowH + S(4);
+    }
+
+    // Renders a centered accent-blue (#60CDFF) quick-tip label directly on BG_COLOR with zero flicker
+    inline LRESULT CALLBACK BlueTipLabelSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR)
+    {
+        switch (uMsg)
+        {
+        case WM_ERASEBKGND:
+            return 1;
+        case WM_PAINT:
+        {
+            PAINTSTRUCT ps{};
+            HDC hdc = ::BeginPaint(hWnd, &ps);
+            RECT rc{};
+            ::GetClientRect(hWnd, &rc);
+            ::FillRect(hdc, &rc, GetBgBrush());
+            wchar_t buf[512]{};
+            ::GetWindowTextW(hWnd, buf, _countof(buf));
+            if (buf[0] != L'\0')
+            {
+                HFONT hFont = reinterpret_cast<HFONT>(::SendMessageW(hWnd, WM_GETFONT, 0, 0));
+                HGDIOBJ oldF = hFont ? ::SelectObject(hdc, hFont) : nullptr;
+                ::SetBkMode(hdc, TRANSPARENT);
+                ::SetTextColor(hdc, ACCENT_COLOR);
+                RECT rcCalc{ rc.left, 0, rc.right, 0 };
+                ::DrawTextW(hdc, buf, -1, &rcCalc, DT_CALCRECT | DT_WORDBREAK | DT_CENTER | DT_NOPREFIX);
+                int txtH = rcCalc.bottom - rcCalc.top;
+                int top = rc.top + ((rc.bottom - rc.top) - txtH) / 2;
+                RECT rcDraw{ rc.left, top, rc.right, top + txtH + 2 };
+                ::DrawTextW(hdc, buf, -1, &rcDraw, DT_WORDBREAK | DT_CENTER | DT_NOPREFIX);
+                if (oldF) ::SelectObject(hdc, oldF);
+            }
+            ::EndPaint(hWnd, &ps);
+            return 0;
+        }
+        case WM_SETTEXT:
+        {
+            LRESULT r = ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            ::InvalidateRect(hWnd, nullptr, FALSE);
+            return r;
+        }
+        case WM_NCDESTROY:
+            ::RemoveWindowSubclass(hWnd, BlueTipLabelSubclassProc, uIdSubclass);
+            break;
+        }
+        return ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    }
+
+    inline void ApplyBlueTipLabel(HWND hWnd)
+    {
+        if (!hWnd || !::IsWindow(hWnd))
+            return;
+        ::SetWindowSubclass(hWnd, BlueTipLabelSubclassProc, 0x77E1, 0);
     }
 
     inline void AutoSizeTogglesSafe(CWnd* pDlg, int dpi = 0)

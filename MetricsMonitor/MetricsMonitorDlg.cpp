@@ -3704,6 +3704,14 @@ void CMetricsMonitorDlg::RefreshMetricActiveDots(bool is_desktop)
     }
 }
 
+SIZE CMetricsMonitorDlg::ApplyPairedMetricDialogSize(HWND hWnd, bool is_desktop, int rowCount)
+{
+    CString t1 = LocalizedExtras::GetDisplayedMetricsTitle(is_desktop);
+    CString t2 = LocalizedExtras::GetMetricTextsTitle(is_desktop);
+    CString t3 = LocalizedExtras::GetMetricColorsTitle(is_desktop);
+    return DarkMode::ApplyPairedMetricsWindowSizeAndCenter(hWnd, rowCount, 0, { t1.GetString(), t2.GetString(), t3.GetString() });
+}
+
 void CMetricsMonitorDlg::HighlightTaskbarMetricColor(CommonDisplayItem item)
 {
     HighlightTaskbarMetricRow(item, nullptr);

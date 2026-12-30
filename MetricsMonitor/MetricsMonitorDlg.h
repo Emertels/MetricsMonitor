@@ -285,6 +285,7 @@ public:
     static bool IsTaskbarMetricInUse(const CommonDisplayItem& item);
     static bool IsWidgetMetricInUse(const CommonDisplayItem& item);
     static void RefreshMetricActiveDots(bool is_desktop);
+    static SIZE ApplyPairedMetricDialogSize(HWND hWnd, bool is_desktop, int rowCount);
     afx_msg void OnDisplaySettings();
     afx_msg void OnOpenMainDisplaySettings();
     afx_msg void OnOpenTaskbarTextSettings();

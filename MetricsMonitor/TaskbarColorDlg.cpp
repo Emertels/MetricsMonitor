@@ -106,6 +106,16 @@ BOOL CTaskbarColorDlg::OnInitDialog()
         DarkMode::ApplyToControl(m_restore_btn.GetSafeHwnd());
     }
 
+    // Create centered accent-blue quick-tip label directly below the list box
+    if (!m_tip_label.GetSafeHwnd())
+    {
+        m_tip_label.Create(LocalizedExtras::GetMetricColorsTip(),
+            WS_CHILD | WS_VISIBLE | SS_CENTER,
+            CRect(0, 0, 100, 28), this, 0x77E2);
+        if (CFont* pFont = GetFont())
+            m_tip_label.SetFont(pFont);
+        DarkMode::ApplyBlueTipLabel(m_tip_label.GetSafeHwnd());
+    }
     AutoFitHeightAndColumns();
 
 	return TRUE;  // return TRUE unless you set the focus to a control
@@ -179,11 +189,21 @@ void CTaskbarColorDlg::LayoutControls()
     int padL = theApp.DPI(12), padR = theApp.DPI(12), padT = theApp.DPI(12), padB = theApp.DPI(12);
     CWnd* pCancel = GetDlgItem(IDCANCEL);
     CWnd* pOk = GetDlgItem(IDOK);
-    int footerH = pCancel ? GetControlRect(pCancel).Height() : theApp.DPI(26);
+    int footerH = theApp.DPI(26);
     int footerY = rcClient.bottom - padB - footerH;
     int listW = (std::max)(theApp.DPI(160), rcClient.Width() - padL - padR);
-    int listH = (std::max)(theApp.DPI(100), footerY - theApp.DPI(10) - padT);
+    int maxListH = (std::max)(theApp.DPI(80), footerY - theApp.DPI(38) - padT);
+    int rowCount = (std::max)(13, m_list_ctrl.GetItemCount());
+    int tightListH = DarkMode::MeasureListViewTightHeight(m_list_ctrl.GetSafeHwnd(), rowCount);
+    int listH = (std::min)(maxListH, tightListH);
     m_list_ctrl.SetWindowPos(nullptr, padL, padT, listW, listH, SWP_NOZORDER | SWP_NOACTIVATE);
+    if (m_tip_label.GetSafeHwnd())
+    {
+        int tipTop = padT + listH + theApp.DPI(4);
+        int tipH = (std::max)(theApp.DPI(20), footerY - theApp.DPI(4) - tipTop);
+        m_tip_label.SetWindowPos(nullptr, padL, tipTop, listW, tipH, SWP_NOZORDER | SWP_NOACTIVATE);
+        m_tip_label.Invalidate(FALSE);
+    }
     if (m_restore_btn.GetSafeHwnd())
     {
         int restW = (std::max)(theApp.DPI(96), DarkMode::MeasureControlTextWidth(m_restore_btn.GetSafeHwnd()) + theApp.DPI(24));
@@ -216,7 +236,12 @@ void CTaskbarColorDlg::LayoutControls()
 
 void CTaskbarColorDlg::AutoFitHeightAndColumns()
 {
-    DarkMode::ApplyPairedMetricsWindowSizeAndCenter(m_hWnd, 13, theApp.DPI(22));
+    int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+    if (dpi <= 0) dpi = 96;
+    SetMinSize(260, 180);
+    SIZE sz = CMetricsMonitorDlg::ApplyPairedMetricDialogSize(m_hWnd, false, 13);
+    if (sz.cx > 0 && sz.cy > 0)
+        SetMinSize(::MulDiv(sz.cx, 96, dpi), ::MulDiv(sz.cy, 96, dpi));
     LayoutControls();
 }
 
@@ -340,7 +365,12 @@ void CTaskbarColorDlg::OnNMClickList1(NMHDR *pNMHDR, LRESULT *pResult)
         col = hit.iSubItem;
     }
     if (index >= 0 && index < static_cast<int>(m_ordered_items.size()))
+    {
+        m_list_ctrl.SetItemState(index, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
+        if (col == 0)
+            FlashItem(m_ordered_items[index]);
         CMetricsMonitorDlg::HighlightTaskbarMetricRow(m_ordered_items[index], m_hWnd);
+    }
     PickColorAt(index, col);
     *pResult = 0;
 }

@@ -3487,4 +3487,80 @@ namespace LocalizedExtras
             L"The target folder is not writable."
         };
     }
+
+    // Singular centered quick tips displayed below the tight list area in all 6 metric dialogs (21 languages)
+    inline const wchar_t* GetMetricDisplayedTip()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return L"Dica: Dê dois cliques na linha para marcar ou desmarcar.";
+        if (bcp == L"pt-PT") return L"Dica: Faça duplo clique na linha para marcar ou desmarcar.";
+        if (bcp.rfind(L"es", 0) == 0) return L"Consejo: Haz doble clic en la fila para marcar o desmarcar.";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Astuce : Double-cliquez sur une ligne pour cocher ou décocher.";
+        if (bcp.rfind(L"de", 0) == 0) return L"Tipp: Doppelklicken Sie auf eine Zeile zum Umschalten.";
+        if (bcp.rfind(L"it", 0) == 0) return L"Suggerimento: Fai doppio clic sulla riga per selezionare.";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Tip: Dubbelklik op een rij om te selecteren of te wissen.";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Совет: Дважды щёлкните по строке для выбора.";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Порада: Двічі клацніть по рядку для вибору.";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Wskazówka: Kliknij dwukrotnie wiersz, aby przełączyć.";
+        if (bcp.rfind(L"tr", 0) == 0) return L"İpucu: Seçmek için satıra çift tıklayın.";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Tipp: Kattintson duplán a sorra a kijelöléshez.";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Nasvet: Dvokliknite vrstico za izbiro.";
+        if (bcp.rfind(L"he", 0) == 0) return L"טיפ: לחץ לחיצה כפולה על שורה לסימון.";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo: Nhấp đúp vào dòng để chọn hoặc bỏ chọn.";
+        if (bcp.rfind(L"ja", 0) == 0) return L"ヒント: 行をダブルクリックして切り替えできます。";
+        if (bcp.rfind(L"ko", 0) == 0) return L"팁: 줄을 두 번 클릭하여 선택하거나 해제하세요.";
+        if (bcp == L"zh-CN") return L"提示：双击行即可勾选或取消勾选。";
+        if (bcp == L"zh-TW") return L"提示：雙擊列即可勾選或取消勾選。";
+        return L"Tip: Double-click a row to check or uncheck it.";
+    }
+
+    inline const wchar_t* GetMetricTextsTip()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return L"Dica: Dê um duplo clique no valor para renomear.";
+        if (bcp == L"pt-PT") return L"Dica: Faça um duplo clique no valor para renomear.";
+        if (bcp.rfind(L"es", 0) == 0) return L"Consejo: Haz doble clic en el valor para renombrar.";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Astuce : Double-cliquez sur la valeur pour renommer.";
+        if (bcp.rfind(L"de", 0) == 0) return L"Tipp: Doppelklicken Sie auf den Wert zum Umbenennen.";
+        if (bcp.rfind(L"it", 0) == 0) return L"Suggerimento: Fai doppio clic sul valore per rinominare.";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Tip: Dubbelklik op de waarde om te hernoemen.";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Совет: Дважды щёлкните по значению для переименования.";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Порада: Двічі клацніть по значенню для перейменування.";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Wskazówka: Kliknij dwukrotnie wartość, aby zmienić nazwę.";
+        if (bcp.rfind(L"tr", 0) == 0) return L"İpucu: Yeniden adlandırmak için değere çift tıklayın.";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Tipp: Kattintson duplán az értékre az átnevezéshez.";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Nasvet: Dvokliknite vrednost za preimenovanje.";
+        if (bcp.rfind(L"he", 0) == 0) return L"טיפ: לחץ לחיצה כפולה על הערך לשינוי שם.";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo: Nhấp đúp vào giá trị để đổi tên.";
+        if (bcp.rfind(L"ja", 0) == 0) return L"ヒント: 値をダブルクリックして名前を変更できます。";
+        if (bcp.rfind(L"ko", 0) == 0) return L"팁: 값을 두 번 클릭하여 이름을 변경하세요.";
+        if (bcp == L"zh-CN") return L"提示：双击数值即可重命名。";
+        if (bcp == L"zh-TW") return L"提示：雙擊數值即可重新命名。";
+        return L"Tip: Double-click a value to rename it.";
+    }
+
+    inline const wchar_t* GetMetricColorsTip()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return L"Dica: Clique em uma cor para alterar ou no nome para destacar.";
+        if (bcp == L"pt-PT") return L"Dica: Clique numa cor para alterar ou no nome para destacar.";
+        if (bcp.rfind(L"es", 0) == 0) return L"Consejo: Haz clic en un color para cambiarlo o en el nombre.";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Astuce : Cliquez sur une couleur pour la modifier ou sur le nom.";
+        if (bcp.rfind(L"de", 0) == 0) return L"Tipp: Klicken Sie auf eine Farbe zum Ändern oder auf den Namen.";
+        if (bcp.rfind(L"it", 0) == 0) return L"Suggerimento: Fai clic su un colore per cambiarlo o sul nome.";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Tip: Klik op een kleur om te wijzigen of op de naam.";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Совет: Нажмите на цвет для изменения или на имя для подсветки.";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Порада: Натисніть на колір для зміни або на назву для підсвітки.";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Wskazówka: Kliknij kolor, aby go zmienić, lub nazwę.";
+        if (bcp.rfind(L"tr", 0) == 0) return L"İpucu: Değiştirmek için renge veya vurgulamak için ada tıklayın.";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Tipp: Kattintson egy színre a módosításhoz vagy a névre.";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Nasvet: Kliknite barvo za spremembo ali ime za poudarek.";
+        if (bcp.rfind(L"he", 0) == 0) return L"טיפ: לחץ על צבע לשינוי או על השם להדגשה.";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo: Nhấp vào màu để đổi hoặc nhấp vào tên để đánh dấu.";
+        if (bcp.rfind(L"ja", 0) == 0) return L"ヒント: 色をクリックして変更、名前で強調表示します。";
+        if (bcp.rfind(L"ko", 0) == 0) return L"팁: 색상을 클릭해 변경하거나 이름을 클릭해 강조하세요.";
+        if (bcp == L"zh-CN") return L"提示：点击颜色可修改，点击名称可高亮。";
+        if (bcp == L"zh-TW") return L"提示：點擊顏色可修改，點擊名稱可強調顯示。";
+        return L"Tip: Click a color to change it, or a name to highlight.";
+    }
 }

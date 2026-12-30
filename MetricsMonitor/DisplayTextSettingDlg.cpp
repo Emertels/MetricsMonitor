@@ -122,6 +122,16 @@ BOOL CDisplayTextSettingDlg::OnInitDialog()
     m_chk_abbreviate.SetCheck(initAbbrev ? BST_CHECKED : BST_UNCHECKED);
     DarkMode::ApplyToControl(m_chk_abbreviate.GetSafeHwnd());
 
+    // Create centered accent-blue quick-tip label directly below the list box
+    if (!m_tip_label.GetSafeHwnd())
+    {
+        m_tip_label.Create(LocalizedExtras::GetMetricTextsTip(),
+            WS_CHILD | WS_VISIBLE | SS_CENTER,
+            CRect(0, 0, 100, 28), this, 0x77E2);
+        if (CFont* pFont = GetFont())
+            m_tip_label.SetFont(pFont);
+        DarkMode::ApplyBlueTipLabel(m_tip_label.GetSafeHwnd());
+    }
     CCommon::LoadMenuResource(m_menu, IDR_DISPLAY_ITEM_CONTEXT_MENU); //Load context menu
     AutoFitHeightAndColumns();
 
@@ -262,11 +272,21 @@ void CDisplayTextSettingDlg::LayoutControls()
     CWnd* pCancel = GetDlgItem(IDCANCEL);
     CWnd* pOk = GetDlgItem(IDOK);
     CWnd* pRest = GetDlgItem(IDC_RESTORE_DEFAULT_BUTTON);
-    int footerH = pCancel ? GetControlRect(pCancel).Height() : theApp.DPI(26);
+    int footerH = theApp.DPI(26);
     int footerY = rcClient.bottom - padB - footerH;
     int listW = (std::max)(theApp.DPI(160), rcClient.Width() - padL - padR);
-    int listH = (std::max)(theApp.DPI(100), footerY - theApp.DPI(10) - padT);
+    int maxListH = (std::max)(theApp.DPI(80), footerY - theApp.DPI(38) - padT);
+    int rowCount = m_main_window_text ? (std::max)(5, m_list_ctrl.GetItemCount()) : (std::max)(13, m_list_ctrl.GetItemCount());
+    int tightListH = DarkMode::MeasureListViewTightHeight(m_list_ctrl.GetSafeHwnd(), rowCount);
+    int listH = (std::min)(maxListH, tightListH);
     m_list_ctrl.SetWindowPos(nullptr, padL, padT, listW, listH, SWP_NOZORDER | SWP_NOACTIVATE);
+    if (m_tip_label.GetSafeHwnd())
+    {
+        int tipTop = padT + listH + theApp.DPI(4);
+        int tipH = (std::max)(theApp.DPI(20), footerY - theApp.DPI(4) - tipTop);
+        m_tip_label.SetWindowPos(nullptr, padL, tipTop, listW, tipH, SWP_NOZORDER | SWP_NOACTIVATE);
+        m_tip_label.Invalidate(FALSE);
+    }
     if (pRest)
     {
         int restW = (std::max)(theApp.DPI(96), DarkMode::MeasureControlTextWidth(pRest->GetSafeHwnd()) + theApp.DPI(24));
@@ -296,9 +316,14 @@ void CDisplayTextSettingDlg::LayoutControls()
 
 void CDisplayTextSettingDlg::AutoFitHeightAndColumns()
 {
-    // Size Desktop Widget compactly to its skin item count (fewer rows), Taskbar paired to 13
+    // Size Desktop Widget compactly to its skin item count, Taskbar paired to 13 (matching all 3 sibling dialogs)
     int rows = m_main_window_text ? (std::max)(5, m_list_ctrl.GetItemCount()) : 13;
-    DarkMode::ApplyPairedMetricsWindowSizeAndCenter(m_hWnd, rows, theApp.DPI(22));
+    int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+    if (dpi <= 0) dpi = 96;
+    SetMinSize(260, 180);
+    SIZE sz = CMetricsMonitorDlg::ApplyPairedMetricDialogSize(m_hWnd, m_main_window_text, rows);
+    if (sz.cx > 0 && sz.cy > 0)
+        SetMinSize(::MulDiv(sz.cx, 96, dpi), ::MulDiv(sz.cy, 96, dpi));
     LayoutControls();
 }
 

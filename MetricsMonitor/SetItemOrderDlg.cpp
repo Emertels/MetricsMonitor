@@ -348,6 +348,16 @@ BOOL CSetItemOrderDlg::OnInitDialog()
         if (CWnd* pCancel = GetDlgItem(IDCANCEL))
             pCancel->SetWindowTextW(theApp.m_str_table.LoadText(L"TXT_CLOSE").c_str());
     }
+    // Create centered accent-blue quick-tip label directly below the list box
+    if (!m_tip_label.GetSafeHwnd())
+    {
+        m_tip_label.Create(LocalizedExtras::GetMetricDisplayedTip(),
+            WS_CHILD | WS_VISIBLE | SS_CENTER,
+            CRect(0, 0, 100, 28), this, 0x77E2);
+        if (CFont* pFont = GetFont())
+            m_tip_label.SetFont(pFont);
+        DarkMode::ApplyBlueTipLabel(m_tip_label.GetSafeHwnd());
+    }
     AutoSizeRightButtons();
 
     return TRUE;  // return TRUE unless you set the focus to a control
@@ -380,10 +390,14 @@ void CSetItemOrderDlg::AutoSizeRightButtons()
     ReleaseDC(pDC);
 
     m_right_btn_w = maxW;
-    // Apply exact mathematical paired size (fitting all rows with zero scrollbar) and center on active monitor
+    // Apply exact mathematical paired size matching all 3 Taskbar dialogs and center on active monitor
     int rowCount = (std::max)(13, m_list_ctrl.GetCount());
-    int itemH = m_list_ctrl.GetItemHeight(0);
-    DarkMode::ApplyPairedMetricsWindowSizeAndCenter(m_hWnd, rowCount, itemH);
+    int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+    if (dpi <= 0) dpi = 96;
+    SetMinSize(260, 180);
+    SIZE sz = CMetricsMonitorDlg::ApplyPairedMetricDialogSize(m_hWnd, false, rowCount);
+    if (sz.cx > 0 && sz.cy > 0)
+        SetMinSize(::MulDiv(sz.cx, 96, dpi), ::MulDiv(sz.cy, 96, dpi));
     LayoutOrderControls();
 }
 
@@ -403,12 +417,25 @@ void CSetItemOrderDlg::LayoutOrderControls()
     CWnd* pCancel = GetDlgItem(IDCANCEL);
     CWnd* pOk = GetDlgItem(IDOK);
     CWnd* pRest = GetDlgItem(IDC_RESTORE_DEFAULT_BUTTON);
-    int footerH = pCancel ? GetControlRect(pCancel).Height() : DPI(26);
+    int footerH = DPI(26);
     int footerY = rcClient.bottom - padB - footerH;
-    int listH = (std::max)(DPI(100), footerY - DPI(10) - padT);
+    int maxListH = (std::max)(DPI(100), footerY - DPI(38) - padT);
+    int rowCount = (std::max)(13, m_list_ctrl.GetCount());
+    int itemH = (std::max)(DPI(18), m_list_ctrl.GetItemHeight(0));
+    int tightListH = rowCount * itemH + DPI(4);
+    int listH = (std::min)(maxListH, tightListH);
     int btnX = rcClient.right - padR - m_right_btn_w;
     int listW = (std::max)(DPI(140), btnX - gap - padL);
     m_list_ctrl.SetWindowPos(nullptr, padL, padT, listW, listH, SWP_NOZORDER | SWP_NOACTIVATE);
+
+    if (m_tip_label.GetSafeHwnd())
+    {
+        int tipTop = padT + listH + DPI(4);
+        int tipH = (std::max)(DPI(20), footerY - DPI(4) - tipTop);
+        int tipW = (std::max)(DPI(140), rcClient.Width() - padL - padR);
+        m_tip_label.SetWindowPos(nullptr, padL, tipTop, tipW, tipH, SWP_NOZORDER | SWP_NOACTIVATE);
+        m_tip_label.Invalidate(FALSE);
+    }
 
     const UINT btnIds[2] = { IDC_MOVE_UP_BUTTON, IDC_MOVE_DOWN_BUTTON };
     int btnY = padT;

@@ -21,7 +21,7 @@ Guia técnico completo para agentes de IA e mantenedores trabalharem com seguran
 ```text
 MetricsMonitor.sln
 ├── MetricsMonitor/              # Aplicação Win32/MFC principal (x64 Release)
-│   ├── DarkModeHelper.h         # Tema escuro nativo, divisórias #464646, títulos #60CDFF, banner Sobre v1.1.0, barras de rolagem finas azuis, tooltips anti-pisca com auto-fechamento 3,5 s (`AutoPopTipState`), `ShowMessageBox()` desbloqueado e centralizado via `GA_ROOT` (com guarda `Enter` em checkbox/rádio), `DarkToggleButtonSubclassProc` (`Enter` universal), `DrawActiveDot()` (`#60CDFF`), `OpenLicenseWindow()`, ícones vetoriais (kind 0..12) e `ApplyPairedMetricsWindowSizeAndCenter()`
+│   ├── DarkModeHelper.h         # Tema escuro nativo, divisórias #464646, títulos #60CDFF, banner Sobre v1.1.0, barras de rolagem finas azuis, tooltips anti-pisca com auto-fechamento 3,5 s (`AutoPopTipState`), `ShowMessageBox()` desbloqueado e centralizado via `GA_ROOT` (com guarda `Enter` em checkbox/rádio), `DarkToggleButtonSubclassProc` (`Enter` universal), `DrawActiveDot()` (`#60CDFF`), `MeasureListViewTightHeight()`, `ApplyBlueTipLabel()`, `OpenLicenseWindow()`, ícones vetoriais (kind 0..12) e `ApplyPairedMetricsWindowSizeAndCenter()` (largura/altura idênticas + banda `Dica:`)
 │   ├── DarkFontDlg.h            # Seletor de fonte escuro nativo (busca ao vivo, limites 5–50 Widget / 5–15 Barra de Tarefas, prévia)
 │   ├── UpdateDlg.h              # Atualizador nativo escuro (download direto GitHub, barra azul em tempo real, extração, Forçar atualização)
 │   ├── WidgetDisplayItemsDlg.h  # Janela não-modal Métricas Exibidas "Área de Trabalho" (paridade com Taskbar, duplo clique em qualquer parte da linha alterna checkbox, clique simples no texto pisca irmãs)

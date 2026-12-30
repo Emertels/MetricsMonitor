@@ -26,6 +26,7 @@ private:
 
     CListCtrlEx m_list_ctrl;
     CButton m_chk_abbreviate;
+    CStatic m_tip_label;
     std::vector<CommonDisplayItem> m_ordered_items;
     bool m_main_window_text{ false };       //If true, applies to main window text settings; otherwise applies to taskbar window settings
     CMenu m_menu;

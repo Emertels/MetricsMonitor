@@ -53,6 +53,7 @@ public:
 private:
     CTaskbarItemOrderHelper m_item_order;   //Order of displayed items
     CDarkCheckListBox m_list_ctrl;
+    CStatic m_tip_label;
     DisplayItemSet m_display_item;        //Built-in items to display
     StringSet m_plugin_item;            //Plugin items to display
     std::vector<CommonDisplayItem> m_all_displayed_item;    //All items displayed in the list

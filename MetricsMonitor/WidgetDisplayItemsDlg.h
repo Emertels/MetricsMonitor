@@ -16,12 +16,14 @@ namespace WidgetDisplayItemsDlg
     constexpr UINT IDC_WDI_LIST    = 0x7801;
     constexpr UINT IDC_WDI_RESET   = 0x7802;
     constexpr UINT IDC_WDI_CLOSE   = 0x7803;
+    constexpr UINT IDC_WDI_TIP     = 0x7804;
     constexpr UINT_PTR TIMER_WDI_FLASH = 0x7811;
 
     struct State
     {
         HWND hWnd{ nullptr };
         HWND hList{ nullptr };
+        HWND hTipLabel{ nullptr };
         HWND hBtnReset{ nullptr };
         HWND hBtnClose{ nullptr };
         HFONT hFont{ nullptr };
@@ -108,6 +110,8 @@ namespace WidgetDisplayItemsDlg
             for (wchar_t ch : cls) if (ch != L'&') clean.push_back(ch);
             ::SetWindowTextW(st.hBtnClose, clean.c_str());
         }
+        if (st.hTipLabel)
+            ::SetWindowTextW(st.hTipLabel, LocalizedExtras::GetMetricDisplayedTip());
         PopulateList(st);
     }
 
@@ -125,10 +129,21 @@ namespace WidgetDisplayItemsDlg
         int btnH = S(26);
         int btnGap = S(10);
         int footerY = rc.bottom - pad - btnH;
-        int listH = (std::max)(S(60), footerY - pad - S(10));
+        int maxListH = (std::max)(S(60), footerY - pad - S(38));
+        int rowCount = (std::max)(5, static_cast<int>(st.items.size()));
+        int tightListH = rowCount * st.itemHeight + S(4);
+        int listH = (std::min)(maxListH, tightListH);
+        int contentW = (std::max)(S(140), static_cast<int>(rc.right) - pad * 2);
 
         if (st.hList)
-            ::SetWindowPos(st.hList, nullptr, pad, pad, (std::max)(S(140), static_cast<int>(rc.right) - pad * 2), listH, SWP_NOZORDER | SWP_NOACTIVATE);
+            ::SetWindowPos(st.hList, nullptr, pad, pad, contentW, listH, SWP_NOZORDER | SWP_NOACTIVATE);
+        if (st.hTipLabel)
+        {
+            int tipTop = pad + listH + S(4);
+            int tipH = (std::max)(S(20), footerY - S(4) - tipTop);
+            ::SetWindowPos(st.hTipLabel, nullptr, pad, tipTop, contentW, tipH, SWP_NOZORDER | SWP_NOACTIVATE);
+            ::InvalidateRect(st.hTipLabel, nullptr, FALSE);
+        }
 
         int rstW = (std::max)(S(96), st.hBtnReset ? DarkMode::MeasureControlTextWidth(st.hBtnReset) + S(24) : S(96));
         int clsW = (std::max)(S(76), st.hBtnClose ? DarkMode::MeasureControlTextWidth(st.hBtnClose) + S(28) : S(76));
@@ -459,6 +474,7 @@ namespace WidgetDisplayItemsDlg
             }
             st.hWnd = nullptr;
             st.hList = nullptr;
+            st.hTipLabel = nullptr;
             st.hBtnReset = nullptr;
             st.hBtnClose = nullptr;
             st.items.clear();
@@ -548,19 +564,26 @@ namespace WidgetDisplayItemsDlg
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
             0, 0, 76, 26, st.hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(IDC_WDI_CLOSE)),
             ::GetModuleHandleW(nullptr), nullptr);
+        st.hTipLabel = ::CreateWindowExW(0, L"STATIC", LocalizedExtras::GetMetricDisplayedTip(),
+            WS_CHILD | WS_VISIBLE | SS_CENTER,
+            0, 0, 100, 28, st.hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(IDC_WDI_TIP)),
+            ::GetModuleHandleW(nullptr), nullptr);
 
         if (st.hFont)
         {
             ::SendMessageW(st.hList, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
+            ::SendMessageW(st.hTipLabel, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
             ::SendMessageW(st.hBtnReset, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
             ::SendMessageW(st.hBtnClose, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
         }
+        DarkMode::ApplyBlueTipLabel(st.hTipLabel);
         DarkMode::ApplyToControl(st.hBtnReset);
         DarkMode::ApplyToControl(st.hBtnClose);
         ::SetWindowTheme(st.hList, L"DarkMode_Explorer", nullptr);
         ::SetWindowSubclass(st.hList, ListSubclassProc, 1, 0);
 
         UpdateTexts(st);
+        CMetricsMonitorDlg::ApplyPairedMetricDialogSize(st.hWnd, true, itemCount);
         LayoutControls(st);
         ::ShowWindow(st.hWnd, SW_SHOW);
         ::UpdateWindow(st.hWnd);

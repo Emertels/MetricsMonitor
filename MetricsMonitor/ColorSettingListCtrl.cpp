@@ -112,8 +112,10 @@ void CColorSettingListCtrl::OnNMCustomdraw(NMHDR *pNMHDR, LRESULT *pResult)
 			//CDrawCommon::SetDrawRect(pDC, rect1);
 
             CDC* pDC = CDC::FromHandle(nmcd.hdc);		//Get drawing DC
-            bool isFlashing = (m_flash_on && static_cast<int>(nmcd.dwItemSpec) == m_flash_row);
-            COLORREF rowBg = isFlashing ? RGB(34, 92, 130) : DarkMode::CTRL_BG_COLOR;
+            int row = static_cast<int>(nmcd.dwItemSpec);
+            bool isSelected = ((GetItemState(row, LVIS_SELECTED) & LVIS_SELECTED) != 0);
+            bool isFlashing = (m_flash_on && row == m_flash_row);
+            COLORREF rowBg = isFlashing ? RGB(34, 92, 130) : (isSelected ? RGB(58, 70, 84) : DarkMode::CTRL_BG_COLOR);
             COLORREF outlineClr = isFlashing ? RGB(96, 205, 255) : RGB(192, 192, 192);
             CRect item_rect;
             auto& col_color_map = m_colors[nmcd.dwItemSpec];
@@ -141,7 +143,7 @@ void CColorSettingListCtrl::OnNMCustomdraw(NMHDR *pNMHDR, LRESULT *pResult)
                     drawer.DrawRectOutLine(innerGlow, outlineClr);
                 }
             }
-            if (isFlashing)
+            if (isFlashing || isSelected)
                 lplvdr->clrTextBk = rowBg;
             //After drawing the current column, set the drawing region to the first column area to prevent overwriting the color column
             CRect rect1{};
@@ -154,12 +156,13 @@ void CColorSettingListCtrl::OnNMCustomdraw(NMHDR *pNMHDR, LRESULT *pResult)
 		*pResult = ((m_flash_on && static_cast<int>(nmcd.dwItemSpec) == m_flash_row) ? CDRF_NEWFONT : CDRF_DODEFAULT) | CDRF_NOTIFYPOSTPAINT;
 		break;
 	case CDDS_ITEMPOSTPAINT:
-		if (m_active_cb && nmcd.dwItemSpec >= 0 && static_cast<int>(nmcd.dwItemSpec) < GetItemCount())
+		if (nmcd.dwItemSpec >= 0 && static_cast<int>(nmcd.dwItemSpec) < GetItemCount())
 		{
 			int row = static_cast<int>(nmcd.dwItemSpec);
-			bool isActive = m_active_cb(row);
+			bool isActive = m_active_cb ? m_active_cb(row) : false;
+			bool isSelected = ((GetItemState(row, LVIS_SELECTED) & LVIS_SELECTED) != 0);
 			bool isFlashing = (m_flash_on && row == m_flash_row);
-			COLORREF rowBg = isFlashing ? RGB(34, 92, 130) : DarkMode::CTRL_BG_COLOR;
+			COLORREF rowBg = isFlashing ? RGB(34, 92, 130) : (isSelected ? RGB(58, 70, 84) : DarkMode::CTRL_BG_COLOR);
 
 			CRect rcCol0{}, rcCol1{}, rcLabel{};
 			GetSubItemRect(row, 0, LVIR_BOUNDS, rcCol0);
@@ -186,7 +189,7 @@ void CColorSettingListCtrl::OnNMCustomdraw(NMHDR *pNMHDR, LRESULT *pResult)
 			HFONT hFont = reinterpret_cast<HFONT>(::SendMessageW(m_hWnd, WM_GETFONT, 0, 0));
 			HGDIOBJ oldFont = hFont ? ::SelectObject(nmcd.hdc, hFont) : nullptr;
 			::SetBkMode(nmcd.hdc, TRANSPARENT);
-			::SetTextColor(nmcd.hdc, DarkMode::TEXT_COLOR);
+			::SetTextColor(nmcd.hdc, isFlashing ? RGB(255, 255, 255) : DarkMode::TEXT_COLOR);
 			::DrawTextW(nmcd.hdc, itemText, -1, &rcText, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
 			if (oldFont) ::SelectObject(nmcd.hdc, oldFont);
 
@@ -195,6 +198,15 @@ void CColorSettingListCtrl::OnNMCustomdraw(NMHDR *pNMHDR, LRESULT *pResult)
 
 			::SelectClipRgn(nmcd.hdc, nullptr);
 			::DeleteObject(rgn);
+
+			if (isFlashing)
+			{
+				CRect rcRow{};
+				GetItemRect(row, &rcRow, LVIR_BOUNDS);
+				HBRUSH brFrame = ::CreateSolidBrush(RGB(96, 205, 255));
+				::FrameRect(nmcd.hdc, &rcRow, brFrame);
+				::DeleteObject(brFrame);
+			}
 		}
 		*pResult = CDRF_DODEFAULT;
 		break;
