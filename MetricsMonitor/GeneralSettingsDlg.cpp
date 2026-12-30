@@ -15,6 +15,7 @@
 #include "BackupDlg.h"
 #include "WidgetDisplayItemsDlg.h"
 #include "UnifiedMetricsDlg.h"
+#include "CMFCColorDialogEx.h"
 #include "DarkFontDlg.h"
 
 
@@ -1461,6 +1462,7 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
 
     WidgetDisplayItemsDlg::CloseIfOpen();
     UnifiedMetricsDlg::CloseIfOpen();
+    CMFCColorDialogEx::CloseActiveModeless();
     CDarkFontDlg::CloseAll();
     for (const wchar_t* dlgName : { L"SetItemOrderDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_Main", L"TaskbarColorDlg", L"MainWndColorDlg", L"SkinDlg" })
     {

@@ -46,7 +46,6 @@ namespace UnifiedMetricsDlg
         HBRUSH hEditBrush{ nullptr };
         int editRow{ -1 };
         bool committingEdit{ false };
-        bool pickingColor{ false };
 
         std::vector<CommonDisplayItem> items;
         int selectedRow{ -1 };
@@ -415,49 +414,49 @@ namespace UnifiedMetricsDlg
 
     inline void PickColor(State& st, int row, bool isValueCol)
     {
-        if (st.pickingColor || row < 0 || row >= static_cast<int>(st.items.size()))
+        if (row < 0 || row >= static_cast<int>(st.items.size()) || !st.hWnd || !::IsWindow(st.hWnd))
             return;
-        st.pickingColor = true;
         CommonDisplayItem item = st.items[row];
+        bool isDesktop = st.isDesktop;
         COLORREF curLbl = RGB(255, 255, 255), curVal = RGB(255, 255, 255);
         GetItemColors(st, item, curLbl, curVal);
         COLORREF startClr = isValueCol ? curVal : curLbl;
-        CMFCColorDialogEx dlg(startClr, 0, CWnd::FromHandle(st.hWnd));
-        if (dlg.DoModal() == IDOK)
-        {
-            COLORREF picked = dlg.GetColor();
-            if (st.isDesktop)
-            {
-                theApp.m_main_wnd_data.specify_each_item_color = true;
-                for (const auto& it : st.items)
+        CMFCColorDialogEx::OpenModeless(startClr, st.hWnd,
+            [isDesktop, item, isValueCol](COLORREF picked) {
+                State& cur = GetState(isDesktop);
+                if (!cur.hWnd || !::IsWindow(cur.hWnd))
+                    return;
+                if (isDesktop)
                 {
-                    if (theApp.m_main_wnd_data.text_colors.find(it) == theApp.m_main_wnd_data.text_colors.end())
-                        theApp.m_main_wnd_data.text_colors[it] = RGB(255, 255, 255);
-                    if (theApp.m_main_wnd_data.text_value_colors.find(it) == theApp.m_main_wnd_data.text_value_colors.end())
-                        theApp.m_main_wnd_data.text_value_colors[it] = theApp.m_main_wnd_data.text_colors[it];
+                    theApp.m_main_wnd_data.specify_each_item_color = true;
+                    for (const auto& it : cur.items)
+                    {
+                        if (theApp.m_main_wnd_data.text_colors.find(it) == theApp.m_main_wnd_data.text_colors.end())
+                            theApp.m_main_wnd_data.text_colors[it] = RGB(255, 255, 255);
+                        if (theApp.m_main_wnd_data.text_value_colors.find(it) == theApp.m_main_wnd_data.text_value_colors.end())
+                            theApp.m_main_wnd_data.text_value_colors[it] = theApp.m_main_wnd_data.text_colors[it];
+                    }
+                    if (isValueCol)
+                        theApp.m_main_wnd_data.text_value_colors[item] = picked;
+                    else
+                        theApp.m_main_wnd_data.text_colors[item] = picked;
+                    SyncLive(cur, true);
                 }
-                if (isValueCol)
-                    theApp.m_main_wnd_data.text_value_colors[item] = picked;
                 else
-                    theApp.m_main_wnd_data.text_colors[item] = picked;
-                SyncLive(st, true);
-            }
-            else
-            {
-                theApp.m_taskbar_data.specify_each_item_color = true;
-                for (const auto& it : st.items)
                 {
-                    if (theApp.m_taskbar_data.text_colors.find(it) == theApp.m_taskbar_data.text_colors.end())
-                        theApp.m_taskbar_data.text_colors[it] = TaskbarItemColor{ RGB(255, 255, 255), RGB(255, 255, 255) };
+                    theApp.m_taskbar_data.specify_each_item_color = true;
+                    for (const auto& it : cur.items)
+                    {
+                        if (theApp.m_taskbar_data.text_colors.find(it) == theApp.m_taskbar_data.text_colors.end())
+                            theApp.m_taskbar_data.text_colors[it] = TaskbarItemColor{ RGB(255, 255, 255), RGB(255, 255, 255) };
+                    }
+                    if (isValueCol)
+                        theApp.m_taskbar_data.text_colors[item].value = picked;
+                    else
+                        theApp.m_taskbar_data.text_colors[item].label = picked;
+                    SyncLive(cur, false);
                 }
-                if (isValueCol)
-                    theApp.m_taskbar_data.text_colors[item].value = picked;
-                else
-                    theApp.m_taskbar_data.text_colors[item].label = picked;
-                SyncLive(st, false);
-            }
-        }
-        st.pickingColor = false;
+            });
     }
 
     inline void MoveSelectedRow(State& st, int delta)

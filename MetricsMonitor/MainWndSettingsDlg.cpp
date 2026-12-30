@@ -480,7 +480,7 @@ void CMainWndSettingsDlg::CreateOtherFunctionsSection()
 
     m_quick_skin_btn.SetIcon(theApp.GetMenuIcon(IDI_SKIN));
     m_reset_pos_btn.SetIcon(DarkMode::CreateMonochromeMenuIcon(9, theApp.DPI(16)));
-    m_metric_texts_btn.SetIcon(DarkMode::CreateMonochromeMenuIcon(7, theApp.DPI(16)));
+    m_metric_texts_btn.SetIcon(theApp.GetMenuIcon(IDI_ITEM));
     m_toggle_vis_btn.SetIcon(theApp.GetMenuIcon(IDI_MAIN_WINDOW));
 
     DarkMode::ApplyToControl(m_other_funcs_group.GetSafeHwnd());
@@ -509,9 +509,8 @@ void CMainWndSettingsDlg::UpdateOtherFunctionsTexts()
     m_other_funcs_group.SetWindowTextW(StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_OTHER_FUNCTIONS")));
     m_quick_skin_btn.SetWindowTextW(L" " + StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_CHANGE_SKIN")));
     m_reset_pos_btn.SetWindowTextW(CString(L" ") + wx.btn_reset_pos);
-    CString txtBtn = theApp.m_str_table.LoadText(L"TXT_DISPLAY_TEXT_SETTING_BUTTON").c_str();
-    if (txtBtn.IsEmpty()) txtBtn = L"Textos das Métricas...";
-    m_metric_texts_btn.SetWindowTextW(L" " + txtBtn);
+    CString optBtn = LocalizedExtras::StripQuotedScope(LocalizedExtras::GetMetricOptionsMenuLabel(true)) + L"...";
+    m_metric_texts_btn.SetWindowTextW(L" " + optBtn);
     m_toggle_vis_btn.SetWindowTextW(CString(L" ") + LocalizedExtras::GetDesktopWidgetsToggleText(!theApp.m_cfg_data.m_hide_main_window));
     m_chk_more_info.SetWindowTextW(wx.chk_more_info);
     m_chk_abbreviate.SetWindowTextW(wx.chk_abbreviate);
@@ -596,22 +595,72 @@ void CMainWndSettingsDlg::LayoutOtherFunctionsSection()
     int rowGap = S(10);
     int availW = (std::max)(S(260), (grpRight - grpLeft) - padX * 2);
 
-    // Row 1: Change Skin | Reset Position
-    // Row 2: Metric Texts | Hide/Show Desktop Widget
-    int colW = (std::max)({ S(160),
-        DarkMode::MeasureControlTextWidth(m_quick_skin_btn.GetSafeHwnd()) + S(46),
-        DarkMode::MeasureControlTextWidth(m_reset_pos_btn.GetSafeHwnd()) + S(46),
-        DarkMode::MeasureControlTextWidth(m_metric_texts_btn.GetSafeHwnd()) + S(46),
-        DarkMode::MeasureControlTextWidth(m_toggle_vis_btn.GetSafeHwnd()) + S(46) });
-    if (colW * 2 + colGap > availW)
-        colW = (std::max)(S(120), (availW - colGap) / 2);
+    // Single-row compact action bar in requested order:
+    // Opções de Métricas... | Restaurar Posição | Ocultar/Mostrar Widget da Área de Trabalho | Trocar Skin...
+    CButton* rowBtns[4] = { &m_metric_texts_btn, &m_reset_pos_btn, &m_toggle_vis_btn, &m_quick_skin_btn };
+    int textW[4] = {};
+    int btnW[4] = {};
+    int sumNat = 0;
+    for (int i = 0; i < 4; ++i)
+    {
+        textW[i] = DarkMode::MeasureControlTextWidth(rowBtns[i]->GetSafeHwnd());
+        btnW[i] = (std::max)(S(84), textW[i] + S(34));
+        sumNat += btnW[i];
+    }
 
     int x1 = grpLeft + padX;
-    int x2 = x1 + colW + colGap;
     int y1 = grpTop + padTop;
-    int y2 = y1 + btnH + rowGap;
+    int btnGap = S(6);
+    bool singleRow = true;
 
-    int y3 = y2 + btnH + S(14);
+    if (sumNat + btnGap * 3 > availW)
+    {
+        // Try slightly tighter icon/text padding to stay on one clean row across longer languages
+        int tightGap = S(4);
+        int sumTight = 0;
+        for (int i = 0; i < 4; ++i)
+        {
+            btnW[i] = (std::max)(S(72), textW[i] + S(26));
+            sumTight += btnW[i];
+        }
+        if (sumTight + tightGap * 3 <= availW)
+        {
+            btnGap = tightGap;
+            sumNat = sumTight;
+        }
+        else
+        {
+            singleRow = false;
+        }
+    }
+
+    int yAfterBtns = y1 + btnH;
+    if (singleRow)
+    {
+        // Add subtle balanced breathing room without stretching boxes oversized
+        int slack = availW - (sumNat + btnGap * 3);
+        int perBtnExtra = (slack > 0) ? (std::min)(S(6), slack / 4) : 0;
+        int cx = x1;
+        for (int i = 0; i < 4; ++i)
+        {
+            int w = btnW[i] + perBtnExtra;
+            rowBtns[i]->SetWindowPos(nullptr, cx, y1, w, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+            cx += w + btnGap;
+        }
+    }
+    else
+    {
+        int colW = (std::max)(S(120), (availW - colGap) / 2);
+        int x2 = x1 + colW + colGap;
+        int y2 = y1 + btnH + rowGap;
+        rowBtns[0]->SetWindowPos(nullptr, x1, y1, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+        rowBtns[1]->SetWindowPos(nullptr, x2, y1, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+        rowBtns[2]->SetWindowPos(nullptr, x1, y2, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+        rowBtns[3]->SetWindowPos(nullptr, x2, y2, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+        yAfterBtns = y2 + btnH;
+    }
+
+    int y3 = yAfterBtns + S(12);
     int chkH = S(20);
     int y4 = y3 + chkH + S(6);
     int y5 = y4 + chkH + S(12);
@@ -650,10 +699,6 @@ void CMainWndSettingsDlg::LayoutOtherFunctionsSection()
     int grpH = (y6 + S(24) + S(14)) - grpTop;
     m_other_funcs_group.SetWindowPos(nullptr, grpLeft, grpTop, grpRight - grpLeft, grpH, SWP_NOZORDER | SWP_NOACTIVATE);
 
-    m_quick_skin_btn.SetWindowPos(nullptr, x1, y1, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_reset_pos_btn.SetWindowPos(nullptr, x2, y1, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_metric_texts_btn.SetWindowPos(nullptr, x1, y2, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_toggle_vis_btn.SetWindowPos(nullptr, x2, y2, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
     m_chk_more_info.SetWindowPos(nullptr, x1, y3, availW, chkH, SWP_NOZORDER | SWP_NOACTIVATE);
     m_chk_abbreviate.SetWindowPos(nullptr, x1, y4, availW, chkH, SWP_NOZORDER | SWP_NOACTIVATE);
     m_lbl_opacity.SetWindowPos(nullptr, x1, y5, lblOpW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
@@ -1092,7 +1137,7 @@ BOOL CMainWndSettingsDlg::OnInitDialog()
         {
             auto wx = LocalizedExtras::GetWidgetExtrasTexts();
             addTip(&m_reset_pos_btn, wx.tip_reset_pos);
-            addTip(&m_metric_texts_btn, wx.tip_texts);
+            addTip(&m_metric_texts_btn, wx.tip_metric_options);
             addTip(&m_toggle_vis_btn, wx.tip_toggle_vis);
             addTip(&m_chk_more_info, wx.tip_more_info);
             addTip(&m_chk_abbreviate, wx.tip_abbreviate);
@@ -1323,17 +1368,18 @@ afx_msg LRESULT CMainWndSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
         }
         else if (!m_data.text_colors.empty())
         {
-            CMFCColorDialogEx colorDlg(m_data.text_colors.begin()->second, 0, this);
-            if (colorDlg.DoModal() == IDOK)
-            {
-                COLORREF c = colorDlg.GetColor();
-                m_data.text_colors.begin()->second = c;
-                if (!m_data.text_value_colors.empty())
-                    m_data.text_value_colors.begin()->second = c;
-                else
-                    m_data.text_value_colors[m_data.text_colors.begin()->first] = c;
-                DrawStaticColor();
-            }
+            HWND hSelf = GetSafeHwnd();
+            CMFCColorDialogEx::OpenModeless(m_data.text_colors.begin()->second, hSelf,
+                [this, hSelf](COLORREF picked) {
+                    if (!::IsWindow(hSelf) || m_data.text_colors.empty())
+                        return;
+                    m_data.text_colors.begin()->second = picked;
+                    if (!m_data.text_value_colors.empty())
+                        m_data.text_value_colors.begin()->second = picked;
+                    else
+                        m_data.text_value_colors[m_data.text_colors.begin()->first] = picked;
+                    DrawStaticColor();
+                });
         }
         break;
     }
@@ -1554,7 +1600,7 @@ void CMainWndSettingsDlg::RefreshComboTexts()
         {
             auto wx = LocalizedExtras::GetWidgetExtrasTexts();
             updTip(&m_reset_pos_btn, wx.tip_reset_pos);
-            updTip(&m_metric_texts_btn, wx.tip_texts);
+            updTip(&m_metric_texts_btn, wx.tip_metric_options);
             updTip(&m_toggle_vis_btn, wx.tip_toggle_vis);
             updTip(&m_chk_more_info, wx.tip_more_info);
             updTip(&m_chk_abbreviate, wx.tip_abbreviate);
@@ -1627,6 +1673,7 @@ void CMainWndSettingsDlg::SyncWidgetExtrasLive()
     if (curVis != nextVis)
     {
         m_toggle_vis_btn.SetWindowTextW(nextVis);
+        LayoutOtherFunctionsSection();
         m_toggle_vis_btn.Invalidate(FALSE);
         m_toggle_vis_btn.UpdateWindow();
     }

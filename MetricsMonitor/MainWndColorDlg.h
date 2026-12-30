@@ -31,7 +31,6 @@ protected:
     CButton m_restore_btn;
     CStatic m_tip_label;
     std::vector<CommonDisplayItem> m_ordered_items;
-    bool m_picking_color{};
     int m_flash_row{ -1 };
     int m_flash_ticks{ 0 };
     bool m_flash_on{ false };

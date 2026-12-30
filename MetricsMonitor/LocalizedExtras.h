@@ -1787,7 +1787,6 @@ namespace LocalizedExtras
         const wchar_t* tb_font;
         const wchar_t* tb_font_sz;
         const wchar_t* tb_items;
-        const wchar_t* tb_texts;
         const wchar_t* tb_win11;
         const wchar_t* tb_horiz;
         const wchar_t* gen_check_upd;
@@ -1819,8 +1818,7 @@ namespace LocalizedExtras
             L"Ocultar o widget automaticamente em jogos ou vídeos em tela cheia.",
             L"Escolher a fonte das métricas na barra de tarefas (máximo 15).",
             L"Tamanho da fonte na barra de tarefas (5 a 15).",
-            L"Escolher e reordenar quais métricas aparecem na barra de tarefas.",
-            L"Personalizar o texto exibido antes de cada métrica na barra de tarefas (dê dois cliques no nome para renomear).",
+            L"Abrir as opções de métricas da barra de tarefas (visibilidade, ordem, nomes personalizados e cores).",
             L"Ajustar alinhamento e espaço para Widgets na barra de tarefas do Windows 11.",
             L"Exibir todas as métricas lado a lado em uma única linha horizontal.",
             L"Verificar agora se existe uma nova versão disponível no GitHub.",
@@ -1848,8 +1846,7 @@ namespace LocalizedExtras
             L"Ocultar o widget automaticamente em aplicações em ecrã inteiro.",
             L"Escolher o tipo de letra na barra de tarefas (máximo 15).",
             L"Tamanho da letra na barra de tarefas (5 a 15).",
-            L"Escolher e reordenar as métricas apresentadas na barra de tarefas.",
-            L"Personalizar o texto apresentado em cada métrica da barra de tarefas (dê dois cliques no nome para renomear).",
+            L"Abrir as opções de métricas da barra de tarefas (visibilidade, ordem, nomes personalizados e cores).",
             L"Ajustar o alinhamento e espaço para Widgets no Windows 11.",
             L"Apresentar todas as métricas lado a lado numa única linha.",
             L"Procurar agora novas versões disponíveis no GitHub.",
@@ -1877,8 +1874,7 @@ namespace LocalizedExtras
             L"Ocultar el widget automáticamente en pantalla completa.",
             L"Elegir la fuente de la barra de tareas (máximo 15).",
             L"Tamaño de fuente de la barra de tareas (5 a 15).",
-            L"Elegir y ordenar las métricas mostradas en la barra de tareas.",
-            L"Personalizar el texto de cada métrica en la barra de tareas.",
+            L"Abrir las opciones de métricas de la barra de tareas (visibilidad, orden, textos y colores).",
             L"Ajustar el espacio de Widgets y alineación en Windows 11.",
             L"Mostrar todas las métricas en una sola línea horizontal.",
             L"Comprobar ahora si hay una nueva versión en GitHub.",
@@ -1906,8 +1902,7 @@ namespace LocalizedExtras
             L"Masquer le widget automatiquement en plein écran.",
             L"Choisir la police de la barre des tâches (maximum 15).",
             L"Taille de police de la barre des tâches (5 à 15).",
-            L"Choisir et réorganiser les mesures affichées dans la barre des tâches.",
-            L"Personnaliser le texte de chaque mesure dans la barre des tâches.",
+            L"Ouvrir les options des mesures de la barre des tâches (visibilité, ordre, textes et couleurs).",
             L"Ajuster l'alignement et l'espace Widgets sous Windows 11.",
             L"Afficher toutes les mesures sur une seule ligne horizontale.",
             L"Vérifier maintenant les mises à jour sur GitHub.",
@@ -1935,8 +1930,7 @@ namespace LocalizedExtras
             L"Widget in Vollbildanwendungen automatisch ausblenden.",
             L"Schriftart der Taskleisten-Metriken wählen (max. 15).",
             L"Schriftgröße in der Taskleiste (5 bis 15).",
-            L"Angezeigte Taskleisten-Metriken wählen und sortieren.",
-            L"Beschriftung jeder Taskleisten-Metrik anpassen.",
+            L"Taskleisten-Metrikoptionen öffnen (Sichtbarkeit, Reihenfolge, Texte und Farben).",
             L"Ausrichtung und Widget-Abstand unter Windows 11 anpassen.",
             L"Alle Metriken nebeneinander in einer Zeile anzeigen.",
             L"Jetzt auf GitHub nach einer neuen Version suchen.",
@@ -1964,8 +1958,7 @@ namespace LocalizedExtras
             L"Nascondi automaticamente il widget a schermo intero.",
             L"Scegli il carattere della barra delle applicazioni (max 15).",
             L"Dimensione carattere barra delle applicazioni (5-15).",
-            L"Scegli e ordina le metriche nella barra delle applicazioni.",
-            L"Personalizza il testo di ogni metrica nella barra.",
+            L"Apri le opzioni metriche della barra (visibilità, ordine, testi e colori).",
             L"Regola spazio Widget e allineamento in Windows 11.",
             L"Mostra tutte le metriche su un'unica riga orizzontale.",
             L"Controlla ora nuove versioni su GitHub.",
@@ -1993,8 +1986,7 @@ namespace LocalizedExtras
             L"Widget automatisch verbergen in volledig scherm.",
             L"Lettertype op de taakbalk kiezen (max. 15).",
             L"Lettergrootte op de taakbalk (5 tot 15).",
-            L"Taakbalkmetrieken kiezen en sorteren.",
-            L"Tekst van elke taakbalkmetriek aanpassen.",
+            L"Taakbalk-metriekopties openen (zichtbaarheid, volgorde, teksten en kleuren).",
             L"Uitlijning en Widget-ruimte voor Windows 11 aanpassen.",
             L"Alle metrieken naast elkaar op één regel tonen.",
             L"Nu controleren op updates op GitHub.",
@@ -2022,8 +2014,7 @@ namespace LocalizedExtras
             L"Скрывать виджет в полноэкранных приложениях.",
             L"Выбрать шрифт панели задач (макс. 15).",
             L"Размер шрифта панели задач (5–15).",
-            L"Выбрать и упорядочить показатели панели задач.",
-            L"Изменить подписи показателей панели задач.",
+            L"Открыть параметры метрик панели задач (видимость, порядок, подписи и цвета).",
             L"Настроить отступ для виджетов в Windows 11.",
             L"Отображать показатели в одну горизонтальную строку.",
             L"Проверить наличие обновлений на GitHub.",
@@ -2051,8 +2042,7 @@ namespace LocalizedExtras
             L"Приховувати віджет у повноекранному режимі.",
             L"Вибрати шрифт панелі завдань (макс. 15).",
             L"Розмір шрифту панелі завдань (5–15).",
-            L"Вибрати та впорядкувати показники панелі завдань.",
-            L"Змінити підписи показників панелі завдань.",
+            L"Відкрити параметри метрик панелі завдань (видимість, порядок, підписи та кольори).",
             L"Налаштувати відступ віджетів у Windows 11.",
             L"Показувати всі показники в один рядок.",
             L"Перевірити оновлення на GitHub.",
@@ -2080,8 +2070,7 @@ namespace LocalizedExtras
             L"Ukryj widżet automatycznie na pełnym ekranie.",
             L"Wybierz czcionkę paska zadań (maks. 15).",
             L"Rozmiar czcionki paska zadań (5–15).",
-            L"Wybierz i ułóż metryki na pasku zadań.",
-            L"Dostosuj etykiety metryk na pasku zadań.",
+            L"Otwórz opcje metryk paska zadań (widoczność, kolejność, teksty i kolory).",
             L"Dostosuj odstęp widżetów w Windows 11.",
             L"Wyświetlaj metryki w jednym poziomym wierszu.",
             L"Sprawdź aktualizacje w serwisie GitHub.",
@@ -2109,8 +2098,7 @@ namespace LocalizedExtras
             L"Tam ekran uygulamalarda widget'ı otomatik gizle.",
             L"Görev çubuğu yazı tipini seç (maks. 15).",
             L"Görev çubuğu yazı boyutu (5–15).",
-            L"Görev çubuğunda gösterilecek metrikleri seç ve sırala.",
-            L"Görev çubuğundaki metrik etiketlerini özelleştir.",
+            L"Görev çubuğu metrik seçeneklerini aç (görünürlük, sıra, etiketler ve renkler).",
             L"Windows 11 Widget boşluğunu ve hizalamasını ayarla.",
             L"Tüm metrikleri tek yatay satırda göster.",
             L"GitHub'da yeni sürüm olup olmadığını kontrol et.",
@@ -2138,8 +2126,7 @@ namespace LocalizedExtras
             L"Automatikus elrejtés teljes képernyős alkalmazásoknál.",
             L"Tálca betűtípusa (max. 15).",
             L"Tálca betűmérete (5–15).",
-            L"Tálcán megjelenített metrikák kiválasztása és rendezése.",
-            L"Tálca metrikacímkék testreszabása.",
+            L"Tálca metrikabeállítások megnyitása (láthatóság, sorrend, szövegek és színek).",
             L"Windows 11 Widget térköz és igazítás beállítása.",
             L"Összes metrika megjelenítése egy vízszintes sorban.",
             L"Frissítések ellenőrzése a GitHubon.",
@@ -2167,8 +2154,7 @@ namespace LocalizedExtras
             L"Samodejno skrij pripomoček v celozaslonskih aplikacijah.",
             L"Izberi pisavo opravilne vrstice (največ 15).",
             L"Velikost pisave opravilne vrstice (5–15).",
-            L"Izberi in razvrsti meritve v opravilni vrstici.",
-            L"Prilagodi oznake meritev v opravilni vrstici.",
+            L"Odpri možnosti meritev opravilne vrstice (vidnost, vrstni red, oznake in barve).",
             L"Prilagodi razmik pripomočkov v Windows 11.",
             L"Prikaži vse meritve v eni vodoravni vrstici.",
             L"Preveri posodobitve na GitHubu.",
@@ -2196,8 +2182,7 @@ namespace LocalizedExtras
             L"הסתר את הווידג'ט אוטומטית במסך מלא.",
             L"בחר גופן לשורת המשימות (מקס' 15).",
             L"גודל גופן לשורת המשימות (5–15).",
-            L"בחר וסדר את המדדים בשורת המשימות.",
-            L"התאם אישית את תוויות המדדים בשורת המשימות.",
+            L"פתח את אפשרויות המדדים של שורת המשימות (נראות, סדר, תוויות וצבעים).",
             L"התאם ריווח ויישור לווידג'טים ב-Windows 11.",
             L"הצג את כל המדדים בשורה אופקית אחת.",
             L"בדוק עדכונים חדשים ב-GitHub.",
@@ -2225,8 +2210,7 @@ namespace LocalizedExtras
             L"Tự ẩn widget khi chạy ứng dụng toàn màn hình.",
             L"Chọn phông chữ trên thanh tác vụ (tối đa 15).",
             L"Cỡ chữ trên thanh tác vụ (5–15).",
-            L"Chọn và sắp xếp chỉ số trên thanh tác vụ.",
-            L"Tùy chỉnh nhãn văn bản trên thanh tác vụ.",
+            L"Mở tùy chọn chỉ số thanh tác vụ (hiển thị, thứ tự, nhãn và màu sắc).",
             L"Chỉnh khoảng cách Widget trên Windows 11.",
             L"Hiển thị tất cả chỉ số trên một hàng ngang.",
             L"Kiểm tra phiên bản mới trên GitHub.",
@@ -2254,8 +2238,7 @@ namespace LocalizedExtras
             L"全画面アプリ実行時にウィジェットを自動非表示にします。",
             L"タスクバー表示のフォントを選択（最大15）。",
             L"タスクバー表示のフォントサイズ（5〜15）。",
-            L"タスクバーに表示する項目を選択・並べ替えます。",
-            L"タスクバー各項目のラベル文字を編集します。",
+            L"タスクバーの項目オプションを開く（表示、並び順、文字、色）。",
             L"Windows 11 ウィジェット領域の余白と配置を調整します。",
             L"すべての項目を横一列に並べて表示します。",
             L"GitHub で最新バージョンを確認します。",
@@ -2283,8 +2266,7 @@ namespace LocalizedExtras
             L"전체 화면 앱 실행 시 위젯을 자동으로 숨깁니다.",
             L"작업 표시줄 글꼴 선택(최대 15).",
             L"작업 표시줄 글꼴 크기(5~15).",
-            L"작업 표시줄에 표시할 항목을 선택하고 정렬합니다.",
-            L"작업 표시줄 각 항목의 표시 텍스트를 수정합니다.",
+            L"작업 표시줄 지표 옵션을 엽니다(표시, 순서, 텍스트, 색상).",
             L"Windows 11 위젯 여백 및 정렬을 조정합니다.",
             L"모든 항목을 한 줄에 가로로 표시합니다.",
             L"GitHub에서 새 버전을 확인합니다.",
@@ -2312,8 +2294,7 @@ namespace LocalizedExtras
             L"在全屏游戏或视频时自动隐藏小组件。",
             L"选择任务栏指标字体（最大 15）。",
             L"任务栏指标字号（5–15）。",
-            L"选择并调整任务栏显示的指标顺序。",
-            L"自定义任务栏各指标的显示名称。",
+            L"打开任务栏指标选项（显示、顺序、自定义名称与颜色）。",
             L"调整 Windows 11 小组件间距与对齐方式。",
             L"将所有指标横向排成一行显示。",
             L"立即检查 GitHub 是否有新版本。",
@@ -2341,8 +2322,7 @@ namespace LocalizedExtras
             L"在全螢幕遊戲或影片時自動隱藏小工具。",
             L"選擇工作列指標字型（最大 15）。",
             L"工作列指標字級（5–15）。",
-            L"選擇並調整工作列顯示的指標順序。",
-            L"自訂工作列各指標的顯示文字。",
+            L"開啟工作列指標選項（顯示、順序、自訂名稱與色彩）。",
             L"調整 Windows 11 小工具間距與對齊方式。",
             L"將所有指標橫向排成單行顯示。",
             L"立即檢查 GitHub 是否有新版本。",
@@ -2370,8 +2350,7 @@ namespace LocalizedExtras
             L"Automatically hide the widget during fullscreen apps or videos.",
             L"Pick the taskbar metrics font (maximum size 15).",
             L"Taskbar metrics font size (5 to 15).",
-            L"Choose and reorder which metrics appear on the taskbar.",
-            L"Customize the label displayed for each taskbar metric (double-click a name to rename it).",
+            L"Open taskbar metric options (visibility, order, custom labels, and individual colors).",
             L"Adjust Widgets spacing and alignment on the Windows 11 taskbar.",
             L"Display all metrics side by side on a single horizontal row.",
             L"Check GitHub now for a newer release.",
@@ -2399,7 +2378,7 @@ namespace LocalizedExtras
         const wchar_t* tip_more_info;
         const wchar_t* tip_abbreviate;
         const wchar_t* tip_opacity;
-        const wchar_t* tip_texts;
+        const wchar_t* tip_metric_options;
         const wchar_t* tip_corner;
         const wchar_t* tip_margin;
     };
@@ -2423,7 +2402,7 @@ namespace LocalizedExtras
             L"Expande ou recolhe as informações extras de CPU, GPU, memória e temperaturas no widget.",
             L"Usa siglas compactas (MEM, HD, PL.M) nos rótulos do widget.",
             L"Ajusta em tempo real a transparência do widget (10% a 100%).",
-            L"Personaliza os rótulos exibidos nas métricas do widget (clique duplo para renomear).",
+            L"Abrir as opções de métricas do widget (visibilidade, nomes personalizados e cores do rótulo e valor).",
             L"Define o canto padrão usado ao iniciar ou ao clicar em Restaurar Posição.",
             L"Define o espaçamento padrão entre o widget e as bordas da tela/barra de tarefas (0,5 a 2,5 cm)."
         };
@@ -2443,7 +2422,7 @@ namespace LocalizedExtras
             L"Expande ou recolhe informações extras de CPU, GPU, memória e temperaturas.",
             L"Usa siglas compactas nos rótulos do widget.",
             L"Ajusta em tempo real a transparência do widget (10% a 100%).",
-            L"Personaliza os rótulos apresentados nas métricas do widget (duplo clique para renomear).",
+            L"Abrir as opções de métricas do widget (visibilidade, nomes personalizados e cores do rótulo e valor).",
             L"Define o canto padrão usado ao iniciar ou ao clicar em Repor Posição.",
             L"Define o espaçamento padrão entre o widget e os limites do ecrã/barra de tarefas (0,5 a 2,5 cm)."
         };
@@ -2463,7 +2442,7 @@ namespace LocalizedExtras
             L"Expande o contrae las métricas extra de CPU, GPU, memoria y temperaturas.",
             L"Usa abreviaturas compactas en las etiquetas del widget.",
             L"Ajusta en tiempo real la transparencia del widget (10% a 100%).",
-            L"Personaliza las etiquetas mostradas en el widget (doble clic para renombrar).",
+            L"Abrir las opciones de métricas del widget (visibilidad, textos y colores de etiqueta y valor).",
             L"Elige la esquina predeterminada al iniciar o al pulsar Restaurar Posición.",
             L"Define el espacio entre el widget y los bordes de la pantalla/barra de tareas (0,5 a 2,5 cm)."
         };
@@ -2483,7 +2462,7 @@ namespace LocalizedExtras
             L"Affiche ou réduit les métriques supplémentaires sur le widget.",
             L"Utilise des libellés courts sur le widget.",
             L"Règle la transparence du widget en temps réel (10% à 100%).",
-            L"Personnalise les libellés du widget (double-clic pour renommer).",
+            L"Ouvrir les options des métriques du widget (visibilité, textes et couleurs du libellé et de la valeur).",
             L"Définit le coin par défaut au démarrage ou lors de la réinitialisation.",
             L"Définit l'espacement entre le widget et les bords de l'écran (0,5 à 2,5 cm)."
         };
@@ -2503,7 +2482,7 @@ namespace LocalizedExtras
             L"Erweitert oder reduziert zusätzliche CPU-, GPU-, RAM- und Temperaturwerte.",
             L"Verwendet kurze Beschriftungen im Widget.",
             L"Passt die Transparenz des Widgets live an (10% bis 100%).",
-            L"Passt die Beschriftungen im Widget an (Doppelklick zum Umbenennen).",
+            L"Widget-Metrikoptionen öffnen (Sichtbarkeit, Texte sowie Beschriftungs- und Wertfarben).",
             L"Legt die Standardecke beim Start oder Zurücksetzen fest.",
             L"Legt den Abstand zu Bildschirmrand und Taskleiste fest (0,5 bis 2,5 cm)."
         };
@@ -2523,7 +2502,7 @@ namespace LocalizedExtras
             L"Espande o riduce le metriche aggiuntive sul widget.",
             L"Usa etichette compatte sul widget.",
             L"Regola la trasparenza del widget in tempo reale (10%–100%).",
-            L"Personalizza le etichette del widget (doppio clic per rinominare).",
+            L"Apri le opzioni metriche del widget (visibilità, testi e colori di etichetta e valore).",
             L"Imposta l'angolo predefinito all'avvio o al ripristino posizione.",
             L"Imposta la distanza del widget dai bordi dello schermo (0,5–2,5 cm)."
         };
@@ -2543,7 +2522,7 @@ namespace LocalizedExtras
             L"Vouwt extra CPU-, GPU-, geheugen- en temperatuurinformatie uit of in.",
             L"Gebruikt compacte labels op de widget.",
             L"Past de transparantie van de widget live aan (10%–100%).",
-            L"Pas de labels op de widget aan (dubbelklik om te hernoemen).",
+            L"Widget-metriekopties openen (zichtbaarheid, teksten en kleuren van label en waarde).",
             L"Kies de standaardhoek bij opstarten of herstellen van positie.",
             L"Stel de afstand tussen widget en schermranden in (0,5–2,5 cm)."
         };
@@ -2563,7 +2542,7 @@ namespace LocalizedExtras
             L"Разворачивает или скрывает дополнительные метрики на виджете.",
             L"Использует короткие подписи в виджете.",
             L"Плавно меняет прозрачность виджета в реальном времени (10%–100%).",
-            L"Настраивает подписи метрик виджета (двойной щелчок для переименования).",
+            L"Открыть параметры метрик виджета (видимость, подписи, цвета меток и значений).",
             L"Задаёт угол по умолчанию при запуске или сбросе позиции.",
             L"Задаёт отступ от краёв экрана и панели задач (0,5–2,5 см)."
         };
@@ -2583,7 +2562,7 @@ namespace LocalizedExtras
             L"Розгортає або згортає додаткові метрики у віджеті.",
             L"Використовує короткі підписи у віджеті.",
             L"Змінює прозорість віджета у реальному часі (10%–100%).",
-            L"Налаштовує підписи метрик у віджеті (подвійний клік для перейменування).",
+            L"Відкрити параметри метрик віджета (видимість, підписи, кольори міток і значень).",
             L"Задає кут за замовчуванням під час запуску або скидання позиції.",
             L"Задає відступ від країв екрана й панелі завдань (0,5–2,5 см)."
         };
@@ -2603,7 +2582,7 @@ namespace LocalizedExtras
             L"Rozwija lub zwija dodatkowe informacje na widżecie.",
             L"Używa krótkich etykiet na widżecie.",
             L"Płynnie reguluje przezroczystość widżetu (10%–100%).",
-            L"Dostosuj etykiety widżetu (kliknij dwukrotnie, aby zmienić nazwę).",
+            L"Otwórz opcje metryk widżetu (widoczność, teksty oraz kolory etykiety i wartości).",
             L"Określa domyślny róg przy starcie lub przywracaniu pozycji.",
             L"Określa odstęp od krawędzi ekranu i paska zadań (0,5–2,5 cm)."
         };
@@ -2623,7 +2602,7 @@ namespace LocalizedExtras
             L"Ek CPU, GPU, bellek ve sıcaklık bilgilerini açar veya kapatır.",
             L"Widget etiketlerinde kısa adlar kullanır.",
             L"Widget saydamlığını canlı olarak ayarlar (%10–%100).",
-            L"Widget metrik etiketlerini özelleştirir (adlandırmak için çift tıklayın).",
+            L"Widget metrik seçeneklerini aç (görünürlük, etiketler, etiket ve değer renkleri).",
             L"Başlangıçta veya sıfırlamada kullanılacak köşeyi belirler.",
             L"Ekran kenarları ve görev çubuğu arasındaki boşluğu ayarlar (0,5–2,5 cm)."
         };
@@ -2643,7 +2622,7 @@ namespace LocalizedExtras
             L"Kibontja vagy összecsukja az extra hardveradatokat a widgeten.",
             L"Rövid címkéket használ a widgeten.",
             L"Élőben szabályozza a widget áttetszőségét (10%–100%).",
-            L"Widget címkék testreszabása (dupla kattintás az átnevezéshez).",
+            L"Widget metrikabeállítások megnyitása (láthatóság, szövegek, címke- és értékszínek).",
             L"Kiválasztja az indulási vagy visszaállítási sarkot.",
             L"Beállítja a távolságot a képernyő szélétől (0,5–2,5 cm)."
         };
@@ -2663,7 +2642,7 @@ namespace LocalizedExtras
             L"Razširi ali strne dodatne podatke na gradniku.",
             L"Uporablja kratke oznake na gradniku.",
             L"Sprotno prilagaja prosojnost gradnika (10%–100%).",
-            L"Prilagodite oznake gradnika (dvokliknite za preimenovanje).",
+            L"Odpri možnosti meritev gradnika (vidnost, oznake ter barve oznak in vrednosti).",
             L"Določi privzeti kot ob zagonu ali ponastavitvi položaja.",
             L"Določi razmik med gradnikom in robovi zaslona (0,5–2,5 cm)."
         };
@@ -2683,7 +2662,7 @@ namespace LocalizedExtras
             L"מרחיב או מצמצם מדדי חומרה נוספים בווידג'ט.",
             L"משתמש בתוויות קצרות בווידג'ט.",
             L"מכוונן את שקיפות הווידג'ט בזמן אמת (10%–100%).",
-            L"התאם אישית את תוויות הווידג'ט (לחיצה כפולה לשינוי שם).",
+            L"פתח את אפשרויות המדדים של הווידג'ט (נראות, תוויות וצבעי תווית וערך).",
             L"קובע את הפינה בעת הפעלה או איפוס מיקום.",
             L"קובע את המרחק משולי המסך ושורת המשימות (0.5–2.5 ס\"מ)."
         };
@@ -2703,7 +2682,7 @@ namespace LocalizedExtras
             L"Mở rộng hoặc thu gọn thông tin CPU, GPU, bộ nhớ và nhiệt độ.",
             L"Dùng nhãn ngắn gọn trên widget.",
             L"Chỉnh độ trong suốt của widget theo thời gian thực (10%–100%).",
-            L"Tùy chỉnh nhãn chỉ số trên widget (nhấp đúp để đổi tên).",
+            L"Mở tùy chọn chỉ số widget (hiển thị, nhãn, màu nhãn và giá trị).",
             L"Chọn góc mặc định khi khởi động hoặc đặt lại vị trí.",
             L"Đặt khoảng cách giữa widget và cạnh màn hình (0,5–2,5 cm)."
         };
@@ -2723,7 +2702,7 @@ namespace LocalizedExtras
             L"追加のCPU・GPU・メモリ・温度表示を展開／折りたたみします。",
             L"ウィジェット上のラベルを短縮表記にします。",
             L"ウィジェットの透明度をリアルタイムで調整します（10%–100%）。",
-            L"ウィジェットのラベルを編集します（ダブルクリックで名前変更）。",
+            L"ウィジェットの項目オプションを開く（表示、ラベル、ラベル色・値の色）。",
             L"起動時や位置リセット時に使用する隅を指定します。",
             L"画面端・タスクバーとの余白を指定します（0.5〜2.5 cm）。"
         };
@@ -2743,7 +2722,7 @@ namespace LocalizedExtras
             L"위젯의 추가 CPU, GPU, 메모리 및 온도 정보를 펼치거나 접습니다.",
             L"위젯 레이블에 짧은 약어를 사용합니다.",
             L"위젯 투명도를 실시간으로 조절합니다 (10%–100%).",
-            L"위젯 지표 레이블을 편집합니다 (두 번 클릭하여 이름 변경).",
+            L"위젯 지표 옵션을 엽니다(표시, 레이블, 레이블 및 값 색상).",
             L"시작 또는 위치 초기화 시 사용할 기본 모서리를 정합니다.",
             L"화면 가장자리 및 작업 표시줄과의 간격을 설정합니다 (0.5–2.5 cm)."
         };
@@ -2763,7 +2742,7 @@ namespace LocalizedExtras
             L"展开或收起小组件上的额外硬件信息。",
             L"在小组件中使用简短标签。",
             L"实时调节小组件透明度（10%–100%）。",
-            L"自定义小组件指标标签（双击可重命名）。",
+            L"打开小组件指标选项（显示、自定义名称以及标签与数值颜色）。",
             L"选择启动或还原位置时的默认角落。",
             L"设置小组件与屏幕边缘/任务栏的间距（0.5–2.5 cm）。"
         };
@@ -2783,7 +2762,7 @@ namespace LocalizedExtras
             L"展開或收合小工具上的額外硬體資訊。",
             L"在小工具中使用簡短標籤。",
             L"即時調整小工具透明度（10%–100%）。",
-            L"自訂小工具指標標籤（雙擊可重新命名）。",
+            L"開啟小工具指標選項（顯示、自訂名稱以及標籤與數值色彩）。",
             L"選擇啟動或還原位置時的預設角落。",
             L"設定小工具與螢幕邊緣／工作列的間距（0.5–2.5 cm）。"
         };
@@ -2803,7 +2782,7 @@ namespace LocalizedExtras
             L"Expand or collapse extra CPU, GPU, memory, and temperature info.",
             L"Use compact abbreviated labels on the widget.",
             L"Adjust widget opacity in real time (10% to 100%).",
-            L"Customize metric labels on the widget (double-click a name to rename it).",
+            L"Open desktop widget metric options (visibility, custom labels, and label/value colors).",
             L"Choose the default corner used on startup or when resetting position.",
             L"Set the default spacing between the widget and screen/taskbar edges (0.5 to 2.5 cm)."
         };
@@ -3542,25 +3521,25 @@ namespace LocalizedExtras
     inline const wchar_t* GetMetricColorsTip()
     {
         const std::wstring bcp = CurrentBcp47();
-        if (bcp == L"pt-BR") return L"Dica: Clique em uma cor para alterar ou no nome para destacar.";
-        if (bcp == L"pt-PT") return L"Dica: Clique numa cor para alterar ou no nome para destacar.";
-        if (bcp.rfind(L"es", 0) == 0) return L"Consejo: Haz clic en un color para cambiarlo o en el nombre.";
-        if (bcp.rfind(L"fr", 0) == 0) return L"Astuce : Cliquez sur une couleur pour la modifier ou sur le nom.";
-        if (bcp.rfind(L"de", 0) == 0) return L"Tipp: Klicken Sie auf eine Farbe zum Ändern oder auf den Namen.";
-        if (bcp.rfind(L"it", 0) == 0) return L"Suggerimento: Fai clic su un colore per cambiarlo o sul nome.";
-        if (bcp.rfind(L"nl", 0) == 0) return L"Tip: Klik op een kleur om te wijzigen of op de naam.";
-        if (bcp.rfind(L"ru", 0) == 0) return L"Совет: Нажмите на цвет для изменения или на имя для подсветки.";
-        if (bcp.rfind(L"uk", 0) == 0) return L"Порада: Натисніть на колір для зміни або на назву для підсвітки.";
-        if (bcp.rfind(L"pl", 0) == 0) return L"Wskazówka: Kliknij kolor, aby go zmienić, lub nazwę.";
-        if (bcp.rfind(L"tr", 0) == 0) return L"İpucu: Değiştirmek için renge veya vurgulamak için ada tıklayın.";
-        if (bcp.rfind(L"hu", 0) == 0) return L"Tipp: Kattintson egy színre a módosításhoz vagy a névre.";
-        if (bcp.rfind(L"sl", 0) == 0) return L"Nasvet: Kliknite barvo za spremembo ali ime za poudarek.";
-        if (bcp.rfind(L"he", 0) == 0) return L"טיפ: לחץ על צבע לשינוי או על השם להדגשה.";
-        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo: Nhấp vào màu để đổi hoặc nhấp vào tên để đánh dấu.";
-        if (bcp.rfind(L"ja", 0) == 0) return L"ヒント: 色をクリックして変更、名前で強調表示します。";
-        if (bcp.rfind(L"ko", 0) == 0) return L"팁: 색상을 클릭해 변경하거나 이름을 클릭해 강조하세요.";
-        if (bcp == L"zh-CN") return L"提示：点击颜色可修改，点击名称可高亮。";
-        if (bcp == L"zh-TW") return L"提示：點擊顏色可修改，點擊名稱可強調顯示。";
-        return L"Tip: Click a color to change it, or a name to highlight.";
+        if (bcp == L"pt-BR") return L"Dica: Clique em uma cor para alterar cada item individualmente.";
+        if (bcp == L"pt-PT") return L"Dica: Clique numa cor para alterar cada item individualmente.";
+        if (bcp.rfind(L"es", 0) == 0) return L"Consejo: Haz clic en un color para cambiar cada elemento individualmente.";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Astuce : Cliquez sur une couleur pour modifier chaque élément individuellement.";
+        if (bcp.rfind(L"de", 0) == 0) return L"Tipp: Klicken Sie auf eine Farbe, um jedes Element einzeln zu ändern.";
+        if (bcp.rfind(L"it", 0) == 0) return L"Suggerimento: Fai clic su un colore per modificare ogni voce singolarmente.";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Tip: Klik op een kleur om elk item afzonderlijk te wijzigen.";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Совет: Нажмите на цвет, чтобы изменить каждый элемент отдельно.";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Порада: Натисніть на колір, щоб змінити кожен елемент окремо.";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Wskazówka: Kliknij kolor, aby zmienić każdy element osobno.";
+        if (bcp.rfind(L"tr", 0) == 0) return L"İpucu: Her öğeyi ayrı ayrı değiştirmek için bir renge tıklayın.";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Tipp: Kattintson egy színre az egyes elemek egyedi módosításához.";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Nasvet: Kliknite barvo za posamično spremembo vsakega elementa.";
+        if (bcp.rfind(L"he", 0) == 0) return L"טיפ: לחץ על צבע כדי לשנות כל פריט בנפרד.";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo: Nhấp vào màu để thay đổi từng mục riêng lẻ.";
+        if (bcp.rfind(L"ja", 0) == 0) return L"ヒント: 色をクリックして各項目を個別に変更できます。";
+        if (bcp.rfind(L"ko", 0) == 0) return L"팁: 색상을 클릭하여 각 항목을 개별적으로 변경하세요.";
+        if (bcp == L"zh-CN") return L"提示：点击颜色可单独修改每一项。";
+        if (bcp == L"zh-TW") return L"提示：點擊顏色可單獨修改每一項。";
+        return L"Tip: Click a color to change each item individually.";
     }
 }

@@ -267,29 +267,29 @@ void CMainWndColorDlg::OnBnClickedRestoreDefaultButton()
 
 void CMainWndColorDlg::PickColorAt(int index, int col)
 {
-    if (m_picking_color)
-        return;
     if (index < 0 || index >= static_cast<int>(m_ordered_items.size()) || (col != 1 && col != 2))
         return;
     CommonDisplayItem item = m_ordered_items[index];
 
-    m_picking_color = true;
     COLORREF color = m_list_ctrl.GetItemColor(index, col);
-    CMFCColorDialogEx colorDlg(color, 0, this);
-    if (colorDlg.DoModal() == IDOK)
-    {
-        color = colorDlg.GetColor();
-        m_list_ctrl.SetItemColor(index, col, color);
-        m_list_ctrl.RedrawItems(index, index);
-        m_list_ctrl.UpdateWindow();
-        if (col == 1)
-            m_colors[item] = color;
-        else
-            m_value_colors[item] = color;
-        if (IsModeless() && m_apply_cb)
-            m_apply_cb(m_colors, m_value_colors);
-    }
-    m_picking_color = false;
+    HWND hSelf = GetSafeHwnd();
+    CMFCColorDialogEx::OpenModeless(color, hSelf,
+        [this, hSelf, index, col, item](COLORREF picked) {
+            if (!::IsWindow(hSelf))
+                return;
+            if (index >= 0 && index < m_list_ctrl.GetItemCount())
+            {
+                m_list_ctrl.SetItemColor(index, col, picked);
+                m_list_ctrl.RedrawItems(index, index);
+                m_list_ctrl.UpdateWindow();
+            }
+            if (col == 1)
+                m_colors[item] = picked;
+            else
+                m_value_colors[item] = picked;
+            if (IsModeless() && m_apply_cb)
+                m_apply_cb(m_colors, m_value_colors);
+        });
 }
 
 void CMainWndColorDlg::OnNMClickList1(NMHDR *pNMHDR, LRESULT *pResult)

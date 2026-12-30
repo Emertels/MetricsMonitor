@@ -7,6 +7,7 @@
 #include "MetricsMonitorDlg.h"
 #include "WidgetDisplayItemsDlg.h"
 #include "UnifiedMetricsDlg.h"
+#include "CMFCColorDialogEx.h"
 #include "DarkFontDlg.h"
 #include <algorithm>
 #include <ctime>
@@ -1004,6 +1005,7 @@ void CBackupManagerDlg::RestoreFromEntry(const BackupManager::BackupEntry& entry
         }
         WidgetDisplayItemsDlg::CloseIfOpen();
         UnifiedMetricsDlg::CloseIfOpen();
+        CMFCColorDialogEx::CloseActiveModeless();
         CDarkFontDlg::CloseAll();
 
 #ifndef WITHOUT_TEMPERATURE

@@ -180,7 +180,135 @@ namespace
 
 void CTaskBarSettingsDlg::PostResizeLayout()
 {
+    // Update unified metric button text to "Opções de Métricas..." (unquoted, no scope suffix) and hide legacy second button
+    CWnd* pOrdBtn = GetDlgItem(IDC_SET_ORDER_BUTTON);
+    if (CWnd* pTxtBtn = GetDlgItem(IDC_DISPLAY_TEXT_SETTING_BUTTON))
+    {
+        pTxtBtn->ShowWindow(SW_HIDE);
+        pTxtBtn->EnableWindow(FALSE);
+        pTxtBtn->ModifyStyle(WS_TABSTOP, 0);
+    }
+    if (pOrdBtn)
+    {
+        int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+        if (dpi <= 0) dpi = 96;
+        auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+
+        CString targetLbl = LocalizedExtras::StripQuotedScope(LocalizedExtras::GetMetricOptionsMenuLabel(false)) + L"...";
+        CString curLbl;
+        pOrdBtn->GetWindowTextW(curLbl);
+        if (curLbl != targetLbl)
+            pOrdBtn->SetWindowTextW(targetLbl);
+
+        DarkMode::AutoSizePushButton(this, IDC_SET_ORDER_BUTTON, dpi, 42);
+        CRect rcOrd{};
+        pOrdBtn->GetWindowRect(&rcOrd); ScreenToClient(&rcOrd);
+        int btnH = (std::max)(static_cast<int>(rcOrd.Height()), S(24));
+        pOrdBtn->SetWindowPos(nullptr, rcOrd.left, rcOrd.top, rcOrd.Width(), btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+        rcOrd.bottom = rcOrd.top + btnH;
+
+        // Ensure crisp vertical clearance below the unified button above "Modo compacto para velocidade de rede" (idempotent)
+        if (CWnd* pSpeedChk = GetDlgItem(IDC_SPEED_SHORT_MODE_CHECK))
+        {
+            CRect rcSpd{};
+            pSpeedChk->GetWindowRect(&rcSpd); ScreenToClient(&rcSpd);
+            int minSpdTop = rcOrd.bottom + S(8);
+            if (rcSpd.top < minSpdTop)
+            {
+                int dy = minSpdTop - rcSpd.top;
+                const UINT shiftIds[] = {
+                    IDC_SPEED_SHORT_MODE_CHECK,
+                    IDC_VALUE_RIGHT_ALIGN_CHECK,
+                    IDC_NET_SPEED_WIDTH_STATIC,
+                    IDC_DIGIT_NUMBER_COMBO,
+                    IDC_CHARACTOR_STATIC,
+                    IDC_HORIZONTAL_ARRANGE_CHECK,
+                    IDC_SEPARATE_VALUE_UNIT_CHECK,
+                    IDC_SHOW_TOOL_TIP_CHK,
+                    TXT_MEMORY_DISPLAY_MODE,
+                    IDC_MEMORY_DISPLAY_COMBO,
+                    IDC_ITEM_SPACING_STATIC,
+                    IDC_ITEM_SPACE_EDIT,
+                    IDC_PIXELS_STATIC,
+                    IDC_VERTICAL_MARGIN_STATIC,
+                    IDC_VERTICAL_MARGIN_EDIT,
+                    IDC_PIXELS_STATIC1
+                };
+                for (UINT id : shiftIds)
+                {
+                    if (CWnd* pW = GetDlgItem(id))
+                    {
+                        CRect rc{};
+                        pW->GetWindowRect(&rc); ScreenToClient(&rc);
+                        pW->SetWindowPos(nullptr, rc.left, rc.top + dy, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+                    }
+                }
+            }
+        }
+    }
+
     AlignTaskbarCombos(this);
+
+    // Ensure "Aparência e Layout" and "Configurações de Unidade" groupboxes enclose shifted rows without clipping lower groups
+    if (pOrdBtn)
+    {
+        int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+        if (dpi <= 0) dpi = 96;
+        auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+
+        auto findContainingGroup = [&](HWND hChild) -> HWND {
+            if (!hChild || !::IsWindow(hChild)) return nullptr;
+            CRect rcC{}; ::GetWindowRect(hChild, &rcC); ScreenToClient(&rcC);
+            for (HWND h = ::GetWindow(m_hWnd, GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
+            {
+                if (!::IsWindowVisible(h)) continue;
+                wchar_t cls[32]{}; ::GetClassNameW(h, cls, 32);
+                if (_wcsicmp(cls, L"Button") != 0) continue;
+                if ((::GetWindowLongW(h, GWL_STYLE) & BS_TYPEMASK) != BS_GROUPBOX) continue;
+                CRect rcG{}; ::GetWindowRect(h, &rcG); ScreenToClient(&rcG);
+                if (rcG.left <= rcC.left && rcG.right >= rcC.left && rcG.top <= rcC.top && rcG.bottom >= rcC.top)
+                    return h;
+            }
+            return nullptr;
+        };
+
+        HWND hDispGrp = findContainingGroup(pOrdBtn->GetSafeHwnd());
+        HWND hUnitGrp = findContainingGroup(GetDlgItem(IDC_UNIT_BYTE_RADIO) ? GetDlgItem(IDC_UNIT_BYTE_RADIO)->GetSafeHwnd() : nullptr);
+        if (hDispGrp)
+        {
+            CRect rcG{}; ::GetWindowRect(hDispGrp, &rcG); ScreenToClient(&rcG);
+            int maxBottom = rcG.top;
+            const UINT bottomIds[] = { IDC_VERTICAL_MARGIN_STATIC, IDC_VERTICAL_MARGIN_EDIT, IDC_PIXELS_STATIC1, IDC_ITEM_SPACE_EDIT };
+            for (UINT id : bottomIds)
+            {
+                if (CWnd* pW = GetDlgItem(id))
+                {
+                    CRect rc{}; pW->GetWindowRect(&rc); ScreenToClient(&rc);
+                    maxBottom = (std::max)(maxBottom, static_cast<int>(rc.bottom));
+                }
+            }
+            int needBottom = maxBottom + S(10);
+            if (needBottom > rcG.bottom)
+            {
+                int dy2 = needBottom - rcG.bottom;
+                int oldBottom = rcG.bottom;
+                ::SetWindowPos(hDispGrp, nullptr, 0, 0, rcG.Width(), rcG.Height() + dy2, SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
+                if (hUnitGrp)
+                {
+                    CRect rcU{}; ::GetWindowRect(hUnitGrp, &rcU); ScreenToClient(&rcU);
+                    ::SetWindowPos(hUnitGrp, nullptr, 0, 0, rcU.Width(), rcU.Height() + dy2, SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
+                }
+                for (HWND h = ::GetWindow(m_hWnd, GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
+                {
+                    if (h == hDispGrp || h == hUnitGrp) continue;
+                    CRect rc{}; ::GetWindowRect(h, &rc); ScreenToClient(&rc);
+                    if (rc.top >= oldBottom - S(2))
+                        ::SetWindowPos(h, nullptr, rc.left, rc.top + dy2, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+                }
+            }
+        }
+    }
+
     // Modular single-row font layout: keep full font name unclipped across all 21 languages
     CWnd* pFontLbl  = GetDlgItem(IDC_FONT_STATIC);
     CWnd* pEditWnd  = GetDlgItem(IDC_FONT_NAME_EDIT1);
@@ -283,25 +411,7 @@ void CTaskBarSettingsDlg::PostResizeLayout()
         }
     }
 
-    // Keep "Displayed Metrics..." FIRST (left) and "Metric Texts..." SECOND (right) with IDI_ITEM white icons
-    if (CWnd* pOrdBtn = GetDlgItem(IDC_SET_ORDER_BUTTON))
-    {
-        int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
-        if (dpi <= 0) dpi = 96;
-        DarkMode::AutoSizePushButton(this, IDC_SET_ORDER_BUTTON, dpi, 42);
-        if (CWnd* pTxtBtn = GetDlgItem(IDC_DISPLAY_TEXT_SETTING_BUTTON))
-        {
-            DarkMode::AutoSizePushButton(this, IDC_DISPLAY_TEXT_SETTING_BUTTON, dpi, 42);
-            CRect rcOrd{}, rcTxt{};
-            pOrdBtn->GetWindowRect(&rcOrd); ScreenToClient(&rcOrd);
-            pTxtBtn->GetWindowRect(&rcTxt); ScreenToClient(&rcTxt);
-            int leftX = (std::min)(rcOrd.left, rcTxt.left);
-            int topY = (std::min)(rcOrd.top, rcTxt.top);
-            pOrdBtn->SetWindowPos(nullptr, leftX, topY, rcOrd.Width(), rcOrd.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-            int nextX = leftX + rcOrd.Width() + ::MulDiv(8, dpi, 96);
-            pTxtBtn->SetWindowPos(nullptr, nextX, topY, rcTxt.Width(), rcTxt.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-        }
-    }
+    // Keep single unified "Opções de Métricas..." button with IDI_ITEM icon (legacy second button is hidden above)
 }
 
 bool CTaskBarSettingsDlg::InitializeControls()
@@ -513,7 +623,6 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
         addTip(GetDlgItem(IDC_SET_FONT_BUTTON1), tips.tb_font);
         addTip(GetDlgItem(IDC_FONT_SIZE_EDIT1), tips.tb_font_sz);
         addTip(GetDlgItem(IDC_SET_ORDER_BUTTON), tips.tb_items);
-        addTip(GetDlgItem(IDC_DISPLAY_TEXT_SETTING_BUTTON), tips.tb_texts);
         addTip(GetDlgItem(IDC_WIN11_SETTINGS_BUTTON), tips.tb_win11);
         addTip(GetDlgItem(IDC_HORIZONTAL_ARRANGE_CHECK), tips.tb_horiz);
     }
@@ -594,8 +703,17 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
     m_net_speed_figure_max_val_unit_combo.AddString(_T("MB"));
     m_net_speed_figure_max_val_unit_combo.SetCurSel(m_data.netspeed_figure_max_value_unit);
 
-    ((CButton*)GetDlgItem(IDC_DISPLAY_TEXT_SETTING_BUTTON))->SetIcon(DarkMode::CreateMonochromeMenuIcon(7, theApp.DPI(16)));
-    ((CButton*)GetDlgItem(IDC_SET_ORDER_BUTTON))->SetIcon(theApp.GetMenuIcon(IDI_ITEM));
+    if (CWnd* pTxtBtn = GetDlgItem(IDC_DISPLAY_TEXT_SETTING_BUTTON))
+    {
+        pTxtBtn->ShowWindow(SW_HIDE);
+        pTxtBtn->EnableWindow(FALSE);
+        pTxtBtn->ModifyStyle(WS_TABSTOP, 0);
+    }
+    if (CButton* pOrdBtn = static_cast<CButton*>(GetDlgItem(IDC_SET_ORDER_BUTTON)))
+    {
+        pOrdBtn->SetWindowTextW(LocalizedExtras::StripQuotedScope(LocalizedExtras::GetMetricOptionsMenuLabel(false)) + L"...");
+        pOrdBtn->SetIcon(theApp.GetMenuIcon(IDI_ITEM));
+    }
 
     //Initialize the "Presets" menu
     m_default_style_menu.CreatePopupMenu();
@@ -805,37 +923,41 @@ afx_msg LRESULT CTaskBarSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
         }
         else if (!m_data.text_colors.empty())
         {
-            CMFCColorDialogEx colorDlg(m_data.text_colors.begin()->second.label, 0, this);
-            if (colorDlg.DoModal() == IDOK)
-            {
-                m_data.text_colors.begin()->second.label = colorDlg.GetColor();
-                if (m_data.back_color == m_data.text_colors.begin()->second.label)
-                    CCommon::MessageBoxDark(m_hWnd, CCommon::LoadText(IDS_SAME_TEXT_BACK_COLOR_WARNING), APP_NAME, MB_ICONWARNING);
-                DrawStaticColor();
-                m_style_modified = true;
-            }
+            HWND hSelf = GetSafeHwnd();
+            CMFCColorDialogEx::OpenModeless(m_data.text_colors.begin()->second.label, hSelf,
+                [this, hSelf](COLORREF picked) {
+                    if (!::IsWindow(hSelf) || m_data.text_colors.empty())
+                        return;
+                    m_data.text_colors.begin()->second.label = picked;
+                    if (m_data.back_color == m_data.text_colors.begin()->second.label)
+                        CCommon::MessageBoxDark(m_hWnd, CCommon::LoadText(IDS_SAME_TEXT_BACK_COLOR_WARNING), APP_NAME, MB_ICONWARNING);
+                    DrawStaticColor();
+                    m_style_modified = true;
+                });
         }
         break;
     }
     case IDC_TEXT_COLOR_STATIC2:        //When "Background color" is clicked
     {
         //Set background color
-        CMFCColorDialogEx colorDlg(m_data.back_color, 0, this);
-        if (colorDlg.DoModal() == IDOK)
-        {
-            bool background_transparent = m_data.IsTaskbarTransparent();
-            m_data.back_color = colorDlg.GetColor();
-            if (!m_data.text_colors.empty() && m_data.back_color == m_data.text_colors.begin()->second.label)
-                CCommon::MessageBoxDark(m_hWnd, CCommon::LoadText(IDS_SAME_BACK_TEXT_COLOR_WARNING), APP_NAME, MB_ICONWARNING);
-            if (background_transparent)
-            {
-                CCommon::TransparentColorConvert(m_data.back_color);
-                //If background transparency is enabled, update the transparent color to match the new background color so transparency is preserved
-                m_data.transparent_color = m_data.back_color;
-            }
-            DrawStaticColor();
-            m_style_modified = true;
-        }
+        HWND hSelf = GetSafeHwnd();
+        CMFCColorDialogEx::OpenModeless(m_data.back_color, hSelf,
+            [this, hSelf](COLORREF picked) {
+                if (!::IsWindow(hSelf))
+                    return;
+                bool background_transparent = m_data.IsTaskbarTransparent();
+                m_data.back_color = picked;
+                if (!m_data.text_colors.empty() && m_data.back_color == m_data.text_colors.begin()->second.label)
+                    CCommon::MessageBoxDark(m_hWnd, CCommon::LoadText(IDS_SAME_BACK_TEXT_COLOR_WARNING), APP_NAME, MB_ICONWARNING);
+                if (background_transparent)
+                {
+                    CCommon::TransparentColorConvert(m_data.back_color);
+                    //If background transparency is enabled, update the transparent color to match the new background color so transparency is preserved
+                    m_data.transparent_color = m_data.back_color;
+                }
+                DrawStaticColor();
+                m_style_modified = true;
+            });
         break;
     }
     //case IDC_TRANSPARENT_COLOR_STATIC:        //When clicking "Transparent Color"
@@ -850,18 +972,20 @@ afx_msg LRESULT CTaskBarSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
     //}
     case IDC_TEXT_COLOR_STATIC3:        //When "Status bar color" is clicked
     {
-        CMFCColorDialogEx colorDlg(m_data.status_bar_color, 0, this);
-        if (colorDlg.DoModal() == IDOK)
-        {
-            m_data.status_bar_color = colorDlg.GetColor();
+        HWND hSelf = GetSafeHwnd();
+        CMFCColorDialogEx::OpenModeless(m_data.status_bar_color, hSelf,
+            [this, hSelf](COLORREF picked) {
+                if (!::IsWindow(hSelf))
+                    return;
+                m_data.status_bar_color = picked;
 
-            //Uncheck "Follow Windows theme color" after changing the resource usage graph color
-            CheckDlgButton(IDC_USAGE_GRAPH_FOLLOW_SYSTEM_CHECK, FALSE);
-            m_data.graph_color_following_system = false;
+                //Uncheck "Follow Windows theme color" after changing the resource usage graph color
+                CheckDlgButton(IDC_USAGE_GRAPH_FOLLOW_SYSTEM_CHECK, FALSE);
+                m_data.graph_color_following_system = false;
 
-            DrawStaticColor();
-            m_style_modified = true;
-        }
+                DrawStaticColor();
+                m_style_modified = true;
+            });
         break;
     }
     default:
@@ -1335,11 +1459,13 @@ void CTaskBarSettingsDlg::RefreshComboTexts()
         updTip(GetDlgItem(IDC_SET_FONT_BUTTON1), tips.tb_font);
         updTip(GetDlgItem(IDC_FONT_SIZE_EDIT1), tips.tb_font_sz);
         updTip(GetDlgItem(IDC_SET_ORDER_BUTTON), tips.tb_items);
-        updTip(GetDlgItem(IDC_DISPLAY_TEXT_SETTING_BUTTON), tips.tb_texts);
         updTip(GetDlgItem(IDC_WIN11_SETTINGS_BUTTON), tips.tb_win11);
         updTip(GetDlgItem(IDC_HORIZONTAL_ARRANGE_CHECK), tips.tb_horiz);
     }
+    if (CWnd* pOrdBtn = GetDlgItem(IDC_SET_ORDER_BUTTON))
+        pOrdBtn->SetWindowTextW(LocalizedExtras::StripQuotedScope(LocalizedExtras::GetMetricOptionsMenuLabel(false)) + L"...");
     AlignTaskbarCombos(this);
+    PostResizeLayout();
 }
 
 void CTaskBarSettingsDlg::SyncFromControlsSilent()
