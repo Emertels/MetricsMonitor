@@ -43,10 +43,11 @@ CMFCColorDialogEx* CMFCColorDialogEx::OpenModeless(
 	std::function<void(COLORREF)> onOk,
 	std::function<void()> onClose,
 	COLORREF companionColor,
-	std::function<void(COLORREF)> onPreview)
+	std::function<void(COLORREF)> onPreview,
+	const std::wstring& targetKey)
 {
 	// Route all color picker invocations to our cohesive native Win32 dark modeless color studio
-	DarkColorDlg::OpenModeless(clrInit, hOwner, std::move(onOk), std::move(onClose), companionColor, std::move(onPreview));
+	DarkColorDlg::OpenModeless(clrInit, hOwner, std::move(onOk), std::move(onClose), companionColor, std::move(onPreview), targetKey);
 	return nullptr;
 }
 

@@ -3751,26 +3751,26 @@ namespace LocalizedExtras
     inline const wchar_t* GetMetricCompanionPulseTip()
     {
         const std::wstring bcp = CurrentBcp47();
-        if (bcp == L"pt-BR") return L"Dica: Ao clicar em uma cor (rótulo ou valor), o painel aberto pisca 3 vezes a cor do par vizinho para referência.";
-        if (bcp == L"pt-PT") return L"Dica: Ao clicar numa cor (rótulo ou valor), o painel aberto pisca 3 vezes a cor do par vizinho para referência.";
-        if (bcp.rfind(L"es", 0) == 0) return L"Consejo: Al hacer clic en un color (etiqueta o valor), el panel parpadea 3 veces con el color del par vecino como referencia.";
-        if (bcp.rfind(L"fr", 0) == 0) return L"Astuce : En cliquant sur une couleur (libellé ou valeur), le panneau fait clignoter 3 fois la couleur voisine comme repère.";
-        if (bcp.rfind(L"de", 0) == 0) return L"Tipp: Beim Klick auf eine Farbe (Beschriftung oder Wert) blinkt im Panel 3-mal die Nachbarfarbe als Referenz.";
-        if (bcp.rfind(L"it", 0) == 0) return L"Suggerimento: Facendo clic su un colore (etichetta o valore), il pannello lampeggia 3 volte con il colore del campo vicino.";
-        if (bcp.rfind(L"nl", 0) == 0) return L"Tip: Als u op een kleur (label of waarde) klikt, knippert het paneel 3 keer met de buurkleur als referentie.";
-        if (bcp.rfind(L"ru", 0) == 0) return L"Совет: При нажатии на цвет (метки или значения) панель 3 раза мигнёт цветом соседнего поля для ориентира.";
-        if (bcp.rfind(L"uk", 0) == 0) return L"Порада: Під час натискання на колір (підпису чи значення) панель 3 рази блимне кольором сусіднього поля для орієнтиру.";
-        if (bcp.rfind(L"pl", 0) == 0) return L"Wskazówka: Po kliknięciu koloru (etykiety lub wartości) panel mignie 3 razy kolorem sąsiedniego pola jako odniesienie.";
-        if (bcp.rfind(L"tr", 0) == 0) return L"İpucu: Bir renge (etiket veya değer) tıkladığınızda, açılan panel referans için komşu rengi 3 kez yanıp söndürür.";
-        if (bcp.rfind(L"hu", 0) == 0) return L"Tipp: Egy színre (címke vagy érték) kattintva a panel 3-szor felvillantja a szomszédos színt támpontként.";
-        if (bcp.rfind(L"sl", 0) == 0) return L"Nasvet: Ob kliku barve (oznake ali vrednosti) plošča 3-krat utripne s sosednjo barvo za referenco.";
-        if (bcp.rfind(L"he", 0) == 0) return L"טיפ: בלחיצה על צבע (תווית או ערך), החלון יהבהב 3 פעמים בצבע השכן לצורך התייחסות.";
-        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo: Khi nhấp vào màu (nhãn hoặc giá trị), bảng màu sẽ nháy 3 lần màu kế bên để bạn dễ đối chiếu.";
+        if (bcp == L"pt-BR") return L"Dica: Ao clicar em uma cor (rótulo ou valor), o painel aberto pisca 3 vezes\na cor do par vizinho para referência.";
+        if (bcp == L"pt-PT") return L"Dica: Ao clicar numa cor (rótulo ou valor), o painel aberto pisca 3 vezes\na cor do par vizinho para referência.";
+        if (bcp.rfind(L"es", 0) == 0) return L"Consejo: Al hacer clic en un color (etiqueta o valor), el panel parpadea 3 veces\ncon el color del par vecino como referencia.";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Astuce : En cliquant sur une couleur (libellé ou valeur), le panneau fait clignoter 3 fois\nla couleur voisine comme repère.";
+        if (bcp.rfind(L"de", 0) == 0) return L"Tipp: Beim Klick auf eine Farbe (Beschriftung oder Wert) blinkt im Panel 3-mal\ndie Nachbarfarbe als Referenz.";
+        if (bcp.rfind(L"it", 0) == 0) return L"Suggerimento: Facendo clic su un colore (etichetta o valore), il pannello lampeggia 3 volte\ncon il colore del campo vicino.";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Tip: Als u op een kleur (label of waarde) klikt, knippert het paneel 3 keer\nmet de buurkleur als referentie.";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Совет: При нажатии на цвет (метки или значения) панель 3 раза мигнёт\nцветом соседнего поля для ориентира.";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Порада: Під час натискання на колір (підпису чи значення) панель 3 рази блимне\nкольором сусіднього поля для орієнтиру.";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Wskazówka: Po kliknięciu koloru (etykiety lub wartości) panel mignie 3 razy\nkolorem sąsiedniego pola jako odniesienie.";
+        if (bcp.rfind(L"tr", 0) == 0) return L"İpucu: Bir renge (etiket veya değer) tıkladığınızda, açılan panel referans için\nkomşu rengi 3 kez yanıp söndürür.";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Tipp: Egy színre (címke vagy érték) kattintva a panel 3-szor felvillantja\na szomszédos színt támpontként.";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Nasvet: Ob kliku barve (oznake ali vrednosti) plošča 3-krat utripne\ns sosednjo barvo za referenco.";
+        if (bcp.rfind(L"he", 0) == 0) return L"טיפ: בלחיצה על צבע (תווית או ערך), החלון יהבהב 3 פעמים\nבצבע השכן לצורך התייחסות.";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo: Khi nhấp vào màu (nhãn hoặc giá trị), bảng màu sẽ nháy 3 lần\nmàu kế bên để bạn dễ đối chiếu.";
         if (bcp.rfind(L"ja", 0) == 0) return L"ヒント: 色（ラベルまたは値）をクリックすると、参照用に隣の項目の色がパネル内で3回点滅します。";
         if (bcp.rfind(L"ko", 0) == 0) return L"팁: 색상(레이블 또는 값)을 클릭하면 참고할 수 있도록 옆 항목의 색상이 패널에서 3번 깜박입니다.";
         if (bcp == L"zh-CN") return L"提示：点击标签或数值颜色时，打开的面板会闪烁 3 次相邻项的颜色作为参考。";
         if (bcp == L"zh-TW") return L"提示：點擊標籤或數值色彩時，開啟的面板會閃爍 3 次相鄰項目的色彩作為參考。";
-        return L"Tip: When clicking a color (label or value), the panel flashes the neighbor color 3 times for reference.";
+        return L"Tip: When clicking a color (label or value), the panel flashes 3 times\nwith the neighbor color for reference.";
     }
 
     struct ColorPickerTexts

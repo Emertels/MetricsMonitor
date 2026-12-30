@@ -613,6 +613,11 @@ namespace UnifiedMetricsDlg
             RepaintColorOnly(isDesktop);
         };
 
+        std::wstring targetKey = (isDesktop ? L"W:" : L"T:");
+        const wchar_t* iniKey = item.GetItemIniKeyName();
+        targetKey += (iniKey ? iniKey : L"");
+        targetKey += (isValueCol ? L":V" : L":L");
+
         CMFCColorDialogEx::OpenModeless(startClr, st.hWnd,
             [isDesktop, applyInMemory, committed](COLORREF picked) {
                 State& cur = GetState(isDesktop);
@@ -640,7 +645,8 @@ namespace UnifiedMetricsDlg
                 RepaintColorOnly(isDesktop);
             },
             companionClr,
-            applyInMemory);
+            applyInMemory,
+            targetKey);
     }
 
     inline void MoveSelectedRow(State& st, int delta)
@@ -1162,11 +1168,12 @@ namespace UnifiedMetricsDlg
         {
             HGDIOBJ oldF = st.hSmallFont ? ::SelectObject(hdc, st.hSmallFont) : nullptr;
             int textW = (std::max)(120, cardW - S(24));
+            int bulletW = MeasureTextW(hdc, st.hSmallFont, L"\u2022 ");
+            int bodyW = (std::max)(80, textW - bulletW);
             for (const wchar_t* tip : tips)
             {
-                std::wstring line = std::wstring(L"\u2022 ") + tip;
-                RECT rcC{ 0, 0, textW, 0 };
-                ::DrawTextW(hdc, line.c_str(), -1, &rcC, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+                RECT rcC{ 0, 0, bodyW, 0 };
+                ::DrawTextW(hdc, tip, -1, &rcC, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
                 hSum += (rcC.bottom - rcC.top) + S(3);
             }
             if (oldF) ::SelectObject(hdc, oldF);
@@ -1358,15 +1365,18 @@ namespace UnifiedMetricsDlg
             };
             int tx = rcCard.left + S(12);
             int tw = (std::max)(80, static_cast<int>(rcCard.right - rcCard.left) - S(24));
+            int bulletW = MeasureTextW(memDC, st.hSmallFont, L"\u2022 ");
+            int bodyW = (std::max)(60, tw - bulletW);
             int ty = rcCard.top + S(7);
             for (const wchar_t* tip : tips)
             {
-                std::wstring line = std::wstring(L"\u2022 ") + tip;
-                RECT rcC{ tx, ty, tx + tw, cardBot - S(4) };
-                ::DrawTextW(memDC, line.c_str(), -1, &rcC, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+                RECT rcC{ tx + bulletW, ty, tx + bulletW + bodyW, cardBot - S(4) };
+                ::DrawTextW(memDC, tip, -1, &rcC, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
                 int lh = rcC.bottom - rcC.top;
-                RECT rcD{ tx, ty, tx + tw, ty + lh + 2 };
-                ::DrawTextW(memDC, line.c_str(), -1, &rcD, DT_WORDBREAK | DT_NOPREFIX);
+                RECT rcB{ tx, ty, tx + bulletW, ty + S(20) };
+                ::DrawTextW(memDC, L"\u2022 ", -1, &rcB, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
+                RECT rcD{ tx + bulletW, ty, tx + bulletW + bodyW, ty + lh + 2 };
+                ::DrawTextW(memDC, tip, -1, &rcD, DT_WORDBREAK | DT_NOPREFIX);
                 ty += lh + S(3);
             }
         }

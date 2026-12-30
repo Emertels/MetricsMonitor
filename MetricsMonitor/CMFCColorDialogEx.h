@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include <functional>
+#include <string>
 
 
 // CMFCColorDialogEx
@@ -19,7 +20,8 @@ public:
 		std::function<void(COLORREF)> onOk,
 		std::function<void()> onClose = nullptr,
 		COLORREF companionColor = CLR_INVALID,
-		std::function<void(COLORREF)> onPreview = nullptr);
+		std::function<void(COLORREF)> onPreview = nullptr,
+		const std::wstring& targetKey = L"");
 	static void CloseActiveModeless();
 
 protected:

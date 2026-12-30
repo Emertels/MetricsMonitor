@@ -72,6 +72,7 @@ namespace DarkColorDlg
         int compHexIdx{ -1 };
         int compPulseTicks{ 0 };
         bool compPulseOn{ false };
+        std::wstring targetKey;
         bool hoverPreviewActive{ false };
         bool trackingLeave{ false };
         double hue{ 0.0 }; // 0..360
@@ -1315,6 +1316,7 @@ namespace DarkColorDlg
             if (st.hEditBrush) { ::DeleteObject(st.hEditBrush); st.hEditBrush = nullptr; }
             st.hEdHex = st.hEdH = st.hEdS = st.hEdL = st.hEdR = st.hEdG = st.hEdB = nullptr;
             st.hWnd = nullptr;
+            st.targetKey.clear();
             st.specBmpW = st.specBmpH = 0;
             HWND hOwner = st.hOwner;
             auto onClose = std::move(st.onClose);
@@ -1391,10 +1393,34 @@ namespace DarkColorDlg
         std::function<void(COLORREF)> onOk,
         std::function<void()> onClose = nullptr,
         COLORREF companionColor = CLR_INVALID,
-        std::function<void(COLORREF)> onPreview = nullptr)
+        std::function<void(COLORREF)> onPreview = nullptr,
+        const std::wstring& targetKey = L"")
     {
-        CloseIfOpen();
         State& st = GetState();
+        HWND newOwner = (hOwner && ::IsWindow(hOwner)) ? hOwner : nullptr;
+        int newDpi = newOwner ? static_cast<int>(::GetDpiForWindow(newOwner)) : theApp.DPI(96);
+        if (newDpi <= 0) newDpi = 96;
+
+        // If the user clicks the exact same swatch/option again, keep the window completely still
+        // (zero close/reopen flicker, zero shrink animation)
+        if (st.hWnd && ::IsWindow(st.hWnd) && st.dpi == newDpi && !targetKey.empty() && st.targetKey == targetKey)
+        {
+            if (st.hOwner && ::IsWindow(st.hOwner))
+                ::EnableWindow(st.hOwner, TRUE);
+            if (::IsIconic(st.hWnd))
+                ::ShowWindow(st.hWnd, SW_RESTORE);
+            return;
+        }
+
+        // Preserve user-dragged position when switching from one option to another
+        bool keepPrevPos = false;
+        RECT rcPrev{};
+        if (st.hWnd && ::IsWindow(st.hWnd))
+        {
+            keepPrevPos = (::GetWindowRect(st.hWnd, &rcPrev) != FALSE);
+        }
+
+        CloseIfOpen();
 
         static const wchar_t* kCls = L"MetricsMonitorDarkColorDlg";
         static bool s_reg = false;
@@ -1411,9 +1437,9 @@ namespace DarkColorDlg
             s_reg = true;
         }
 
-        st.dpi = (hOwner && ::IsWindow(hOwner)) ? static_cast<int>(::GetDpiForWindow(hOwner)) : theApp.DPI(96);
-        if (st.dpi <= 0) st.dpi = 96;
-        st.hOwner = (hOwner && ::IsWindow(hOwner)) ? hOwner : nullptr;
+        st.dpi = newDpi;
+        st.hOwner = newOwner;
+        st.targetKey = targetKey;
         st.origColor = clrInit;
         st.curColor = clrInit;
         st.previewColor = clrInit;
@@ -1451,7 +1477,12 @@ namespace DarkColorDlg
         st.minWinH = winH;
 
         int posX = 220, posY = 180;
-        if (st.hOwner && ::IsWindow(st.hOwner))
+        if (keepPrevPos)
+        {
+            posX = rcPrev.left;
+            posY = rcPrev.top;
+        }
+        else if (st.hOwner && ::IsWindow(st.hOwner))
         {
             RECT rcOwner{};
             ::GetWindowRect(st.hOwner, &rcOwner);
@@ -1474,7 +1505,7 @@ namespace DarkColorDlg
 
         DarkMode::AllowDarkModeForWnd(st.hWnd);
         DarkMode::ApplyDarkTitleBar(st.hWnd);
-        DWORD roundPref = 2; // DWMWCP_ROUND
+        DWORD roundPref = 2; // DWMWCP_ROUND (keeps standard DWM switch transition when changing option)
         ::DwmSetWindowAttribute(st.hWnd, 33, &roundPref, sizeof(roundPref));
         if (HICON hIcon = theApp.GetMenuIcon(IDI_SETTINGS))
             ::SendMessageW(st.hWnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(hIcon));
