@@ -263,7 +263,7 @@ struct MainWndSettingData : public PublicSettingData
     std::map<CommonDisplayItem, COLORREF> text_colors{};    //Text color
     bool swap_up_down{ false };     //Swap upload and download display positions
     bool hide_main_wnd_when_fullscreen;     //Hide floating window when a program runs in fullscreen
-    bool m_always_on_top{ true };       //Window topmost
+    bool m_always_on_top{ false };      //Window topmost (default: off)
     bool m_lock_window_pos{ false };    //Lock window position
     bool m_mouse_penetrate{ false };    //Mouse click-through
     bool m_alow_out_of_border{ false };     //Whether to allow the floating window to extend beyond screen bounds

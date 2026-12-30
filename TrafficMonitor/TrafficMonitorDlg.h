@@ -166,12 +166,11 @@ protected:
     void IniTaskBarConnectionMenu();        //Initialize the "Select Network Connection" menu of the taskbar window
     void SetConnectionMenuState(CMenu* pMenu);      //Set selected item in the "Select Network Connection" menu
 
-    void CloseTaskBarWnd(); //Close the taskbar window
-    void OpenTaskBarWnd();  //Open taskbar window
-
     void AddNotifyIcon();       //Add notification area icon
     void DeleteNotifyIcon();
 public:
+    void CloseTaskBarWnd(); //Close the taskbar window
+    void OpenTaskBarWnd();  //Open taskbar window
     void ShowNotifyTip(const wchar_t* title, const wchar_t* message);       //Show notification area tooltip
     void RefreshLanguageLive();
 protected:

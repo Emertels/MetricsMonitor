@@ -616,6 +616,10 @@ void CBackupManagerDlg::OnBnClickedRestore()
                 else
                     pMain->MoveToDefaultCorner();
             }
+            if (theApp.m_cfg_data.m_show_task_bar_wnd && !pMain->IsTaskbarWndValid())
+                pMain->OpenTaskBarWnd();
+            else if (!theApp.m_cfg_data.m_show_task_bar_wnd && pMain->IsTaskbarWndValid())
+                pMain->CloseTaskBarWnd();
             if (pMain->GetTaskbarWindow())
             {
                 pMain->GetTaskbarWindow()->ApplySettings();
@@ -624,6 +628,8 @@ void CBackupManagerDlg::OnBnClickedRestore()
                 pMain->GetTaskbarWindow()->Invalidate(FALSE);
                 pMain->GetTaskbarWindow()->UpdateWindow();
             }
+            pMain->ShowWindow(theApp.m_cfg_data.m_hide_main_window ? SW_HIDE : SW_SHOW);
+            pMain->RefreshLanguageLive();
             pMain->SetTextFont();
             pMain->Invalidate(FALSE);
         }

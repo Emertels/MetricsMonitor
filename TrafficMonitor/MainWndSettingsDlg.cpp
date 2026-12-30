@@ -1142,6 +1142,9 @@ void CMainWndSettingsDlg::OnBnClickedMainResetFactory()
     theApp.m_general_data.portable_mode = theApp.m_module_dir_writable;
     theApp.m_cfg_data.m_skin_name = L"Skin 00 (Default)";
     theApp.m_cfg_data.m_show_more_info = true;
+    theApp.m_cfg_data.m_hide_main_window = false;
+    theApp.m_cfg_data.m_show_task_bar_wnd = true;
+    theApp.m_main_wnd_data.m_always_on_top = false;
     theApp.m_cfg_data.skin_auto_adapt = true;
     theApp.m_cfg_data.skin_name_dark_mode = L"Skin 00 (Default)";
     theApp.m_cfg_data.skin_name_light_mode = L"Skin 01 (Blue)";
@@ -1151,6 +1154,7 @@ void CMainWndSettingsDlg::OnBnClickedMainResetFactory()
     theApp.m_general_data.hardware_monitor_item = HI_CPU | HI_GPU | HI_HDD | HI_MBD;
     theApp.m_general_data.backup_auto_enable = true;
     theApp.m_general_data.backup_max_count = 10;
+    theApp.m_general_data.language = LanguageInfo(); // Always follow Windows origin language on reset
 
     for (const wchar_t* dlgName : { L"SetItemOrderDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_MainWnd", L"TaskbarColorDlg", L"MainWndColorDlg", L"SkinDlg" })
     {
@@ -1166,19 +1170,23 @@ void CMainWndSettingsDlg::OnBnClickedMainResetFactory()
         theApp.InitOpenHardwareLibInThread();
 #endif
 
+    theApp.m_str_table.Reload();
+    CCommon::SetThreadLanguage(theApp.m_str_table.GetLanguageInfo().language_id);
+    theApp.ReloadMenusForLanguage();
+
     if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
     {
         int defaultSkin = CSkinManager::Instance().FindSkinIndex(L"Skin 00 (Default)");
         pMain->ApplySkin(defaultSkin, false);
         pMain->MoveToDefaultCorner();
         if (theApp.m_cfg_data.m_show_task_bar_wnd && !pMain->IsTaskbarWndValid())
-            pMain->PostMessage(WM_COMMAND, ID_SHOW_TASK_BAR_WND, 0);
+            pMain->OpenTaskBarWnd();
+        else if (!theApp.m_cfg_data.m_show_task_bar_wnd && pMain->IsTaskbarWndValid())
+            pMain->CloseTaskBarWnd();
+        pMain->ShowWindow(SW_SHOW);
+        pMain->RefreshLanguageLive();
     }
     theApp.SaveConfig();
-
-    theApp.m_str_table.Reload();
-    CCommon::SetThreadLanguage(theApp.m_str_table.GetLanguageInfo().language_id);
-    theApp.ReloadMenusForLanguage();
 
     if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(GetParentWindow()))
     {

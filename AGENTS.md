@@ -21,7 +21,7 @@ Guia técnico completo para agentes de IA e mantenedores trabalharem com seguran
 TrafficMonitor.sln
 ├── TrafficMonitor/            # Aplicação Win32/MFC principal (x64 Release)
 │   ├── DarkModeHelper.h       # Tema escuro nativo, divisórias #464646, títulos #60CDFF, banner Sobre v1.0.0, tooltips anti-pisca/double-buffered (`MeasureBulletTooltip`), ícones vetoriais (kind 0..11, incluindo eye-off) e ApplyPairedMetricsWindowSizeAndCenter()
-│   ├── BackupManager.h        # Backup/restauração abrangente em .env (config-backup\backup.env + cópias datadas, global_cfg.ini, history_traffic.dat, plugins\*.{ini,cfg,xml,json}, skins_*\), tamanho total real, ordenação e limpeza de [skin_*]
+│   ├── BackupManager.h        # Backup/restauração abrangente em .env (config-backup\backup.env + cópias datadas, global_cfg.ini, history_traffic.dat, plugins\*.{ini,cfg,xml,json}, skins_*\), tamanho total real, ordenação, limpeza de [skin_*] e retorno ao idioma do Windows (language = ||)
 │   ├── BackupDlg.h/.cpp       # Diálogo não-modal em memória (DLGTEMPLATE) para Backup... (4 escopos localizados, padrão 7d/12:00/10 backups, seletor Mais recentes/Mais antigos primeiro, restauração seletiva ao vivo)
 │   ├── TaskbarItemOrderHelper.* # Ordem padrão canônica kDefaultBuiltinOrder[] = { 0,1,12,10,2,4,3,9,5,6,8,7,11 } e 6 itens padrão (bitmask 119)
 │   ├── ColorSettingListCtrl.* # Clique único (NM_CLICK), cursor IDC_HAND somente em células de cor e destaque piscante SetFlashRow() (#60CDFF, 3 pulsos)

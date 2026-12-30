@@ -636,6 +636,9 @@ namespace BackupManager
         }
 
         theApp.LoadConfig();
+        // Reset language to Follow System (empty) so restored backups adapt to Windows' origin language
+        theApp.m_general_data.language = LanguageInfo();
+        theApp.SaveConfig();
         return true;
     }
 
