@@ -524,7 +524,7 @@ namespace BackupManager
         ::GetLocalTime(&st);
         wchar_t tsHuman[64]{}, tsFile[64]{};
         swprintf_s(tsHuman, L"%04d-%02d-%02d %02d:%02d:%02d", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
-        swprintf_s(tsFile, L"%04d-%02d-%02d_%02d.%02d.%02d", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+        swprintf_s(tsFile, L"%02d-%02d-%04d_%02d.%02d.%02d", st.wDay, st.wMonth, st.wYear, st.wHour, st.wMinute, st.wSecond);
 
         std::wstring scopes;
         auto addScope = [&](const wchar_t* s) { if (!scopes.empty()) scopes += L","; scopes += s; };
