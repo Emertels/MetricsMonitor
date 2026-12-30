@@ -3974,12 +3974,12 @@ namespace LocalizedExtras
     inline const wchar_t* GetRestorePreviousStateLabel()
     {
         const std::wstring bcp = CurrentBcp47();
-        if (bcp == L"pt-BR" || bcp == L"pt-PT") return L"Restaurar estado anterior";
-        if (bcp.rfind(L"es", 0) == 0) return L"Restaurar estado anterior";
-        if (bcp.rfind(L"fr", 0) == 0) return L"Restaurer l'état précédent";
-        if (bcp.rfind(L"de", 0) == 0) return L"Vorherigen Zustand wiederherstellen";
-        if (bcp.rfind(L"it", 0) == 0) return L"Ripristina stato precedente";
-        if (bcp.rfind(L"nl", 0) == 0) return L"Vorige status herstellen";
+        if (bcp == L"pt-BR" || bcp == L"pt-PT") return L"Restaurar Estado Anterior";
+        if (bcp.rfind(L"es", 0) == 0) return L"Restaurar Estado Anterior";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Restaurer l'État Précédent";
+        if (bcp.rfind(L"de", 0) == 0) return L"Vorherigen Zustand Wiederherstellen";
+        if (bcp.rfind(L"it", 0) == 0) return L"Ripristina Stato Precedente";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Vorige Status Herstellen";
         if (bcp.rfind(L"ru", 0) == 0) return L"Восстановить предыдущее состояние";
         if (bcp.rfind(L"uk", 0) == 0) return L"Відновити попередній стан";
         if (bcp.rfind(L"pl", 0) == 0) return L"Przywróć poprzedni stan";
