@@ -1297,6 +1297,9 @@ namespace DarkColorDlg
         {
             auto tx = LocalizedExtras::GetColorPickerTexts();
             ::SetWindowTextW(st.hWnd, tx.title);
+            RECT rcC{};
+            ::GetClientRect(st.hWnd, &rcC);
+            ComputeLayout(st, rcC.right, rcC.bottom);
             ::InvalidateRect(st.hWnd, nullptr, FALSE);
         }
     }

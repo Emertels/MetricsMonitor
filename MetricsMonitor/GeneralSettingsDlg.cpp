@@ -1311,6 +1311,7 @@ void CGeneralSettingsDlg::OnCbnSelchangeLanguageCombo()
     CCommon::SetThreadLanguage(theApp.m_str_table.GetLanguageInfo().language_id);
     theApp.ReloadMenusForLanguage();
     DarkColorDlg::RefreshLanguageIfOpen();
+    UnifiedMetricsDlg::RefreshAllIfOpen();
 
     if (COptionsDlg* pOptions = dynamic_cast<COptionsDlg*>(GetParentWindow()))
     {
@@ -1489,6 +1490,7 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     CCommon::SetThreadLanguage(theApp.m_str_table.GetLanguageInfo().language_id);
     theApp.ReloadMenusForLanguage();
     DarkColorDlg::RefreshLanguageIfOpen();
+    UnifiedMetricsDlg::RefreshAllIfOpen();
 
     if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
     {
