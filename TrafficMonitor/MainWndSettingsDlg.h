@@ -24,6 +24,8 @@ public:
     void SyncFromControlsSilent();
     void SyncSkinSettings(const SkinSettingData& data);
     void ApplyMainWndColorsLive(const std::map<CommonDisplayItem, COLORREF>& colors);
+    void SyncWidgetExtrasLive();
+    int GetDesiredHeight() const;
 
 // Dialog data
 #ifdef AFX_DESIGN_TIME
@@ -41,17 +43,22 @@ protected:
     CComboBox2 m_double_click_combo;
     CComboBox2 m_memory_display_combo;
 
-    // Quick-access "Other Functions" section matching the tray menu (+ Close action & Factory Reset)
+    // Quick-access "Other Functions" section for widget controls & skin selection
     CButton m_other_funcs_group;
     CButton m_quick_skin_btn;
-    CButton m_quick_icon_btn;
-    CButton m_quick_history_btn;
-    CButton m_quick_plugins_btn;
-    CStatic m_close_action_icon;
-    CStatic m_close_action_label;
-    CComboBox2 m_close_action_combo;
-    CButton m_reset_factory_btn;
-    CButton m_backup_btn;
+    CButton m_reset_pos_btn;
+    CButton m_metric_texts_btn;
+    CButton m_toggle_vis_btn;
+    CButton m_chk_more_info;
+    CButton m_chk_abbreviate;
+    CStatic m_lbl_opacity;
+    CSliderCtrl m_slider_opacity;
+    CStatic m_lbl_opacity_val;
+    CStatic m_lbl_corner;
+    CComboBox2 m_cmb_corner;
+    CStatic m_lbl_margin;
+    CComboBox2 m_cmb_margin;
+    bool m_updating_widget_extras{ false };
 
 protected:
     void DrawStaticColor();
@@ -102,10 +109,12 @@ public:
     afx_msg void OnBnClickedResotreSkinDefaultButton();
     afx_msg void OnEnChangeFontSizeEdit();
     afx_msg void OnBnClickedQuickSkin();
-    afx_msg void OnBnClickedQuickIcon();
-    afx_msg void OnBnClickedQuickHistory();
-    afx_msg void OnBnClickedQuickPlugins();
-    afx_msg void OnCbnSelchangeMainCloseAction();
-    afx_msg void OnBnClickedMainResetFactory();
-    afx_msg void OnBnClickedMainBackup();
+    afx_msg void OnBnClickedResetWidgetPos();
+    afx_msg void OnBnClickedWidgetMetricTexts();
+    afx_msg void OnBnClickedToggleWidgetVis();
+    afx_msg void OnBnClickedWidgetMoreInfo();
+    afx_msg void OnBnClickedWidgetAbbreviate();
+    afx_msg void OnCbnSelchangeWidgetCorner();
+    afx_msg void OnCbnSelchangeWidgetMargin();
+    afx_msg void OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
 };

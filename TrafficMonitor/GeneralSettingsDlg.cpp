@@ -12,6 +12,9 @@
 #include "DarkModeHelper.h"
 #include "LocalizedExtras.h"
 #include "BackupManager.h"
+#include "BackupDlg.h"
+#include "WidgetDisplayItemsDlg.h"
+#include "DarkFontDlg.h"
 
 
 // CGeneralSettingsDlg dialog
@@ -63,110 +66,103 @@ void CGeneralSettingsDlg::OnSettingsApplied()
 
 namespace
 {
-    constexpr UINT IDC_RESET_FACTORY_BTN = 59950;
-    constexpr UINT IDC_CLOSE_ACTION_LABEL = 59951;
-    constexpr UINT IDC_CLOSE_ACTION_COMBO = 59952;
+    constexpr UINT IDC_GEN_OTHER_OPTS_GROUP  = 0x7700;
+    constexpr UINT IDC_GEN_QUICK_HISTORY_BTN = 0x7701;
+    constexpr UINT IDC_GEN_QUICK_PLUGINS_BTN = 0x7702;
+    constexpr UINT IDC_GEN_RESET_FACTORY_BTN = 0x7703;
+    constexpr UINT IDC_GEN_BACKUP_BTN        = 0x7704;
+    constexpr UINT IDC_GEN_CLOSE_ACTION_LBL  = 0x7705;
+    constexpr UINT IDC_GEN_CLOSE_ACTION_ICON = 0x7706;
+    constexpr UINT IDC_GEN_CLOSE_ACTION_CMB  = 0x7707;
+    constexpr UINT IDC_GEN_QUICK_ICON_BTN    = 0x7708;
+
+    CString StripMenuMnemonic(const std::wstring& s)
+    {
+        CString out;
+        for (wchar_t ch : s)
+        {
+            if (ch != L'&')
+                out.AppendChar(ch);
+        }
+        out.Trim();
+        return out;
+    }
 
     void GetResetFactoryTexts(CString& btnText, CString& confirmText, CString& doneText)
     {
         LocalizedExtras::GetResetFactoryTexts(btnText, confirmText, doneText);
     }
 
-    void LayoutResetFactoryButton(CWnd* pDlg, CButton& btn)
+    HWND FindGroupBoxContaining(CWnd* pDlg, UINT ctrlId, HWND hExclude)
     {
-        if (!pDlg || !btn.GetSafeHwnd())
-            return;
-        CWnd* pPluginBtn = pDlg->GetDlgItem(IDC_PLUGIN_MANAGE_BUTTON);
-        if (!pPluginBtn)
-            return;
-        int dpi = static_cast<int>(::GetDpiForWindow(pDlg->GetSafeHwnd()));
-        if (dpi <= 0) dpi = 96;
-        auto S = [dpi](int px) { return ::MulDiv(px, dpi, 96); };
-
-        CRect rcPlug{};
-        pPluginBtn->GetWindowRect(&rcPlug);
-        pDlg->ScreenToClient(&rcPlug);
-
-        // Give ~15% extra breathing room below the monitoring-interval row so buttons don't feel cramped
-        if (CWnd* pSpanBtn = pDlg->GetDlgItem(IDC_RESTORE_DEFAULT_TIME_SPAN_BUTTON))
+        if (!pDlg || !::IsWindow(pDlg->GetSafeHwnd()))
+            return nullptr;
+        CWnd* pCtrl = pDlg->GetDlgItem(ctrlId);
+        if (!pCtrl)
+            return nullptr;
+        CRect rcCtrl{};
+        pCtrl->GetWindowRect(&rcCtrl);
+        pDlg->ScreenToClient(&rcCtrl);
+        for (HWND h = ::GetWindow(pDlg->GetSafeHwnd(), GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
         {
-            CRect rcSpan{};
-            pSpanBtn->GetWindowRect(&rcSpan);
-            pDlg->ScreenToClient(&rcSpan);
-            int minPlugTop = rcSpan.bottom + S(12);
-            if (rcPlug.top < minPlugTop)
-            {
-                rcPlug.MoveToY(minPlugTop);
-                pPluginBtn->SetWindowPos(nullptr, rcPlug.left, rcPlug.top, rcPlug.Width(), rcPlug.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-            }
+            if (h == hExclude)
+                continue;
+            wchar_t cls[32]{};
+            ::GetClassNameW(h, cls, _countof(cls));
+            if (_wcsicmp(cls, L"Button") != 0)
+                continue;
+            LONG style = ::GetWindowLongW(h, GWL_STYLE);
+            if ((style & BS_TYPEMASK) != BS_GROUPBOX)
+                continue;
+            CRect rc{};
+            ::GetWindowRect(h, &rc);
+            pDlg->ScreenToClient(&rc);
+            if (rc.left <= rcCtrl.left && rc.right >= rcCtrl.left && rc.top <= rcCtrl.top && rc.bottom >= rcCtrl.top)
+                return h;
         }
-
-        CString txt;
-        btn.GetWindowTextW(txt);
-        int textW = 0;
-        if (HDC hdc = ::GetDC(btn.GetSafeHwnd()))
-        {
-            HFONT hFont = reinterpret_cast<HFONT>(::SendMessageW(btn.GetSafeHwnd(), WM_GETFONT, 0, 0));
-            HGDIOBJ oldF = hFont ? ::SelectObject(hdc, hFont) : nullptr;
-            RECT rcM{};
-            ::DrawTextW(hdc, txt, -1, &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
-            textW = rcM.right - rcM.left;
-            if (oldF) ::SelectObject(hdc, oldF);
-            ::ReleaseDC(btn.GetSafeHwnd(), hdc);
-        }
-        int btnW = textW + S(24);
-        btn.SetWindowPos(nullptr, rcPlug.right + S(10), rcPlug.top, btnW, rcPlug.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+        return nullptr;
     }
 
-    void LayoutCloseActionRow(CWnd* pDlg, CStatic& lbl, CComboBox2& cmb)
+    HWND FindAdvancedGroupBox(CWnd* pDlg, HWND hOtherGroup)
     {
-        if (!pDlg || !lbl.GetSafeHwnd() || !cmb.GetSafeHwnd())
-            return;
-        CWnd* pPluginBtn = pDlg->GetDlgItem(IDC_PLUGIN_MANAGE_BUTTON);
-        if (!pPluginBtn)
-            return;
-        CRect rcPlug{};
-        pPluginBtn->GetWindowRect(&rcPlug);
-        pDlg->ScreenToClient(&rcPlug);
-        CRect rcCli{};
-        pDlg->GetClientRect(&rcCli);
+        return FindGroupBoxContaining(pDlg, IDC_RESTORE_DEFAULT_TIME_SPAN_BUTTON, hOtherGroup);
+    }
 
-        int dpi = static_cast<int>(::GetDpiForWindow(pDlg->GetSafeHwnd()));
-        if (dpi <= 0) dpi = 96;
-        auto S = [dpi](int px) { return ::MulDiv(px, dpi, 96); };
+    HWND FindNotificationGroupBox(CWnd* pDlg, HWND hOtherGroup)
+    {
+        return FindGroupBoxContaining(pDlg, IDC_MBD_TEMP_TIP_CHECK, hOtherGroup);
+    }
 
-        // Size combobox snugly to the widest localized option text
-        int maxItemW = 0;
-        if (HDC hdc = ::GetDC(cmb.GetSafeHwnd()))
+    void ShiftNotificationGroupTo(CWnd* pDlg, HWND hNotif, int targetTop)
+    {
+        if (!pDlg || !hNotif || !::IsWindow(hNotif))
+            return;
+        CRect rcGrp{};
+        ::GetWindowRect(hNotif, &rcGrp);
+        pDlg->ScreenToClient(&rcGrp);
+        int dy = targetTop - rcGrp.top;
+        if (dy == 0)
+            return;
+        static const UINT kIds[] = {
+            IDC_TODAY_TRAFFIC_TIP_CHECK, IDC_TODAY_TRAFFIC_TIP_EDIT, IDC_TODAY_TRAFFIC_TIP_COMBO, IDC_TODAY_TRAFFIC_BACK_STATIC,
+            IDC_MEMORY_USAGE_TIP_CHECK, IDC_MEMORY_USAGE_TIP_EDIT, IDC_MEMORY_USAGE_BACK_STATIC,
+            IDC_CPU_TEMP_TIP_CHECK, IDC_CPU_TEMP_TIP_EDIT, IDC_CPU_TEMP_STATIC,
+            IDC_GPU_TEMP_TIP_CHECK, IDC_GPU_TEMP_TIP_EDIT, IDC_GPU_TEMP_STATIC,
+            IDC_HDD_TEMP_TIP_CHECK, IDC_HDD_TIP_EDIT, IDC_HDD_STATIC,
+            IDC_MBD_TEMP_TIP_CHECK, IDC_MBD_TEMP_TIP_EDIT, IDC_MBD_TEMP_STATIC
+        };
+        ::SetWindowPos(hNotif, nullptr, rcGrp.left, rcGrp.top + dy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        for (UINT id : kIds)
         {
-            HFONT hFont = reinterpret_cast<HFONT>(::SendMessageW(cmb.GetSafeHwnd(), WM_GETFONT, 0, 0));
-            HGDIOBJ oldF = hFont ? ::SelectObject(hdc, hFont) : nullptr;
-            int cnt = cmb.GetCount();
-            for (int i = 0; i < cnt; ++i)
+            if (CWnd* pW = pDlg->GetDlgItem(id))
             {
-                CString item;
-                cmb.GetLBText(i, item);
-                RECT rcM{};
-                ::DrawTextW(hdc, item, -1, &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
-                if ((rcM.right - rcM.left) > maxItemW)
-                    maxItemW = rcM.right - rcM.left;
+                CRect rc{};
+                pW->GetWindowRect(&rc);
+                pDlg->ScreenToClient(&rc);
+                pW->SetWindowPos(nullptr, rc.left, rc.top + dy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
             }
-            if (oldF) ::SelectObject(hdc, oldF);
-            ::ReleaseDC(cmb.GetSafeHwnd(), hdc);
         }
-
-        int y = rcPlug.bottom + S(12);
-        int lblH = S(18);
-        int cmbH = S(22);
-        int lblW = DarkMode::MeasureControlTextWidth(lbl.GetSafeHwnd()) + S(8);
-        int cmbX = rcPlug.left + lblW + S(8);
-        int cmbW = (std::max)(S(120), maxItemW + S(36));
-        int maxRight = (std::max)(cmbX + S(120), static_cast<int>(rcCli.right - S(12)));
-        if (cmbX + cmbW > maxRight)
-            cmbW = maxRight - cmbX;
-
-        lbl.SetWindowPos(nullptr, rcPlug.left, y + (cmbH - lblH) / 2, lblW, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
-        cmb.SetWindowPos(nullptr, cmbX, y, cmbW, cmbH + S(80), SWP_NOZORDER | SWP_NOACTIVATE);
+        ::InvalidateRect(hNotif, nullptr, TRUE);
     }
 
     void SwapSaveLocationRadios(CWnd* pDlg)
@@ -193,7 +189,7 @@ namespace
         int dpi = static_cast<int>(::GetDpiForWindow(pDlg->GetSafeHwnd()));
         if (dpi <= 0) dpi = 96;
         SwapSaveLocationRadios(pDlg);
-        DarkMode::AlignLabelAndCombo(pDlg, IDC_LANGUAGE_STATIC, IDC_LANGUAGE_COMBO, dpi, 120, IDC_SHOW_NOTIFY_ICON_CHECK);
+        DarkMode::AlignLabelAndCombo(pDlg, IDC_LANGUAGE_STATIC, IDC_LANGUAGE_COMBO, dpi, 120, IDC_SAVE_TO_PROGRAM_DIR_RADIO);
         DarkMode::PushRowBelow(pDlg, IDC_SAVE_TO_APPDATA_RADIO, 0, IDC_OPEN_CONFIG_PATH_BUTTON, dpi, 6);
         DarkMode::AutoSizePushButton(pDlg, IDC_OPEN_CONFIG_PATH_BUTTON, dpi, 24);
         DarkMode::PushRowBelow(pDlg, IDC_HDD_CHECK, IDC_SELECT_HDD_STATIC, IDC_SELECT_HARD_DISK_COMBO, dpi, 6);
@@ -209,6 +205,222 @@ void CGeneralSettingsDlg::PostResizeLayout()
     AlignGeneralCombos(this);
     if (m_plugin_manager_btn.GetSafeHwnd())
         m_plugin_manager_btn.ShowWindow(SW_HIDE);
+    LayoutOtherOptionsSection();
+}
+
+int CGeneralSettingsDlg::GetDesiredHeight() const
+{
+    int dpi = ::IsWindow(m_hWnd) ? static_cast<int>(::GetDpiForWindow(m_hWnd)) : 96;
+    if (dpi <= 0) dpi = 96;
+    if (m_other_opts_group.GetSafeHwnd())
+    {
+        RECT rc{};
+        ::GetWindowRect(m_other_opts_group.GetSafeHwnd(), &rc);
+        ::MapWindowPoints(nullptr, m_hWnd, reinterpret_cast<LPPOINT>(&rc), 2);
+        return rc.bottom + m_last_pos + ::MulDiv(16, dpi, 96);
+    }
+    RECT rc{};
+    if (::IsWindow(m_hWnd))
+        ::GetWindowRect(m_hWnd, &rc);
+    return (rc.bottom - rc.top) + ::MulDiv(150, dpi, 96);
+}
+
+void CGeneralSettingsDlg::CreateOtherOptionsSection()
+{
+    if (m_other_opts_group.GetSafeHwnd())
+        return;
+
+    CFont* pFont = GetFont();
+    DWORD btnStyle = WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON;
+    CRect rcZero(0, 0, 10, 10);
+
+    m_other_opts_group.Create(L"", WS_CHILD | WS_VISIBLE | BS_GROUPBOX, rcZero, this, IDC_GEN_OTHER_OPTS_GROUP);
+    m_quick_history_btn.Create(L"", btnStyle, rcZero, this, IDC_GEN_QUICK_HISTORY_BTN);
+    m_quick_plugins_btn.Create(L"", btnStyle, rcZero, this, IDC_GEN_QUICK_PLUGINS_BTN);
+    m_reset_factory_btn.Create(L"", btnStyle, rcZero, this, IDC_GEN_RESET_FACTORY_BTN);
+    m_backup_btn.Create(L"", btnStyle, rcZero, this, IDC_GEN_BACKUP_BTN);
+    m_quick_icon_btn.Create(L"", btnStyle, rcZero, this, IDC_GEN_QUICK_ICON_BTN);
+    m_close_action_icon.Create(L"", WS_CHILD | WS_VISIBLE | SS_ICON | SS_CENTERIMAGE, rcZero, this, IDC_GEN_CLOSE_ACTION_ICON);
+    m_close_action_label.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE | SS_NOTIFY, rcZero, this, IDC_GEN_CLOSE_ACTION_LBL);
+    m_close_action_combo.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST, CRect(0, 0, 220, 120), this, IDC_GEN_CLOSE_ACTION_CMB);
+
+    if (pFont)
+    {
+        m_other_opts_group.SetFont(pFont);
+        m_quick_history_btn.SetFont(pFont);
+        m_quick_plugins_btn.SetFont(pFont);
+        m_reset_factory_btn.SetFont(pFont);
+        m_backup_btn.SetFont(pFont);
+        m_quick_icon_btn.SetFont(pFont);
+        m_close_action_label.SetFont(pFont);
+        m_close_action_combo.SetFont(pFont);
+    }
+
+    m_quick_history_btn.SetIcon(theApp.GetMenuIcon(IDI_STATISTICS));
+    m_quick_plugins_btn.SetIcon(theApp.GetMenuIcon(IDI_PLUGINS));
+    m_reset_factory_btn.SetIcon(DarkMode::CreateMonochromeMenuIcon(9, theApp.DPI(16)));
+    m_backup_btn.SetIcon(DarkMode::CreateMonochromeMenuIcon(8, theApp.DPI(16)));
+    m_quick_icon_btn.SetIcon(theApp.GetMenuIcon(IDI_NOTIFY));
+    m_close_action_icon.SetIcon(DarkMode::CreateMonochromeMenuIcon(10, theApp.DPI(16)));
+    m_close_action_combo.SetMouseWheelEnable(false);
+
+    DarkMode::ApplyToControl(m_other_opts_group.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_quick_history_btn.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_quick_plugins_btn.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_reset_factory_btn.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_backup_btn.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_quick_icon_btn.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_close_action_combo.GetSafeHwnd());
+
+    UpdateOtherOptionsTexts();
+    LayoutOtherOptionsSection();
+}
+
+void CGeneralSettingsDlg::UpdateOtherOptionsTexts()
+{
+    if (!m_other_opts_group.GetSafeHwnd())
+        return;
+    m_other_opts_group.SetWindowTextW(LocalizedExtras::GetOtherOptionsTitle());
+    m_quick_history_btn.SetWindowTextW(L" " + StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_HISTORY_TRAFFIC_STATISTICS")));
+    m_quick_plugins_btn.SetWindowTextW(StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_PLUGIN_MANAGE")));
+
+    CString resetTxt, dummy1, dummy2;
+    GetResetFactoryTexts(resetTxt, dummy1, dummy2);
+    m_reset_factory_btn.SetWindowTextW(L" " + resetTxt);
+    m_backup_btn.SetWindowTextW(CString(L" ") + LocalizedExtras::GetBackupTexts().btn_label);
+    m_quick_icon_btn.SetWindowTextW(L" " + StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_CHANGE_NOTIFY_ICON")));
+
+    CString closeLbl, toTrayTxt, exitAppTxt;
+    LocalizedExtras::GetCloseActionTexts(closeLbl, toTrayTxt, exitAppTxt);
+    m_close_action_label.SetWindowTextW(closeLbl);
+    m_close_action_combo.ResetContent();
+    m_close_action_combo.AddString(toTrayTxt);
+    m_close_action_combo.AddString(exitAppTxt);
+    m_close_action_combo.SetCurSel(m_data.close_button_exits_app ? 1 : 0);
+}
+
+void CGeneralSettingsDlg::LayoutOtherOptionsSection()
+{
+    if (!m_other_opts_group.GetSafeHwnd() || !::IsWindow(m_hWnd))
+        return;
+    CWnd* pSpanBtn = GetDlgItem(IDC_RESTORE_DEFAULT_TIME_SPAN_BUTTON);
+    if (!pSpanBtn)
+        return;
+
+    int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+    if (dpi <= 0) dpi = 96;
+    auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+
+    CRect rcClient{}, rcSpan{};
+    GetClientRect(&rcClient);
+    pSpanBtn->GetWindowRect(&rcSpan);
+    ScreenToClient(&rcSpan);
+
+    int grpLeft = S(10);
+    int grpRight = rcClient.right - S(10);
+    int grpTop = rcSpan.bottom + S(22);
+
+    // Shrink the "Advanced" groupbox bottom neatly below the monitoring-interval row,
+    // keep "Notification Messages" anchored right beneath it, and place "Other Options" below Notification Messages.
+    if (HWND hAdv = FindAdvancedGroupBox(this, m_other_opts_group.GetSafeHwnd()))
+    {
+        CRect rcAdv{};
+        ::GetWindowRect(hAdv, &rcAdv);
+        ScreenToClient(&rcAdv);
+        grpLeft = rcAdv.left;
+        grpRight = rcAdv.right;
+        int newAdvH = (rcSpan.bottom + S(12)) - rcAdv.top;
+        if (newAdvH > S(40) && newAdvH != rcAdv.Height())
+        {
+            ::SetWindowPos(hAdv, nullptr, rcAdv.left, rcAdv.top, rcAdv.Width(), newAdvH, SWP_NOZORDER | SWP_NOACTIVATE);
+            ::InvalidateRect(hAdv, nullptr, TRUE);
+        }
+        int nextTop = rcAdv.top + newAdvH + S(10);
+        if (HWND hNotif = FindNotificationGroupBox(this, m_other_opts_group.GetSafeHwnd()))
+        {
+            ShiftNotificationGroupTo(this, hNotif, nextTop);
+            CRect rcNotif{};
+            ::GetWindowRect(hNotif, &rcNotif);
+            ScreenToClient(&rcNotif);
+            grpTop = rcNotif.bottom + S(10);
+        }
+        else
+        {
+            grpTop = nextTop;
+        }
+    }
+
+    int padX = S(10);
+    int padTop = S(26);
+    int colGap = S(12);
+    int rowGap = S(10);
+    int btnH = S(28);
+    int minBtnW = S(160);
+
+    // Paired grid + Change Icon (system tray icon) + Close button row at bottom:
+    // Row 1: Traffic History | Manage Plugins
+    // Row 2: Restore Factory Defaults | Backup
+    // Row 3: Change Icon
+    // Row 4 (last): Close Button [x] [combo]
+    int colW = (std::max)({ minBtnW,
+        DarkMode::MeasureControlTextWidth(m_quick_history_btn.GetSafeHwnd()) + S(46),
+        DarkMode::MeasureControlTextWidth(m_quick_plugins_btn.GetSafeHwnd()) + S(46),
+        DarkMode::MeasureControlTextWidth(m_reset_factory_btn.GetSafeHwnd()) + S(46),
+        DarkMode::MeasureControlTextWidth(m_backup_btn.GetSafeHwnd()) + S(46),
+        DarkMode::MeasureControlTextWidth(m_quick_icon_btn.GetSafeHwnd()) + S(46) });
+
+    int availW = (grpRight - grpLeft) - padX * 2 - colGap;
+    if (availW > 160 && colW * 2 > availW)
+        colW = availW / 2;
+
+    int x1 = grpLeft + padX;
+    int x2 = x1 + colW + colGap;
+    int y1 = grpTop + padTop;
+    int y2 = y1 + btnH + rowGap;
+    int y3 = y2 + btnH + rowGap;
+
+    int closeY = y3 + btnH + S(16);
+    int iconSz = S(16);
+    int lblH = S(18);
+    int cmbH = S(22);
+    int lblW = DarkMode::MeasureControlTextWidth(m_close_action_label.GetSafeHwnd()) + S(4);
+    int iconX = x1 + lblW + S(4);
+    int maxItemW = 0;
+    if (HDC hdc = ::GetDC(m_close_action_combo.GetSafeHwnd()))
+    {
+        HFONT hFont = reinterpret_cast<HFONT>(::SendMessageW(m_close_action_combo.GetSafeHwnd(), WM_GETFONT, 0, 0));
+        HGDIOBJ oldF = hFont ? ::SelectObject(hdc, hFont) : nullptr;
+        int cnt = m_close_action_combo.GetCount();
+        for (int i = 0; i < cnt; ++i)
+        {
+            CString item;
+            m_close_action_combo.GetLBText(i, item);
+            RECT rcM{};
+            ::DrawTextW(hdc, item, -1, &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+            if ((rcM.right - rcM.left) > maxItemW)
+                maxItemW = rcM.right - rcM.left;
+        }
+        if (oldF) ::SelectObject(hdc, oldF);
+        ::ReleaseDC(m_close_action_combo.GetSafeHwnd(), hdc);
+    }
+    int cmbX = iconX + iconSz + S(8);
+    int cmbW = (std::max)(S(130), maxItemW + S(36));
+    int maxRight = (std::max)(cmbX + S(120), grpRight - padX);
+    if (cmbX + cmbW > maxRight)
+        cmbW = maxRight - cmbX;
+
+    int grpH = (closeY + cmbH + S(14)) - grpTop;
+    m_other_opts_group.SetWindowPos(nullptr, grpLeft, grpTop, grpRight - grpLeft, grpH, SWP_NOZORDER | SWP_NOACTIVATE);
+
+    m_quick_history_btn.SetWindowPos(nullptr, x1, y1, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_quick_plugins_btn.SetWindowPos(nullptr, x2, y1, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_reset_factory_btn.SetWindowPos(nullptr, x1, y2, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_backup_btn.SetWindowPos(nullptr, x2, y2, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_quick_icon_btn.SetWindowPos(nullptr, x1, y3, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_close_action_label.SetWindowPos(nullptr, x1, closeY + (cmbH - lblH) / 2, lblW, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_close_action_icon.SetWindowPos(nullptr, iconX, closeY + (cmbH - iconSz) / 2, iconSz, iconSz, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_close_action_combo.SetWindowPos(nullptr, cmbX, closeY, cmbW, cmbH + S(80), SWP_NOZORDER | SWP_NOACTIVATE);
+    m_other_opts_group.Invalidate(FALSE);
 }
 
 bool CGeneralSettingsDlg::InitializeControls()
@@ -388,8 +600,12 @@ BEGIN_MESSAGE_MAP(CGeneralSettingsDlg, CTabDlg)
     ON_BN_CLICKED(IDC_SHOW_NOTIFY_ICON_CHECK, &CGeneralSettingsDlg::OnBnClickedShowNotifyIconCheck)
     ON_BN_CLICKED(IDC_SELECT_CONNECTIONS_BUTTON, &CGeneralSettingsDlg::OnBnClickedSelectConnectionsButton)
     ON_BN_CLICKED(IDC_RESET_AUTO_RUN_BUTTON, &CGeneralSettingsDlg::OnBnClickedResetAutoRunButton)
-    ON_BN_CLICKED(IDC_RESET_FACTORY_BTN, &CGeneralSettingsDlg::OnBnClickedResetFactory)
-    ON_CBN_SELCHANGE(IDC_CLOSE_ACTION_COMBO, &CGeneralSettingsDlg::OnCbnSelchangeCloseActionCombo)
+    ON_BN_CLICKED(IDC_GEN_QUICK_HISTORY_BTN, &CGeneralSettingsDlg::OnBnClickedQuickHistory)
+    ON_BN_CLICKED(IDC_GEN_QUICK_PLUGINS_BTN, &CGeneralSettingsDlg::OnBnClickedQuickPlugins)
+    ON_BN_CLICKED(IDC_GEN_QUICK_ICON_BTN, &CGeneralSettingsDlg::OnBnClickedQuickIcon)
+    ON_BN_CLICKED(IDC_GEN_RESET_FACTORY_BTN, &CGeneralSettingsDlg::OnBnClickedResetFactory)
+    ON_BN_CLICKED(IDC_GEN_BACKUP_BTN, &CGeneralSettingsDlg::OnBnClickedBackup)
+    ON_CBN_SELCHANGE(IDC_GEN_CLOSE_ACTION_CMB, &CGeneralSettingsDlg::OnCbnSelchangeCloseActionCombo)
     ON_EN_CHANGE(IDC_MONITOR_SPAN_EDIT, &CGeneralSettingsDlg::OnEnChangeMonitorSpanEdit)
     ON_MESSAGE(WM_SPIN_EDIT_POS_CHANGED, &CGeneralSettingsDlg::OnSpinEditPosChanged)
     ON_BN_CLICKED(IDC_AUTO_RUN_METHOD_REGESTRY_RADIO, &CGeneralSettingsDlg::OnBnClickedAutoRunMethodRegestryRadio)
@@ -511,7 +727,7 @@ BOOL CGeneralSettingsDlg::OnInitDialog()
 
     m_toolTip.Create(this);
     DarkMode::ApplyToTooltip(m_toolTip.GetSafeHwnd());
-    m_toolTip.SetMaxTipWidth(theApp.DPI(300));
+    m_toolTip.SetMaxTipWidth(theApp.DPI(900));
     m_toolTip.AddTool(GetDlgItem(IDC_SHOW_ALL_CONNECTION_CHECK), CCommon::LoadText(IDS_SHOW_ALL_INFO_TIP));
     m_toolTip.AddTool(GetDlgItem(IDC_SAVE_TO_APPDATA_RADIO), theApp.m_appdata_dir.c_str());
     m_toolTip.AddTool(GetDlgItem(IDC_SAVE_TO_PROGRAM_DIR_RADIO), theApp.m_module_dir.c_str());
@@ -610,8 +826,30 @@ BOOL CGeneralSettingsDlg::OnInitDialog()
 
     m_plugin_manager_btn.ShowWindow(SW_HIDE);
     m_plugin_manager_btn.EnableWindow(FALSE);
-    // Close button action, Factory Reset, and Plugin Manager now live in Main Window -> Other Functions
+    // Traffic History, Plugin Manager, Factory Reset, Backup, and Close action live in Other Options below Advanced
     AlignGeneralCombos(this);
+    CreateOtherOptionsSection();
+    {
+        auto tips = LocalizedExtras::GetUiTips();
+        auto addTip = [&](CWnd* pW, const wchar_t* txt) {
+            if (pW && ::IsWindow(pW->GetSafeHwnd())) m_toolTip.AddTool(pW, txt);
+        };
+        addTip(&m_quick_history_btn, tips.history);
+        addTip(&m_quick_plugins_btn, tips.plugins);
+        addTip(&m_quick_icon_btn, tips.icon);
+        addTip(&m_reset_factory_btn, tips.reset_factory);
+        addTip(&m_backup_btn, tips.backup);
+        addTip(&m_close_action_label, tips.close_action);
+        addTip(&m_close_action_combo, tips.close_action);
+        addTip(GetDlgItem(IDC_CHECK_NOW_BUTTON), tips.gen_check_upd);
+        addTip(GetDlgItem(IDC_OPEN_CONFIG_PATH_BUTTON), tips.gen_open_cfg);
+        addTip(GetDlgItem(IDC_SELECT_CONNECTIONS_BUTTON), tips.gen_select_conn);
+        addTip(GetDlgItem(IDC_LANGUAGE_COMBO), tips.gen_lang);
+        addTip(GetDlgItem(IDC_CPU_CHECK), tips.gen_hw_sensor);
+        addTip(GetDlgItem(IDC_GPU_CHECK), tips.gen_hw_sensor);
+        addTip(GetDlgItem(IDC_HDD_CHECK), tips.gen_hw_sensor);
+        addTip(GetDlgItem(IDC_MBD_CHECK), tips.gen_hw_sensor);
+    }
 
     return TRUE;  // return TRUE unless you set the focus to a control
                   // Exception: OCX property pages should return FALSE
@@ -891,6 +1129,7 @@ void CGeneralSettingsDlg::OnBnClickedCpuCheck()
         CheckDlgButton(IDC_CPU_CHECK, FALSE);
     }
     m_data.SetHardwareEnable(HI_CPU, checked);
+    SetControlEnable();
 }
 
 
@@ -936,7 +1175,13 @@ void CGeneralSettingsDlg::OnBnClickedMbdCheck()
 
 void CGeneralSettingsDlg::OnCbnSelchangeSelectCpuCombo()
 {
-    // TODO: Add control notification handler code here
+    int sel = m_select_cpu_combo.GetCurSel();
+    if (sel == 0)
+    {
+        // Store language-independent canonical key for average CPU temperature
+        m_data.cpu_core_name = L"Core Average";
+        return;
+    }
     CString cpu_core_name;
     m_select_cpu_combo.GetWindowText(cpu_core_name);
     m_data.cpu_core_name = cpu_core_name.GetString();
@@ -1022,7 +1267,9 @@ void CGeneralSettingsDlg::OnBnClickedResetAutoRunButton()
 
 void CGeneralSettingsDlg::OnEnChangeMonitorSpanEdit()
 {
-    m_data.monitor_time_span = m_monitor_span_edit.GetValue();
+    int span = m_monitor_span_edit.GetValue();
+    if (span >= MONITOR_TIME_SPAN_MIN && span <= MONITOR_TIME_SPAN_MAX)
+        m_data.monitor_time_span = span;
 }
 
 void CGeneralSettingsDlg::OnBnClickedAutoRunMethodRegestryRadio()
@@ -1105,36 +1352,65 @@ void CGeneralSettingsDlg::RefreshComboTexts()
     {
         m_toolTip.UpdateTipText(CCommon::LoadText(IDS_SHOW_ALL_INFO_TIP), GetDlgItem(IDC_SHOW_ALL_CONNECTION_CHECK));
         AddOrUpdateAutoRunTooltip(false);
+        auto tips = LocalizedExtras::GetUiTips();
+        auto updTip = [&](CWnd* pW, const wchar_t* txt) {
+            if (pW && ::IsWindow(pW->GetSafeHwnd())) m_toolTip.UpdateTipText(txt, pW);
+        };
+        updTip(&m_quick_history_btn, tips.history);
+        updTip(&m_quick_plugins_btn, tips.plugins);
+        updTip(&m_quick_icon_btn, tips.icon);
+        updTip(&m_reset_factory_btn, tips.reset_factory);
+        updTip(&m_backup_btn, tips.backup);
+        updTip(&m_close_action_label, tips.close_action);
+        updTip(&m_close_action_combo, tips.close_action);
+        updTip(GetDlgItem(IDC_CHECK_NOW_BUTTON), tips.gen_check_upd);
+        updTip(GetDlgItem(IDC_OPEN_CONFIG_PATH_BUTTON), tips.gen_open_cfg);
+        updTip(GetDlgItem(IDC_SELECT_CONNECTIONS_BUTTON), tips.gen_select_conn);
+        updTip(GetDlgItem(IDC_LANGUAGE_COMBO), tips.gen_lang);
+        updTip(GetDlgItem(IDC_CPU_CHECK), tips.gen_hw_sensor);
+        updTip(GetDlgItem(IDC_GPU_CHECK), tips.gen_hw_sensor);
+        updTip(GetDlgItem(IDC_HDD_CHECK), tips.gen_hw_sensor);
+        updTip(GetDlgItem(IDC_MBD_CHECK), tips.gen_hw_sensor);
     }
 
     m_refreshing_lang = prev;
 
-    CString resetTxt, dummy1, dummy2;
-    GetResetFactoryTexts(resetTxt, dummy1, dummy2);
-    if (m_reset_factory_btn.GetSafeHwnd())
-    {
-        m_reset_factory_btn.SetWindowTextW(resetTxt);
-        LayoutResetFactoryButton(this, m_reset_factory_btn);
-    }
-    if (m_close_action_label.GetSafeHwnd() && m_close_action_combo.GetSafeHwnd())
-    {
-        CString closeLbl, toTrayTxt, exitAppTxt;
-        LocalizedExtras::GetCloseActionTexts(closeLbl, toTrayTxt, exitAppTxt);
-        int sel = m_close_action_combo.GetCurSel();
-        m_close_action_label.SetWindowTextW(closeLbl);
-        m_close_action_combo.ResetContent();
-        m_close_action_combo.AddString(toTrayTxt);
-        m_close_action_combo.AddString(exitAppTxt);
-        m_close_action_combo.SetCurSel(sel == 1 ? 1 : 0);
-        LayoutCloseActionRow(this, m_close_action_label, m_close_action_combo);
-    }
+    UpdateOtherOptionsTexts();
+    LayoutOtherOptionsSection();
     AlignGeneralCombos(this);
+}
+
+void CGeneralSettingsDlg::OnBnClickedQuickHistory()
+{
+    if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
+        pMain->PostMessage(WM_COMMAND, ID_TRAFFIC_HISTORY, 0);
+}
+
+void CGeneralSettingsDlg::OnBnClickedQuickPlugins()
+{
+    if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
+        pMain->PostMessage(WM_COMMAND, ID_PLUGIN_MANAGE, 0);
+}
+
+void CGeneralSettingsDlg::OnBnClickedQuickIcon()
+{
+    if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
+        pMain->PostMessage(WM_COMMAND, ID_CHANGE_NOTIFY_ICON, 0);
+}
+
+void CGeneralSettingsDlg::OnBnClickedBackup()
+{
+    CBackupManagerDlg::OpenOrFocus();
 }
 
 void CGeneralSettingsDlg::OnCbnSelchangeCloseActionCombo()
 {
-    if (m_close_action_combo.GetSafeHwnd())
-        m_data.close_button_exits_app = (m_close_action_combo.GetCurSel() == 1);
+    if (!m_close_action_combo.GetSafeHwnd())
+        return;
+    bool exits = (m_close_action_combo.GetCurSel() == 1);
+    m_data.close_button_exits_app = exits;
+    theApp.m_general_data.close_button_exits_app = exits;
+    theApp.SaveConfig();
 }
 
 void CGeneralSettingsDlg::OnBnClickedResetFactory()
@@ -1144,10 +1420,11 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     if (CCommon::MessageBoxDark(m_hWnd, confirmTxt, APP_NAME, MB_YESNO | MB_ICONWARNING) != IDYES)
         return;
 
-    // Save unified .env backup inside config-backup\ folder before resetting
+    // Save unified .zip backup inside config-backup\ folder before resetting
     std::wstring backupCfgPath;
     if (!BackupManager::CreateBackup(&backupCfgPath, true))
-        backupCfgPath = BackupManager::GetBackupDir() + L"\\backup.env";
+        backupCfgPath = BackupManager::GetBackupDir() + L"\\backup.zip";
+    const __int64 savedBackupUnix = theApp.m_general_data.backup_last_run_unix;
 
     // Reset runtime settings to clean factory defaults (auto-detect Windows language, default to program directory)
     if (CCommon::FileExist(theApp.m_config_path.c_str()))
@@ -1159,6 +1436,7 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     theApp.m_taskbar_data = TaskBarSettingData();
     theApp.m_general_data = GeneralSettingData();
     theApp.LoadConfig();
+    theApp.m_general_data.backup_last_run_unix = savedBackupUnix;
     theApp.m_general_data.portable_mode = theApp.m_module_dir_writable;
     theApp.m_cfg_data.m_skin_name = L"Skin 00 (Default)";
     theApp.m_cfg_data.m_show_more_info = true;
@@ -1168,7 +1446,11 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     theApp.m_cfg_data.skin_auto_adapt = true;
     theApp.m_cfg_data.skin_name_dark_mode = L"Skin 00 (Default)";
     theApp.m_cfg_data.skin_name_light_mode = L"Skin 01 (Blue)";
-    theApp.m_general_data.abbreviate_metric_names = true;
+    theApp.m_general_data.abbreviate_metric_names = false;
+    theApp.m_general_data.abbreviate_taskbar_metric_names = false;
+    theApp.m_cfg_data.m_widget_default_corner = 0;
+    theApp.m_cfg_data.m_widget_corner_margin_mm = 15;
+    theApp.m_cfg_data.m_widget_hidden_items.FromInt(0);
     theApp.m_taskbar_data.show_status_bar = false;
     theApp.m_taskbar_data.show_netspeed_figure = false;
     theApp.m_general_data.hardware_monitor_item = HI_CPU | HI_GPU | HI_HDD | HI_MBD;
@@ -1176,7 +1458,9 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     theApp.m_general_data.backup_max_count = 10;
     theApp.m_general_data.language = LanguageInfo(); // Always follow Windows origin language on reset
 
-    for (const wchar_t* dlgName : { L"SetItemOrderDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_MainWnd", L"TaskbarColorDlg", L"MainWndColorDlg", L"SkinDlg" })
+    WidgetDisplayItemsDlg::CloseIfOpen();
+    CDarkFontDlg::CloseAll();
+    for (const wchar_t* dlgName : { L"SetItemOrderDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_Main", L"TaskbarColorDlg", L"MainWndColorDlg", L"SkinDlg" })
     {
         HWND hDlg = CBaseDialog::GetUniqueHandel(dlgName);
         if (hDlg != NULL && ::IsWindow(hDlg))
@@ -1198,11 +1482,20 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     {
         int defaultSkin = CSkinManager::Instance().FindSkinIndex(L"Skin 00 (Default)");
         pMain->ApplySkin(defaultSkin, false);
+        theApp.m_main_wnd_data.font.size = 10;
+        theApp.m_taskbar_data.font.size = 10;
+        CSkinManager::Instance().AddSkinSettingData(L"Skin 00 (Default)", theApp.m_main_wnd_data.ToSkinSettingData());
+        CSkinManager::Instance().Save();
+        pMain->SetTextFont();
+        pMain->LoadBackGroundImage();
+        pMain->SetItemPosition();
         pMain->MoveToDefaultCorner();
         if (theApp.m_cfg_data.m_show_task_bar_wnd && !pMain->IsTaskbarWndValid())
             pMain->OpenTaskBarWnd();
         else if (!theApp.m_cfg_data.m_show_task_bar_wnd && pMain->IsTaskbarWndValid())
             pMain->CloseTaskBarWnd();
+        if (pMain->GetTaskbarWindow())
+            pMain->GetTaskbarWindow()->ApplySettings();
         pMain->ShowWindow(SW_SHOW);
         pMain->RefreshLanguageLive();
     }

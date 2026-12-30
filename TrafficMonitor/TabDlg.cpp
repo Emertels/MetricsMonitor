@@ -57,8 +57,9 @@ BOOL CTabDlg::OnInitDialog()
 {
     CBaseDialog::OnInitDialog();
 
-    // TODO:  Add extra initialization here
-    // Use consistent dark background for tab pages
+    // Permanently disable native 17px Win32 scrollbars; ThinScroll renders our slim blue overlay instead
+    ModifyStyle(WS_VSCROLL | WS_HSCROLL, 0);
+    ShowScrollBar(SB_BOTH, FALSE);
     SetBackgroundColor(DarkMode::BG_COLOR);
 
     return TRUE;  // return TRUE unless you set the focus to a control
@@ -77,70 +78,122 @@ CWnd* CTabDlg::GetParentWindow()
 
 void CTabDlg::SetScrollbarInfo(int nPage, int nMax)
 {
-    m_last_page = nPage;
-    m_last_max = nMax;
-    // Get scrollbar state
-    SCROLLINFO scrollinfo;
-    GetScrollInfo(SB_VERT, &scrollinfo, SIF_ALL);
-    if (m_scroll_enable)
-        m_last_pos = scrollinfo.nPos - scrollinfo.nMin;     // If scrolling is enabled, record the current scroll position
-    else
-        m_scroll_enable = true;                             // Otherwise, enable scrolling
-    int reset_pos = m_last_pos;
-    // Bounds check for new scroll state after parent window OnSize
     if (nMax < 0) nMax = 0;
-    if (m_last_pos > nMax - nPage) m_last_pos = nMax - nPage;
-    if (m_last_pos < 0) m_last_pos = 0;
-    // Set scrollbar state
-    scrollinfo.nMin = 0;                // Set start pos of scrollable content in the window
-    scrollinfo.nMax = nMax;             // Set end pos of scrollable content in the window
-    scrollinfo.nPage = nPage;           // Set height of the actual displayed content area
-    scrollinfo.nPos = m_last_pos;       // Set top pos of the current actual displayed content area
-    SetScrollInfo(SB_VERT, &scrollinfo, SIF_ALL);
-    // Reset scroll
+    if (nPage < 0) nPage = 0;
+    int reset_pos = m_last_pos;
+    m_last_page = nPage;
+    m_scroll_enable = (nMax > 0);
+
+    // Never call SetScrollInfo(SB_VERT, ..., TRUE) — that re-shows Windows' square native scrollbar intermittently!
+    // Reset scroll strictly to 0 before DynamicLayout so every child bottom measurement is exact and drift-free.
     if (reset_pos != 0)
         ScrollWindow(0, reset_pos);
-    // Handle OnSize response on behalf of the framework (after SetScrollInfo determines and sets scrollbar visibility for the new state)
-    CBaseDialog::ResizeDynamicLayout(); // This method ignores scrolling when updating control positions and causes misalignment; call when scroll is 0 to avoid this issue
+    m_last_pos = 0;
+    CBaseDialog::ResizeDynamicLayout();
     PostResizeLayout();
-    // Perform scrolling
+
+    if (nMax > 0 && ::IsWindow(m_hWnd))
+    {
+        // Measure true bottom of visible direct children at scroll=0 so scrolling always reaches exact top & bottom
+        int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+        if (dpi <= 0) dpi = 96;
+        int measuredBottom = 0;
+        for (HWND h = ::GetWindow(m_hWnd, GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
+        {
+            if (!::IsWindowVisible(h))
+                continue;
+            wchar_t cls[32]{};
+            ::GetClassNameW(h, cls, _countof(cls));
+            if (_wcsicmp(cls, L"tooltips_class32") == 0)
+                continue;
+            RECT rc{};
+            ::GetWindowRect(h, &rc);
+            ::MapWindowPoints(nullptr, m_hWnd, reinterpret_cast<LPPOINT>(&rc), 2);
+            if (rc.bottom > measuredBottom)
+                measuredBottom = rc.bottom;
+        }
+        m_last_max = (measuredBottom > 0) ? (measuredBottom + ::MulDiv(16, dpi, 96)) : nMax;
+    }
+    else
+    {
+        m_last_max = nMax;
+    }
+
+    int maxPos = (std::max)(0, m_last_max - m_last_page);
+    m_last_pos = (std::max)(0, (std::min)(maxPos, reset_pos));
     if (m_last_pos != 0)
         ScrollWindow(0, -m_last_pos);
+    SyncThinScrollBar();
+}
+
+void CTabDlg::SyncThinScrollBar()
+{
+    if (!::IsWindow(m_hWnd))
+        return;
+    HWND hParent = ::GetParent(m_hWnd);
+    if (!hParent || !::IsWindow(hParent))
+        return;
+    bool need = m_scroll_enable && (m_last_max > m_last_page) && (m_last_page > 0) && (::IsWindowVisible(m_hWnd) != FALSE);
+    if (!need)
+    {
+        if (m_thin_vscroll && ::IsWindow(m_thin_vscroll) && m_thin_last_vis)
+        {
+            m_thin_last_vis = false;
+            ::ShowWindow(m_thin_vscroll, SW_HIDE);
+        }
+        return;
+    }
+    if (!m_thin_vscroll || !::IsWindow(m_thin_vscroll))
+    {
+        m_thin_last_vis = false;
+        ::SetRectEmpty(&m_thin_last_rect);
+        m_thin_vscroll = DarkMode::ThinScroll::CreateOverlay(hParent, false, [this](int newPos) {
+            ScrollWindowSimple(newPos, true);
+        });
+    }
+    if (!m_thin_vscroll)
+        return;
+    int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+    if (dpi <= 0) dpi = 96;
+    int barW = ::MulDiv(10, dpi, 96);
+    RECT rcTab{};
+    ::GetWindowRect(m_hWnd, &rcTab);
+    ::MapWindowPoints(nullptr, hParent, reinterpret_cast<LPPOINT>(&rcTab), 2);
+    RECT rcBar{ rcTab.right - barW, rcTab.top, rcTab.right, (std::max)(rcTab.top + 1, rcTab.bottom) };
+    // Avoid calling SetWindowPos on every drag pixel (prevents micro-stutter / stuck frames)
+    if (!::EqualRect(&rcBar, &m_thin_last_rect) || !m_thin_last_vis)
+    {
+        m_thin_last_rect = rcBar;
+        m_thin_last_vis = true;
+        ::SetWindowPos(m_thin_vscroll, HWND_TOP, rcBar.left, rcBar.top, rcBar.right - rcBar.left, rcBar.bottom - rcBar.top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    }
+    DarkMode::ThinScroll::UpdateState(m_thin_vscroll, 0, m_last_max, m_last_page, m_last_pos, 0);
 }
 
 void CTabDlg::ScrollWindowSimple(int step, bool absolute)
 {
-    SCROLLINFO scrollinfo;
-    GetScrollInfo(SB_VERT, &scrollinfo, SIF_ALL);
     if (step == INT_MAX)
-        step = scrollinfo.nPage;
+        step = m_last_page;
     if (step == INT_MIN)
-        step = -static_cast<int>(scrollinfo.nPage);
-    int offset_diff = scrollinfo.nMax - static_cast<int>(scrollinfo.nPage);
-    if (offset_diff < 0)    //nMax should always be >= nPage; when nMax == nPage there is no scrollbar
-        offset_diff = 0;
+        step = -m_last_page;
+    int maxPos = (std::max)(0, m_last_max - m_last_page);
+    int newPos = m_last_pos;
     if (!absolute)
-        scrollinfo.nPos -= step;
+        newPos = m_last_pos - step;
     else
+        newPos = (step < 0) ? maxPos : step;
+
+    if (newPos < 0) newPos = 0;
+    if (newPos > maxPos) newPos = maxPos;
+
+    int delta = m_last_pos - newPos;
+    if (delta != 0)
     {
-        if (step < 0)               // For absolute position, step = -1 scrolls to the bottom
-            step = offset_diff;
-        scrollinfo.nPos = step;     // At this point, stpe is the target absolute position
-        step = m_last_pos - step;   // Convert the parameter's absolute position to an offset and continue processing
+        m_last_pos = newPos;
+        ScrollWindow(0, delta);
+        ::UpdateWindow(m_hWnd);
     }
-    if (scrollinfo.nPos < scrollinfo.nMin)                                          // Clamp nPos to at least minimum nMin
-    {
-        step -= scrollinfo.nMin - scrollinfo.nPos;
-        scrollinfo.nPos = scrollinfo.nMin;
-    }
-    if (scrollinfo.nPos > offset_diff)     // Clamp nPos to at most maximum nMax - nPage
-    {
-        step += scrollinfo.nPos - offset_diff;
-        scrollinfo.nPos = offset_diff;
-    }
-    SetScrollInfo(SB_VERT, &scrollinfo, SIF_ALL);
-    m_last_pos = scrollinfo.nPos;
-    ScrollWindow(0, step);
+    SyncThinScrollBar();
 }
 
 void CTabDlg::EnableDlgCtrl(UINT id, bool enable)
@@ -161,6 +214,8 @@ BEGIN_MESSAGE_MAP(CTabDlg, CBaseDialog)
     ON_WM_VSCROLL()
     ON_WM_MOUSEWHEEL()
     ON_WM_SIZE()
+    ON_WM_SHOWWINDOW()
+    ON_WM_DESTROY()
 END_MESSAGE_MAP()
 
 
@@ -223,14 +278,16 @@ void CTabDlg::OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)
 
 BOOL CTabDlg::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
 {
-    // TODO: Add message handler code here and/or call default
-    if (m_scroll_enable)
+    if (m_scroll_enable && m_last_max > m_last_page)
     {
-        int step = theApp.DPI(64) * zDelta / 120;
-        ScrollWindowSimple(step);
-        SCROLLINFO scrollinfo;
-        GetScrollInfo(SB_VERT, &scrollinfo, SIF_ALL);
-        m_last_pos = scrollinfo.nPos;
+        m_wheel_accum += static_cast<int>(zDelta) * theApp.DPI(64);
+        int step = m_wheel_accum / WHEEL_DELTA;
+        if (step != 0)
+        {
+            m_wheel_accum -= step * WHEEL_DELTA;
+            ScrollWindowSimple(step);
+        }
+        return TRUE;
     }
 
     return CBaseDialog::OnMouseWheel(nFlags, zDelta, pt);
@@ -247,10 +304,7 @@ void CTabDlg::OnOK()
 
 bool CTabDlg::IsScrollBarVisible()
 {
-    SCROLLINFO scrollinfo;
-    GetScrollInfo(SB_VERT, &scrollinfo, SIF_ALL);
-    bool visible = scrollinfo.nPage < scrollinfo.nMax;
-    return visible;
+    return m_scroll_enable && (m_last_page > 0) && (m_last_max > m_last_page);
 }
 
 void CTabDlg::RefreshLanguage()
@@ -291,4 +345,29 @@ void CTabDlg::OnSize(UINT nType, int cx, int cy)
 
     // TODO: Add message handler code here
     SetControlMouseWheelEnable(!IsScrollBarVisible());      //If scrollbars are shown, disable mouse wheel handling on the control so the wheel scrolls the window
+    SyncThinScrollBar();
+}
+
+void CTabDlg::OnShowWindow(BOOL bShow, UINT nStatus)
+{
+    CBaseDialog::OnShowWindow(bShow, nStatus);
+    if (!bShow && m_thin_vscroll && ::IsWindow(m_thin_vscroll))
+    {
+        m_thin_last_vis = false;
+        ::ShowWindow(m_thin_vscroll, SW_HIDE);
+    }
+    else if (bShow)
+        SyncThinScrollBar();
+}
+
+void CTabDlg::OnDestroy()
+{
+    if (m_thin_vscroll && ::IsWindow(m_thin_vscroll))
+    {
+        ::DestroyWindow(m_thin_vscroll);
+        m_thin_vscroll = nullptr;
+        m_thin_last_vis = false;
+        ::SetRectEmpty(&m_thin_last_rect);
+    }
+    CBaseDialog::OnDestroy();
 }

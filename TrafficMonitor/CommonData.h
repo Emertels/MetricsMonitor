@@ -194,6 +194,9 @@ struct MainConfigData
 
     int m_position_x;   //Window position x coordinate
     int m_position_y;   //Window position y coordinate
+    int m_widget_default_corner{ 0 };   // 0: bottom-right, 1: bottom-left, 2: top-right, 3: top-left
+    int m_widget_corner_margin_mm{ 15 }; // Default margin from screen edge/taskbar (5..25 mm = 0.5..2.5 cm, default 15 mm = 1.5 cm)
+    DisplayItemSet m_widget_hidden_items; // Independent Desktop Widget hidden built-in items (default: empty = show all skin items)
 
     bool m_auto_select{ false };    //Auto select connection
     bool m_select_all{ false };     //Sum network speeds across all connections
@@ -393,7 +396,8 @@ struct GeneralSettingData
 
     std::wstring hard_disk_name;        //Name of the disk to monitor
     bool close_button_exits_app{ false }; // false: close Options back to system tray (default); true: exit app
-    bool abbreviate_metric_names{ true };  // false: full metric names; true: compact abbreviations (MEM, HDD, PL.M/MBD)
+    bool abbreviate_metric_names{ false };          // false: full metric names (default); true: compact abbreviations
+    bool abbreviate_taskbar_metric_names{ false };  // false: full taskbar metric labels (default); true: abbreviated via Metric Texts checkbox
     // Scheduled full-interface .env backup settings
     bool backup_auto_enable{ true };
     int backup_interval_days{ 7 };

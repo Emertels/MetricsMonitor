@@ -6,6 +6,7 @@
 class CDarkCheckListBox : public CCheckListBox
 {
 public:
+    void SetFlashRow(int row, bool on);
     virtual BOOL OnChildNotify(UINT message, WPARAM wParam, LPARAM lParam, LRESULT* pResult) override;
     virtual void DrawItem(LPDRAWITEMSTRUCT lpDIS) override;
     virtual void DrawCheck(CDC* pDC, CRect rect, INT nCheck);
@@ -15,6 +16,9 @@ public:
     afx_msg void OnNcPaint();
     afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
     afx_msg void OnLButtonDblClk(UINT nFlags, CPoint point);
+private:
+    int m_flash_row{ -1 };
+    bool m_flash_on{ false };
 };
 
 // CSetItemOrderDlg dialog
@@ -61,6 +65,8 @@ protected:
     void ApplyLive();
     int m_right_btn_w{};
     int m_min_list_w{};
+    int m_flash_row{ -1 };
+    int m_flash_ticks{};
     std::function<void(const std::vector<int>&, const DisplayItemSet&, const StringSet&)> m_apply_cb;
 
     bool GetItemChecked(CommonDisplayItem item);
@@ -79,5 +85,8 @@ public:
     afx_msg void OnCheckChanged();
     afx_msg HBRUSH OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor);
     afx_msg void OnSize(UINT nType, int cx, int cy);
+    afx_msg void OnTimer(UINT_PTR nIDEvent);
+    afx_msg void OnDestroy();
+    void FlashItem(CommonDisplayItem item);
     virtual void OnOK();
 };

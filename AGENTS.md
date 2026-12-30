@@ -1,4 +1,4 @@
-# AGENTS.md — Referência Técnica / Technical Reference (MetricsMonitor V1.0.0)
+# AGENTS.md — Referência Técnica / Technical Reference (MetricsMonitor V1.1.0)
 
 **Português (Brasil)** abaixo • **[English section below](#-english-technical-reference)**
 
@@ -6,50 +6,45 @@
 
 # Referência Técnica (Português — Brasil)
 
-Guia técnico completo para agentes de IA e mantenedores trabalharem com segurança neste repositório (**versão completa x64 portátil**, idioma principal **pt-BR**, inglês complementar, `en-US` como fallback em tempo de execução, **baseado na `V1.86` original** e reformulado como **`V1.0.0`**).
+Guia técnico completo para agentes de IA e mantenedores trabalharem com segurança neste repositório (**versão completa x64 portátil**, idioma principal **pt-BR**, inglês complementar, `en-US` como fallback em tempo de execução, **baseado na `V1.86` original** e atualizado em **`V1.1.0`**).
 
 ## 1. Arquitetura e escopo
 
 - **Solução ativa:** `TrafficMonitor.sln` (projetos `MetricsMonitor`, `OpenHardwareMonitorApi` e `PluginDemo`). A variante Lite (`TrafficMonitor_Lite.sln`) foi removida.
 - **Stack:** C++17 / Win32 / MFC / Direct2D (`D2D1`) / GDI+ (`v143`, Unicode) + wrapper/bridge gerenciado C++/CLI (`OpenHardwareMonitorApi.dll`) sobre `LibreHardwareMonitorLib.dll` `0.9.6.0` (`.NET Framework 4.7.2`).
-- **Versão:** definida em `TrafficMonitor/stdafx.h` (`#define VERSION L"1.0.0"`), exibida como **`v1.0.0`** no banner (`DarkModeHelper.h`: `L"v" VERSION L"  \u2022  x64 Portable"`) e nos `TXT_ABOUT_VERSION` aplicáveis em `language/*.ini`, e espelhada em `TrafficMonitor/TrafficMonitor.rc`, `README.md`, `README_en-us.md`, `CHANGELOG.md` e `CHANGELOG_en-us.md`.
-- **Canal oficial e atualizador:** exclusivamente `https://github.com/Emertels/MetricsMonitor`. Sem Gitee, sem e-mails externos e sem créditos de tradutores dentro da UI (`TRANSLATOR = ""`); créditos originais (`zhongyang219`, licença Anti 996) preservados apenas no rodapé dos READMEs e em `LICENSE`.
-- **Idioma de código:** **3.408 comentários** em chinês em **166 arquivos C/C++** (além de filtros `.vcxproj.filters`, comentários `.rc`/`.rc2` e `.bat`) foram padronizados para **inglês**. Mantenha novos comentários sempre em inglês.
+- **Versão:** definida em `TrafficMonitor/stdafx.h` (`#define VERSION L"1.1.0"`), exibida como **`v1.1.0 • x64 Portable`** no banner (`DarkModeHelper.h`) e nos `TXT_ABOUT_VERSION` dos `language/*.ini` (`MetricsMonitor • v1.1.0 (x64)`), espelhada em `TrafficMonitor/TrafficMonitor.rc`, `README.md`, `README_en-us.md`, `CHANGELOG.md` e `CHANGELOG_en-us.md`.
+- **Canal oficial e atualizador:** exclusivamente `https://github.com/Emertels/MetricsMonitor` (`UpdateDlg.h` nativo escuro com progresso azul em tempo real, fechamento assistido e opção **Forçar atualização**). Sem Gitee, sem e-mails externos e sem créditos de tradutores dentro da UI (`TRANSLATOR = ""`); créditos originais (`zhongyang219`, licença Anti 996) preservados em `LICENSE` e no rodapé dos READMEs.
+- **Idioma de código:** comentários C/C++ padronizados em **inglês** (`3.408` comentários traduzidos). Mantenha novos comentários sempre em inglês.
 - **Sem emojis:** mantenha `CHANGELOG.md`, `CHANGELOG_en-us.md` e notas de release limpos, sem emojis.
 
 ```text
 TrafficMonitor.sln
-├── TrafficMonitor/            # Aplicação Win32/MFC principal (x64 Release)
-│   ├── DarkModeHelper.h       # Tema escuro nativo, divisórias #464646, títulos #60CDFF, banner Sobre v1.0.0, tooltips anti-pisca/double-buffered (`MeasureBulletTooltip`), ícones vetoriais (kind 0..11, incluindo eye-off) e ApplyPairedMetricsWindowSizeAndCenter()
-│   ├── BackupManager.h        # Backup/restauração abrangente em .env (config-backup\backup.env + cópias datadas, global_cfg.ini, history_traffic.dat, plugins\*.{ini,cfg,xml,json}, skins_*\), tamanho total real, ordenação, limpeza de [skin_*] e retorno ao idioma do Windows (language = ||)
-│   ├── BackupDlg.h/.cpp       # Diálogo não-modal em memória (DLGTEMPLATE) para Backup... (4 escopos localizados, padrão 7d/12:00/10 backups, seletor Mais recentes/Mais antigos primeiro, restauração seletiva ao vivo)
-│   ├── TaskbarItemOrderHelper.* # Ordem padrão canônica kDefaultBuiltinOrder[] = { 0,1,12,10,2,4,3,9,5,6,8,7,11 } e 6 itens padrão (bitmask 119)
-│   ├── ColorSettingListCtrl.* # Clique único (NM_CLICK), cursor IDC_HAND somente em células de cor e destaque piscante SetFlashRow() (#60CDFF, 3 pulsos)
-│   ├── MainWndColorDlg.*      # Cores individuais da janela principal (clique único, IDC_HAND, Restaurar padrão branco, ReloadColors())
-│   ├── TaskbarColorDlg.*      # Cores da barra de tarefas (clique único, IDC_HAND, Restaurar padrão branco, ordem/flash sincronizados, tamanho pareado)
-│   ├── SetItemOrderDlg.*      # Métricas Exibidas (CDarkCheckListBox sem duplicata, Enter, Restaurar padrão, clique em tempo real, tamanho pareado sem scrollbar)
-│   ├── DisplayTextSettingDlg.*# Textos das Métricas (edição inline com auto-save, Restaurar padrão, ícone lápis kind 7, tamanho pareado sem scrollbar)
-│   ├── AboutDlg.h/.cpp        # Diálogo Sobre enxuto (sem botão OK nem barra cinza inferior; apenas X normal)
-│   ├── UpdateHelper.h/.cpp    # GitHub Releases API (WinINet UTF-8 bruto) + comparação numérica SemVer
-│   ├── IniHelper.h/.cpp       # Leitura binária, strip BOM UTF-8, normalização CRLF, gravação atômica (.tmp + MoveFileExW) + .bak
-│   ├── HistoryTrafficFile.*   # Gravação atômica (CP936/GBK preservado) e BackupHistoryTrafficFile protegido
-│   ├── StrTable.h/.cpp        # Cascata de detecção do Windows, LCID exato + fallback primário, Reload() ao vivo
-│   ├── BaseDialog.h/.cpp      # Snapshot TXT_*, SetModeless(true), suporte a Enter em checkboxes/rádios e RefreshLanguage()
-│   ├── TabDlg.h/.cpp          # Páginas de aba com rolagem preservada, Enter em controles e hook PostResizeLayout()
-│   ├── OptionsDlg.h/.cpp      # Auto-save (200 ms; imediato nos toggles de gráfico), apenas OK, SnapshotSavedData(), WM_REFRESH_LANG_LIVE, 4ª aba Sobre
-│   ├── MainWndSettingsDlg.*   # Seção Outras Funções (Trocar Skin, Trocar Ícone, Histórico, Plugins, Fechar, Reset de fábrica, Backup...), botão Textos das Métricas (kind 7)
-│   ├── TaskBarSettingsDlg.*   # Aparência e Layout, Métricas Exibidas primeiro / Textos das Métricas segundo (kind 7), fonte modular
-│   ├── SkinFile.h/.cpp        # Atributos opcionais compact_width, compact_x, supports_compact_text (-1/0/1) e baked_memory_rect_l
-│   ├── SkinManager.cpp        # Ordenação determinística das 16 skins inglesas e auto-localização de labels
-│   ├── LocalizedExtras.h      # UTF-8 BOM: Curadoria, 10 Dicas rápidas, Backup..., Botão fechar (×), Todos, Reset, Texto Compacto/Completo (21 idiomas)
-│   ├── language/*.ini         # 21 idiomas (440/440 chaves em paridade exata, nomes nativos, zero créditos)
-│   └── skins/                 # 16 skins padronizadas em inglês: Skin 00 (Default), Skin 01 (Blue), Skin 02..Skin 15
-├── OpenHardwareMonitorApi/    # Bridge C++/CLI + LHM 0.9.6.0 + target CopyLhmDependencies (9 DLLs)
-├── include/                   # PluginInterface.h (API pública de plugins)
-├── PluginDemo/                # Exemplo de plugin (PluginDemo.rc em CP936/GBK)
-├── CHANGELOG.md               # Changelog V1.0.0 em Português (Brasil), sem emojis
-├── CHANGELOG_en-us.md         # Changelog V1.0.0 em Inglês, sem emojis
-└── .github/workflows/main.yml # CI Release x64 (windows-2022) + pacote portátil + varredura Microsoft Defender
+├── TrafficMonitor/              # Aplicação Win32/MFC principal (x64 Release)
+│   ├── DarkModeHelper.h         # Tema escuro nativo, divisórias #464646, títulos #60CDFF, banner Sobre v1.1.0, barras de rolagem finas azuis, tooltips anti-pisca com auto-fechamento 3,5 s (`AutoPopTipState`), `ShowMessageBox()` desbloqueado e centralizado via `GA_ROOT`, `OpenLicenseWindow()`, ícones vetoriais (kind 0..12) e `ApplyPairedMetricsWindowSizeAndCenter()`
+│   ├── DarkFontDlg.h            # Seletor de fonte escuro nativo (busca ao vivo, limites 5–50 Widget / 5–15 Barra de Tarefas, prévia)
+│   ├── UpdateDlg.h              # Atualizador nativo escuro (download direto GitHub, barra azul em tempo real, extração, Forçar atualização)
+│   ├── WidgetDisplayItemsDlg.h  # Janela não-modal Métricas Exibidas "Área de Trabalho" (paridade com Taskbar, duplo clique em qualquer parte da linha alterna checkbox, clique simples no texto pisca irmãs)
+│   ├── BackupManager.h          # Backups em arquivo único `.zip` (`backup_YYYYMMDD_HHMMSS.zip` via `tar.exe` + fallback PowerShell, compatível com `.env` legado), `SectionScope()` completo (`plugin_display_str_*`), `global_cfg.ini`, `history_traffic.dat`, `plugins\`, `skins\`, preservação fiel do idioma e bounds `V1.1.0`
+│   ├── BackupDlg.h/.cpp         # Diálogo não-modal em memória (`DLGTEMPLATE`): multisseleção (`Ctrl+Click`, `Shift+Click`, `Ctrl+A`, `Delete`), menu de contexto (clique direito), **Selecionar Backup Manual...**, confirmação escura centralizada no botão e duplo clique (`NM_DBLCLK`), largura modular de Escopo, watcher automático (`FindFirstChangeNotificationW` + `F5`, hold de status por 5 s)
+│   ├── TaskbarItemOrderHelper.* # Ordem canônica `{ 0,1,12,10,2,4,3,9,5,6,8,7,11 }` e 6 itens padrão (`bitmask 119`)
+│   ├── ColorSettingListCtrl.*   # Clique único (`NM_CLICK`), cursor `IDC_HAND` em células de cor e flash `SetFlashRow()` (`#60CDFF`, 3 pulsos)
+│   ├── MainWndColorDlg.*        # Configurações de Cor "Área de Trabalho" (compacta, 9 linhas, ordem canônica, Restaurar padrão branco, flash bidirecional)
+│   ├── TaskbarColorDlg.*        # Configurações de Cor "Barra de Tarefas" (13 linhas, Restaurar padrão branco, flash bidirecional)
+│   ├── SetItemOrderDlg.*        # `CDarkCheckListBox` (usado por Métricas Exibidas "Barra de Tarefas" e Selecionar Conexões): duplo clique em qualquer parte da linha alterna checkbox; clique simples no texto só seleciona/pisca
+│   ├── DisplayTextSettingDlg.*  # Textos das Métricas (ambos escopos, edição inline, caixa Abreviar independente entre Widget e Barra de Tarefas)
+│   ├── IconSelectDlg.h/.cpp     # Autoajuste modular da janela para os 21 idiomas (`EnsureMinimumSizeForLanguage`)
+│   ├── ClassicalTaskbarDlg.*    # Ancoragem à direita sem salto inicial na barra clássica
+│   ├── SkinFile.h/.cpp          # `swap_up_down` completo (rótulo+valor+cor), reflow modular de métricas e ícones ao ocultar itens (`plan.tempChanged` protege ícones de temperatura)
+│   ├── OptionsDlg.h/.cpp        # 4 abas: Configurações Gerais, Métricas Barra de Tarefas, Widget Área de Trabalho, Sobre (sem rolagem, 30 dicas e sugestões, links assíncronos sem travamento)
+│   ├── LocalizedExtras.h        # UTF-8 BOM: 30 dicas e sugestões, Backup..., Opções Gerais..., margens 0,5–2,5 cm (padrão 1,5 cm), todos os 21 idiomas
+│   ├── language/*.ini           # 21 idiomas (`437/437` chaves em paridade exata, nomes nativos, zero créditos)
+│   └── skins/                   # 16 skins inglesas (`Skin 00 (Default)` e `Skin 01 (Blue)` em `236 px` completo / `206 px` abreviado)
+├── OpenHardwareMonitorApi/      # Bridge C++/CLI + LHM `0.9.6.0` + target `CopyLhmDependencies` (9 DLLs)
+├── include/                     # `PluginInterface.h` (API pública de plugins)
+├── PluginDemo/                  # Exemplo de plugin (`PluginDemo.rc` em CP936/GBK)
+├── CHANGELOG.md                 # Changelog `V1.1.0` em Português (Brasil), sem emojis
+├── CHANGELOG_en-us.md           # Changelog `V1.1.0` em Inglês, sem emojis
+└── .github/workflows/main.yml   # CI Release x64 (`windows-2022`) + pacote portátil + varredura Microsoft Defender
 ```
 
 ## 2. Compilação e segurança (`LibreHardwareMonitor` + Defender)
@@ -61,94 +56,87 @@ Pré-requisitos: Visual Studio 2022 / Build Tools (`v143` + ATL/MFC + C++/CLI), 
   "TrafficMonitor.sln" -t:TrafficMonitor -p:Configuration=Release -p:Platform=x64 `
   -p:PlatformToolset=v143 -p:WindowsTargetPlatformVersion=10.0.22621.0 -m -v:minimal
 
-& "C:\Program Files\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "Bin\x64\Release"
+& "C:\Program Files\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "Bin\x64\Release\MetricsMonitor.exe"
 ```
 
 - **Sem falso positivo no Windows Defender:** `LibreHardwareMonitorLib.dll` `0.9.6.0` (zero drivers `.sys`, `WinRing0` ou `InpOut` embutidos). Sensores kernel (MSR/SuperIO) dependem do driver assinado opcional PawnIO.
-- Target MSBuild `CopyLhmDependencies` copia as 9 DLLs de runtime para `$(OutDir)`.
 
 ## 3. Paleta, padrões canônicos e invariantes de codificação
 
-- **Paleta (`DarkModeHelper.h`):** fundo `#202020` (`BG_COLOR`), controles `#2D2D2D` (`CTRL_BG_COLOR`), cabeçalhos/rodapé `#282828` (`HEADER_BG_COLOR`), bordas/divisórias/tooltips `#464646` (`BORDER_COLOR`), destaque/títulos/flash `#60CDFF` (`ACCENT_COLOR`/`LINK_COLOR`), texto primário `#F0F0F0`, desabilitado `#919191`.
-- **Monitoramento de hardware padrão:** `hardware_monitor_item` vem ativado por padrão com `HI_CPU | HI_GPU | HI_HDD | HI_MBD` (`15`), usando `LibreHardwareMonitorLib.dll 0.9.6.0` embutida (sem drivers legados, limpo no Defender).
-- **Ordem e itens padrão (barra de tarefas):** `kDefaultBuiltinOrder[] = { 0, 1, 12, 10, 2, 4, 3, 9, 5, 6, 8, 7, 11 }` (Upload, Download, Tráfego Total, Velocidade Total, Uso de CPU, Uso de GPU, Uso de Memória, Uso de Disco, Temperatura da CPU, Temperatura da GPU, Temperatura da Placa-mãe, Temperatura do Disco, Frequência da CPU). Os 6 itens marcados por padrão são `TDI_UP | TDI_DOWN | TDI_CPU | TDI_GPU_USAGE | TDI_CPU_TEMP | TDI_GPU_TEMP` (bitmask `119`). As 3 janelas usam `displayed_only = false` (nunca remover temperaturas ao resetar ou com monitoramento desligado), e `show_status_bar` / `show_netspeed_figure` vêm desativados por padrão (`false`).
-- **Seção `Outras Funções` (`MainWndSettingsDlg`):** grade 3×2 pareada com mesma largura/altura e ícones nas 7 opções — **Trocar Skin** / **Trocar Ícone**, **Histórico de Tráfego** / **Gerenciar Plugins**, **Restaurar padrões de fábrica** (`kind == 9`) / **Backup** (`kind == 8`), e **Botão fechar (`×`)** por último (`kind == 10`). `backup_auto_enable` vem ativado por padrão (`true`).
-- **Seção `Texto de Exibição` (`MainWndSettingsDlg`):** o botão `IDC_DISPLAY_TEXT_SETTING_BUTTON` é ocultado na aba **Janela Principal** (mantido na aba **Barra de Tarefas**) e as 4 caixas abaixo são alinhadas ao `rcBtn.top` de forma idempotente em `PostResizeLayout()`.
-- **Restauração de backup (`BackupDlg::OnBnClickedRestore`):** usa `CCommon::MessageBoxDark`, formata data/hora pelo idioma ativo (`GetDateFormatEx`/`GetTimeFormatEx`), recarrega `CSkinManager::Instance().Reload()`, idioma, fecha diálogos secundários abertos, aplica skin/posição (ou `MoveToDefaultCorner()`), atualiza barra de tarefas e fecha `OptionsDlg` sem auto-save antigo. `BackupManager.h` usa `theApp.m_module_dir` para `global_cfg.ini` e `plugins\`, e também arquiva/restaura as skins ativas e personalizadas em `skins_<timestamp>\` (`MM_BACKUP_SKINS_DIR`).
-- **Aviso de auto-save (`OptionsDlg`):** começa oculto, aparece por `5000 ms` (`TIMER_AUTO_SAVE_HIDE`) a cada salvamento efetivo e reinicia a contagem em novas alterações.
-- **Posição padrão e reset de fábrica:** `CTrafficMonitorDlg::MoveToDefaultCorner()` posiciona `Skin 00 (Default)` no canto inferior direito de `rcWork` com margem `theApp.DPI(38)` (~1 cm). Os handlers de reset chamam `CSkinManager::Instance().ClearSkinSettings()`, `ApplySkin(defaultSkin, false)` e `MoveToDefaultCorner()`.
-- **Cores padrão:** todas brancas `RGB(255,255,255)` tanto na barra de tarefas quanto na janela principal (ao marcar **Definir cor para cada item**, clicar em **Restaurar padrão da skin** ou usar **Restaurar padrão** em `MainWndColorDlg` / `TaskbarColorDlg`). `SkinFile.cpp` usa `.find()` com fallback branco (nunca `text_colors[item]`, que inseria preto `RGB(0,0,0)` em GPU/temperaturas ausentes), e `SkinManager.cpp` usa fallback branco em vez de `16384`.
-- **Skins padrão e compactas:** `Skin 00 (Default)` (padrão na inicialização/reset, cor unificada `#F0F0F0` / `15790320`) e `Skin 01 (Blue)` (cor unificada `#8CE2FF` / `16769676`) exibem a linha superior em **`CPU | GPU | MEMÓRIA`** e usam `background.png` / `background_l.png` (`262 px` completo) e `background_compact.png` / `background_l_compact.png` (`232 px` abreviado). `Skin 14` = azul só de ícones (`no_text=1`); `Skin 15` = blocos `CPU`/`MEM` (`supports_compact_text=0`, `text_color=16777215`).
-- **Menus e ícones:** `Métricas Exibidas...` (`IDI_ITEM`) **sempre primeiro**, `Textos das Métricas...` (ícone lápis branco `CreateMonochromeMenuIcon(7, ...)`) **sempre segundo** e `Configurações de Cor da Janela...` (`IDI_TASKBAR_WINDOW`) **terceiro** no menu da barra de tarefas. `Backup...` usa `CreateMonochromeMenuIcon(8, ...)`. `Mostrar Widgets na Área de Trabalho` substitui *Mostrar Janela Principal*, e `Mostrar Métricas na Barra de Tarefas` / `Ocultar Métricas da Barra de Tarefas` alterna dinamicamente via `LocalizedExtras::GetTaskbarMetricsToggleText()`.
+- **Paleta (`DarkModeHelper.h`):** fundo `#202020`, controles `#2D2D2D`, cabeçalhos/rodapé `#282828`, bordas/divisórias/tooltips `#464646`, destaque/títulos/flash/scrollbars `#60CDFF`, texto primário `#F0F0F0`, desabilitado `#919191`.
+- **Padrões na primeira abertura e após reset de fábrica:**
+  - Widget aberto (`m_hide_main_window = false`), Barra de Tarefas visível (`m_show_task_bar_wnd = true`), `m_show_more_info = true`, `m_widget_hidden_items = 0`, `m_widget_default_corner = 0` (inferior direito), **`m_widget_corner_margin_mm = 15` (`1,5 cm`, escala gradual `0,5–2,5 cm` via EDID físico)**.
+  - Fontes padrão tamanho **`10`**; abreviação desativada por padrão (`false`) tanto no Widget quanto na Barra de Tarefas (chaves independentes: `[general] abbreviate_metric_names` e `[task_bar] abbreviate_taskbar_texts`).
+  - Ordem da Barra de Tarefas: `kDefaultBuiltinOrder[] = { 0,1,12,10,2,4,3,9,5,6,8,7,11 }`, **6 itens padrão** (`TDI_UP | TDI_DOWN | TDI_CPU | TDI_GPU_USAGE | TDI_CPU_TEMP | TDI_GPU_TEMP`, bitmask `119`), `hardware_monitor_item = 15`, cores brancas `RGB(255,255,255)`, `backup_auto_enable = true` (`7d / 12:00 / 10 backups`).
+- **Menus de contexto simétricos:** ambos exibem submenu **`Opções de Métricas`** → **`Outras Funções`** → **`Opções Gerais...`** (Widget sem *Trocar Ícone*; Barra de Tarefas com *Histórico*, *Plugins* e *Trocar Ícone*). Ícones monocromáticos: `kind == 4` (Opacidade), `kind == 7` (Textos), `kind == 8` (Backup), `kind == 12` (Outras Funções).
+- **Codificação invariante:**
 
 | Arquivo(s) | Codificação / Quebra de linha | Regra invariante |
 | --- | --- | --- |
 | `TrafficMonitor/TrafficMonitor.rc` | **UTF-16LE BOM + CRLF** | Nunca salvar como UTF-8. Validar `AFX_DIALOG_LAYOUT` após editar. |
-| `TrafficMonitor/HistoryTrafficFile.cpp`, `PluginDemo/PluginDemo.rc` | **GBK (`CP936`)** | **Nunca** salvar `PluginDemo.rc` como UTF-8 (`#pragma code_page(936)`). |
-| `TrafficMonitor/language/*.ini` | Preservar BOM exato de cada arquivo + CRLF | Manter **440/440 chaves**, zero duplicatas, `""` (nunca `\"`), `TRANSLATOR = ""`, Title Case em métricas e `v<%2%>` nos idiomas que usam `V`. |
+| `TrafficMonitor/HistoryTrafficFile.cpp`, `PluginDemo/PluginDemo.rc` | **GBK (`CP936`)** | Nunca salvar `PluginDemo.rc` como UTF-8 (`#pragma code_page(936)`). |
+| `TrafficMonitor/language/*.ini` | Preservar BOM exato + CRLF | Manter **437/437 chaves**, zero duplicatas, `""` (nunca `\"`), `TRANSLATOR = ""`, `•` em `TXT_ABOUT_VERSION`. |
 | `TrafficMonitor/LocalizedExtras.h` | UTF-8 BOM | Traduzir sempre todos os **21 idiomas**. |
-| `*.md` | UTF-8 | Sem Gitee, sem emojis em changelogs/release notes e mantendo créditos Anti 996 nos READMEs. |
+| `*.md` | UTF-8 | Sem Gitee, sem emojis em `CHANGELOG*.md`/release notes, preservando `LICENSE` Anti 996 e atribuição a `zhongyang219`. |
 
-## 4. Invariantes e armadilhas Win32 / MFC (não reintroduzir)
+## 4. Invariantes Win32 / MFC (não reintroduzir)
 
-1. **`AFX_DIALOG_LAYOUT` posicional:** manter paridade `59 == 59` em `IDD_GENERAL_SETTINGS_DIALOG`. Em `IDD_OPTIONS_DIALOG`, ocultar `IDCANCEL` sem `EnableWindow(FALSE)` para preservar `SC_CLOSE`/`WM_CLOSE`.
-2. **Proibido `WM_SETREDRAW(FALSE/TRUE)` e `UpdateWindow()` em subclasses filhas** (`DarkToggleButtonSubclassProc`): invalide apenas se `::IsWindowVisible(hWnd)`.
-3. **Proibido `WS_CLIPCHILDREN | WS_CLIPSIBLINGS` em `CTabCtrlEx`/`CTabDlg`** durante `RefreshLanguage()`. Use `SWP_NOREDRAW` só em abas ocultas e adie `RefreshAllLanguages()` via `PostMessage(WM_REFRESH_LANG_LIVE)`.
-4. **Paridade das 3 janelas de métricas:** qualquer mudança em `SetItemOrderDlg` chama `CTrafficMonitorDlg::SyncTaskbarMetricDialogsOrder()`. Cliques em `DisplayTextSettingDlg` ou `SetItemOrderDlg` chamam `CTrafficMonitorDlg::HighlightTaskbarMetricColor()` (flash `#60CDFF` sem roubar foco). Todas usam `ApplyPairedMetricsWindowSizeAndCenter()`.
-5. **Seletor de cor em clique único:** `MainWndColorDlg` e `TaskbarColorDlg` tratam `NM_CLICK` (não `NM_DBLCLK`) com guarda de reentrância/limites; `CColorSettingListCtrl` exibe `IDC_HAND` apenas nas células de cor.
-6. **Checklists escuros (`CDarkCheckListBox`):** sobrescreve `OnChildNotify(WM_DRAWITEM)` (zero checkbox branco duplicado), `OnNcPaint()` (`#464646`) e trata `Enter` para alternar seleção.
-7. **Backup automático (`BackupManager.h`):** verificado a cada ~60 s no `OnTimer` de `CTrafficMonitorDlg`; grava `config-backup\backup.env` e `backup_YYYYMMDD_HHMMSS.env` respeitando `backup_max_count` (`1..50`), `backup_interval_days` (`1..365`) e `backup_time_hour:min`.
-8. **Logs em tempo real:** `CCommon::WriteLog` escreve `error.log` em UTF-8 com flush imediato.
-9. **Arquivos fora do Git:** nunca rastrear `Logo\`, `config.ini`, `history_traffic.dat`, `error.log`, `.bak`, `.orig`, `.pdb`, `.vcxproj.user` ou `.dmp`.
-10. **Strings auxiliares:** `CCommon::StrToUnicode` e `CCommon::UnicodeToStr` exigem `const char*`/`const wchar_t*` (`.c_str()`).
+1. **`ShowMessageBox()` nunca deve travar a janela dona:** não usar `EnableWindow(hParent, FALSE)`; usar `GetAncestor(hParent, GA_ROOT)` para centralização, restringir `Esc`/`Enter`/`Ctrl+C` ao foco da caixa de aviso, tratar `WM_DESTROY`/`WM_QUIT` e deduplicar por janela dona.
+2. **`AutoPopTipState` (`3500 ms`):** `tooltips_class32` reaparece via `SetWindowPos(SWP_SHOWWINDOW)`; manter captura de `WM_WINDOWPOSCHANGING` + timer `0x77D1` + leave watcher `0x77D2`.
+3. **Reflow de ícones (`SkinFile.cpp`):** sempre proteger extração/apagamento dos 4 ícones de temperatura com `plan.tempChanged` (ocultar `Upload`/`Download`/CPU/GPU/RAM não pode apagar ícones de temperatura).
+4. **Duplo clique em checklists:** em `CDarkCheckListBox` e `WidgetDisplayItemsDlg`, clique simples no texto apenas seleciona/pisca janelas irmãs; duplo clique em qualquer parte da linha (texto ou caixinha) alterna a seleção.
+5. **Sincronização ao vivo:** qualquer mudança via menu de contexto ou bandeja chama `SyncOpenOptionsDialogLive()` e `SyncWidgetExtrasLive()`.
+6. **Watcher de backups:** `FindFirstChangeNotificationW` + timer `500 ms` em `BackupDlg` (encerrado em `OnDestroy()`), `F5` força refresh imediato, e `m_status_hold_until` (`5 s`) impede sobrescrever mensagens recentes.
+7. **Sem `WM_SETREDRAW(FALSE/TRUE)` nem `UpdateWindow()` em subclasses filhas**, sem `WS_CLIPCHILDREN | WS_CLIPSIBLINGS` em `CTabCtrlEx`/`CTabDlg` durante troca de idioma, e `AFX_DIALOG_LAYOUT` `59 == 59` preservado em `IDD_GENERAL_SETTINGS_DIALOG`.
+8. **Arquivos fora do Git:** nunca rastrear `Logo\`, `config.ini`, `config-backup\`, `history_traffic.dat`, `global_cfg.ini`, `error.log`, `.bak`, `.orig`, `.pdb`, `.vcxproj.user` ou `.dmp`.
 
 ## 5. Checklist de release
 
-1. Sincronizar `VERSION` em `stdafx.h`, `TrafficMonitor.rc`, `README*.md`, `CHANGELOG*.md` e conferir `v1.0.0` em `DarkModeHelper.h` / `TXT_ABOUT_VERSION`.
-2. Auditar os **21** `TrafficMonitor/language/*.ini` (`440/440` chaves, `0` faltando, `0` duplicadas, `0` créditos, `0` escapes `\"`, BOM preservado).
-3. Compilar `Release|x64` (`MSBUILD_EXIT=0`), validar `Skin 00`..`Skin 15` (`skin.xml` ou `skin.ini`), zero `.sys` embutidos e escanear `dist\MetricsMonitor` + ZIP + pasta local com `MpCmdRun.exe -Scan -ScanType 3` (`found no threats.`).
-4. Empacotar no ZIP público **apenas**: `MetricsMonitor.exe`, 10 DLLs, `global_cfg.ini` (`portable_mode = true`), 21 `language\*.ini` e 16 `skins\`.
-5. Verificar zero emojis em `CHANGELOG*.md` / release notes, atualizar tag `V<versão>` e release via `gh release` e confirmar `Release CI` verde (`windows-2022`).
+1. Sincronizar `VERSION` em `stdafx.h`, `TrafficMonitor.rc`, `README*.md`, `CHANGELOG*.md`, `AGENTS.md` e `TXT_ABOUT_VERSION` nos 21 `.ini`.
+2. Auditar os **21** `TrafficMonitor/language/*.ini` (`437/437` chaves, `0` faltando, `0` erros de sintaxe, `0` marcas residuais, BOMs preservados).
+3. Compilar `Release|x64` (`MSBUILD_EXIT=0`), validar `Skin 00`..`Skin 15`, zero `.sys` embutidos e escanear `MetricsMonitor.exe` (build + destino) e o `.zip` com `MpCmdRun.exe -Scan -ScanType 3`.
+4. Empacotar no ZIP público (`MetricsMonitor-V<versão>-x64-Portable.zip`): `MetricsMonitor.exe`, 10 DLLs runtime, `language\` (21 `.ini`), `skins\` (16 skins), `Logo\` e `LICENSE` (sem `config.ini`, `history_traffic.dat`, `global_cfg.ini` ou `config-backup\`).
+5. Confirmar zero emojis em `CHANGELOG*.md`/release notes, publicar commit/tag `V<versão>` e release via `gh release create`, com notas bilíngues completas.
 
 ---
 
 # English Technical Reference
 
-Concise technical reference for AI agents and maintainers working safely in this repository (**portable complete x64 edition**, **pt-BR** primary docs, **English** complementary docs, `en-US` runtime fallback, **based on original `V1.86`** and relaunched as **`V1.0.0`**).
+Concise technical reference for AI agents and maintainers working safely in this repository (**portable complete x64 edition**, **pt-BR** primary docs, **English** complementary docs, `en-US` runtime fallback, **based on original `V1.86`**, current release **`V1.1.0`**).
 
 ## 1. Architecture & Scope
 
 - **Active solution:** `TrafficMonitor.sln` (`MetricsMonitor`, `OpenHardwareMonitorApi`, and `PluginDemo`). Lite edition (`TrafficMonitor_Lite.sln`) has been removed.
 - **Stack:** C++17 / Win32 / MFC / Direct2D (`D2D1`) / GDI+ (`v143`, Unicode) + managed C++/CLI bridge (`OpenHardwareMonitorApi.dll`) wrapping `LibreHardwareMonitorLib.dll` `0.9.6.0` (`.NET Framework 4.7.2`).
-- **Version source of truth:** `TrafficMonitor/stdafx.h` (`#define VERSION L"1.0.0"`), displayed as **`v1.0.0`** in the About banner (`DarkModeHelper.h`: `L"v" VERSION L"  \u2022  x64 Portable"`) and applicable `TXT_ABOUT_VERSION` lines, and mirrored across `TrafficMonitor.rc`, `README*.md`, and `CHANGELOG*.md`.
-- **Official channel & updater:** exclusively `https://github.com/Emertels/MetricsMonitor`. Zero Gitee, external emails, or UI translator credits (`TRANSLATOR = ""`); original `zhongyang219` Anti 996 credit kept strictly in README footers and `LICENSE`.
-- **Source comment language:** **3,408 Chinese comments** across **166 C/C++ files** (plus `.vcxproj.filters`, `.rc`/`.rc2` comments, and `.bat`) are standardized in **English**. Write all new comments in English.
+- **Version source of truth:** `TrafficMonitor/stdafx.h` (`#define VERSION L"1.1.0"`), rendered as **`v1.1.0 • x64 Portable`** in the About banner (`DarkModeHelper.h`) and `TXT_ABOUT_VERSION` lines (`MetricsMonitor • v1.1.0 (x64)`), mirrored across `TrafficMonitor.rc`, `README*.md`, `CHANGELOG*.md`, and `AGENTS.md`.
+- **Official channel & updater:** exclusively `https://github.com/Emertels/MetricsMonitor` (`UpdateDlg.h` native dark updater with real-time blue progress bar, assisted close, and **Force update** option). Zero Gitee, external emails, or UI translator credits (`TRANSLATOR = ""`); original `zhongyang219` Anti 996 credit kept in `LICENSE` and README footers.
+- **Source comment language:** C/C++ comments standardized in **English** (`3,408` translated comments). Write all new comments in English.
 - **No emojis:** keep `CHANGELOG.md`, `CHANGELOG_en-us.md`, and release notes emoji-free.
 
 ## 2. Key Modules & Build
 
-- **New/key modules:** `BackupManager.h` + `BackupDlg.h/.cpp` (in-memory modeless `DLGTEMPLATE`, `.env` backup/restore + scheduler), `TaskbarItemOrderHelper.*` (canonical order `0,1,12,10,2,4,3,9,5,6,8,7,11`, 6 defaults = bitmask `119`), `ColorSettingListCtrl.*` (`NM_CLICK`, `IDC_HAND`, `SetFlashRow()`), `MainWndColorDlg.*` / `TaskbarColorDlg.*` (pure-white defaults + dedicated **Restore default** buttons), `SetItemOrderDlg.*` / `DisplayTextSettingDlg.*` (zero-scrollbar paired sizing via `ApplyPairedMetricsWindowSizeAndCenter()`), `AboutDlg.*` (no OK/grey bar, `X` only), `SkinFile.*` (`compact_width`, `compact_x`, `supports_compact_text`, `baked_memory_rect_l`), `DarkModeHelper.h` (`DarkTooltipSubclassProc` `#464646`, `CreateMonochromeMenuIcon(7)` pencil, `CreateMonochromeMenuIcon(8)` backup), `LocalizedExtras.h` (UTF-8 BOM, 10 Quick tips, 21 languages).
+- **Key modules:** `DarkModeHelper.h` (native dark theme, thin blue scrollbars, `AutoPopTipState` `3.5 s` tooltip auto-dismiss, unlocked `GA_ROOT`-centered `ShowMessageBox()`, `OpenLicenseWindow()`, icons `kind 0..12`), `DarkFontDlg.h` (native dark font picker `5–50`/`5–15`), `UpdateDlg.h` (in-app GitHub updater), `WidgetDisplayItemsDlg.h` (Desktop Displayed Metrics, double-click row toggle), `BackupManager.h` (single-file `.zip` backups via `tar.exe` + PowerShell fallback, legacy `.env` compatibility, complete `SectionScope()` incl. `plugin_display_str_*`, `global_cfg.ini`, `history_traffic.dat`, `plugins\`, `skins\`, faithful language restore), `BackupDlg.h/.cpp` (multi-select, right-click menu, **Select Manual Backup...**, `NM_DBLCLK` + button confirmation, auto-watcher + `F5`, `5 s` status hold), `SetItemOrderDlg.*` (`CDarkCheckListBox` shared with `SelectConnectionsDlg`, double-click row toggle), `DisplayTextSettingDlg.*` (independent Widget/Taskbar **Abbreviate**), `MainWndColorDlg.*` / `TaskbarColorDlg.*` (paired sizing, 3-pulse `#60CDFF` sibling flash), `IconSelectDlg.*` (modular 21-language auto-sizing), `ClassicalTaskbarDlg.*` (right-edge anchor), `SkinFile.*` (`swap_up_down`, modular reflow with `plan.tempChanged`), and `LocalizedExtras.h` (UTF-8 BOM, 30 tips & suggestions, 21 languages).
 - **Build & Defender scan:**
   ```powershell
   & "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\MSBuild.exe" `
     "TrafficMonitor.sln" -t:TrafficMonitor -p:Configuration=Release -p:Platform=x64 `
     -p:PlatformToolset=v143 -p:WindowsTargetPlatformVersion=10.0.22621.0 -m -v:minimal
 
-  & "C:\Program Files\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "Bin\x64\Release"
+  & "C:\Program Files\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "Bin\x64\Release\MetricsMonitor.exe"
   ```
 
-## 3. Encoding & Core Invariants
+## 3. Defaults, Encoding & Core Invariants
 
-- **Encoding rules:** `TrafficMonitor.rc` = **UTF-16LE BOM + CRLF**; `HistoryTrafficFile.cpp` and `PluginDemo/PluginDemo.rc` = **GBK (`CP936`)** (never UTF-8); `language/*.ini` = exact per-file BOM + CRLF, **440/440 keys**, zero duplicates, `""` escaping, `TRANSLATOR = ""`, `v<%2%>` where applicable; `LocalizedExtras.h` = UTF-8 BOM (21 languages).
-- **Defaults & skins:** `kDefaultBuiltinOrder[] = { 0, 1, 12, 10, 2, 4, 3, 9, 5, 6, 8, 7, 11 }`, 6 checked defaults (`bitmask 119`), all-white colors `RGB(255,255,255)`. `Skin 00 (Default)` (default) & `Skin 01 (Blue)` use `background*.png` (`262 px` full) + `background*_compact.png` (`232 px` compact). `Skin 14` = icon-only (`no_text=1`); `Skin 15` = `CPU`/`MEM` (`supports_compact_text=0`, `text_color=16777215`).
-- **Menu & icon order:** `Displayed Metrics...` (`IDI_ITEM`) first, `Metric Texts...` (white pencil `kind == 7`) second, `Window Color Settings...` (`IDI_TASKBAR_WINDOW`) third. `Backup...` uses `kind == 8`. `Show Desktop Widgets` replaces *Show Main Window*.
-- **Win32/MFC rules:** preserve `AFX_DIALOG_LAYOUT` `59 == 59` in `IDD_GENERAL_SETTINGS_DIALOG`; never call `WM_SETREDRAW(FALSE/TRUE)` or `UpdateWindow()` in child subclasses; never set `WS_CLIPCHILDREN | WS_CLIPSIBLINGS` on `CTabCtrlEx`/`CTabDlg` during live language switches; keep `IDCANCEL` enabled when hidden on `COptionsDlg`; keep `CCommon::StrToUnicode`/`UnicodeToStr` `.c_str()` calls; keep `error.log` UTF-8 flushed.
-- **Tracked-file exclusions:** never commit `Logo\`, `config.ini`, `history_traffic.dat`, `error.log`, `.bak`, `.orig`, `.pdb`, `.vcxproj.user`, or `.dmp`.
+- **First-launch & factory-reset defaults:** Widget open (`m_hide_main_window = false`), Taskbar visible (`m_show_task_bar_wnd = true`), `m_show_more_info = true`, `m_widget_hidden_items = 0`, `m_widget_default_corner = 0` (bottom-right), **`m_widget_corner_margin_mm = 15` (`1.5 cm`, gradual `0.5–2.5 cm` EDID scale)**, font size **`10`**, abbreviations `false` (`[general] abbreviate_metric_names` and `[task_bar] abbreviate_taskbar_texts`), Taskbar canonical order `{ 0,1,12,10,2,4,3,9,5,6,8,7,11 }`, **6 default checked items** (`bitmask 119`), `hardware_monitor_item = 15`, all-white colors `RGB(255,255,255)`, `backup_auto_enable = true` (`7d / 12:00 / 10 backups`).
+- **Symmetrical context menus:** **`Metric Options`** → **`Other Functions`** → **`General Options...`** (Widget omits *Change Icon*; Taskbar includes *Traffic History*, *Plugins*, and *Change Icon*). Icons: `kind == 4` (Opacity), `kind == 7` (Texts), `kind == 8` (Backup), `kind == 12` (Other Functions).
+- **Encoding rules:** `TrafficMonitor.rc` = **UTF-16LE BOM + CRLF**; `HistoryTrafficFile.cpp` and `PluginDemo/PluginDemo.rc` = **GBK (`CP936`)** (never UTF-8); `language/*.ini` = exact per-file BOM + CRLF, **437/437 keys**, zero duplicates, `""` escaping, `TRANSLATOR = ""`, `•` in `TXT_ABOUT_VERSION`; `LocalizedExtras.h` = UTF-8 BOM (21 languages).
+- **Win32/MFC invariants:** keep `ShowMessageBox()` unlocked (never call `EnableWindow(hParent, FALSE)`) with `GA_ROOT` centering, scoped `Esc`/`Enter`/`Ctrl+C`, `WM_DESTROY`/`WM_QUIT` safety, and per-owner dedupe; keep `AutoPopTipState` (`WM_WINDOWPOSCHANGING` + `0x77D1`/`0x77D2`); guard temp icon reflow with `plan.tempChanged`; single-click text selects/flashes while double-click anywhere on row toggles checkboxes; call `SyncOpenOptionsDialogLive()` / `SyncWidgetExtrasLive()` on menu changes; keep `BackupDlg` watcher (`FindFirstChangeNotificationW`, `500 ms`, `OnDestroy()`) + `F5` + `5 s` status hold; preserve `AFX_DIALOG_LAYOUT` `59 == 59` in `IDD_GENERAL_SETTINGS_DIALOG`; never call `WM_SETREDRAW(FALSE/TRUE)` or `UpdateWindow()` in child subclasses.
+- **Tracked-file exclusions:** never commit `Logo\`, `config.ini`, `config-backup\`, `history_traffic.dat`, `global_cfg.ini`, `error.log`, `.bak`, `.orig`, `.pdb`, `.vcxproj.user`, or `.dmp`.
 
 ## 4. Release Packaging Checklist
 
-1. Sync `VERSION` (`stdafx.h`, `TrafficMonitor.rc`, `README*.md`, `CHANGELOG*.md`) and verify `v1.0.0` in `DarkModeHelper.h` / `TXT_ABOUT_VERSION`.
-2. Audit all **21** `TrafficMonitor/language/*.ini` files (`440/440` keys, `0` missing, `0` duplicates, `0` credits, `0` `\"`, exact BOMs preserved).
-3. Build `Release|x64`, validate all 16 skins (`skin.xml` or `skin.ini`), confirm zero `.sys` files, and scan staging + ZIP + local install with `MpCmdRun.exe -Scan -ScanType 3` (`found no threats.`).
-4. Package **only** `MetricsMonitor.exe`, 10 DLLs, `global_cfg.ini` (`portable_mode = true`), 21 `language\*.ini`, and 16 `skins\`.
-5. Confirm zero emojis in `CHANGELOG*.md`/release notes, push tag `V<version>`, update/create GitHub Release, and verify `Release CI` (`windows-2022`) succeeds.
+1. Sync `VERSION` (`stdafx.h`, `TrafficMonitor.rc`, `README*.md`, `CHANGELOG*.md`, `AGENTS.md`) and `TXT_ABOUT_VERSION` across all 21 `.ini` files.
+2. Audit all **21** `TrafficMonitor/language/*.ini` files (`437/437` keys, `0` missing, `0` syntax errors, `0` legacy brand leaks, exact BOMs preserved).
+3. Build `Release|x64`, validate all 16 skins, confirm zero embedded `.sys` files, and scan `MetricsMonitor.exe` (build + install) and the `.zip` with `MpCmdRun.exe -Scan -ScanType 3`.
+4. Package **only** `MetricsMonitor.exe`, 10 runtime DLLs, `language\` (21 `.ini`), `skins\` (16 skins), `Logo\`, and `LICENSE` (never include user configs or backups).
+5. Ensure zero emojis in `CHANGELOG*.md` / release notes, push commit + tag `V<version>`, and create the GitHub Release via `gh release create` with full bilingual release notes.

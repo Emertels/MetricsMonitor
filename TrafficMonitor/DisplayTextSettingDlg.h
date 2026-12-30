@@ -25,10 +25,14 @@ private:
     std::function<void(const DispStrings&)> m_apply_cb;
 
     CListCtrlEx m_list_ctrl;
+    CButton m_chk_abbreviate;
     std::vector<CommonDisplayItem> m_ordered_items;
     bool m_main_window_text{ false };       //If true, applies to main window text settings; otherwise applies to taskbar window settings
     CMenu m_menu;
     int m_item_selected{ -1 };
+    int m_flash_row{ -1 };
+    int m_flash_ticks{};
+    bool m_flash_on{ false };
 
 protected:
     virtual CString GetDialogName() const override;
@@ -53,6 +57,11 @@ public:
     void AutoFitHeightAndColumns();
     void UpdateListColumns();
     void ReloadOrder(const std::vector<int>& item_order);
+    void FlashItem(CommonDisplayItem item);
     afx_msg void OnSize(UINT nType, int cx, int cy);
     afx_msg void OnNMClickList1(NMHDR* pNMHDR, LRESULT* pResult);
+    afx_msg void OnListCustomDraw(NMHDR* pNMHDR, LRESULT* pResult);
+    afx_msg void OnTimer(UINT_PTR nIDEvent);
+    afx_msg void OnDestroy();
+    afx_msg void OnBnClickedAbbreviateCheck();
 };

@@ -8,6 +8,7 @@
 #include "DarkModeHelper.h"
 #include "crashtool.h"
 #include "UpdateHelper.h"
+#include "UpdateDlg.h"
 #include "Test.h"
 #include "WIC.h"
 #include "auto_start_helper.h"
@@ -81,7 +82,8 @@ void CTrafficMonitorApp::LoadConfig()
     m_general_data.cpu_core_name = ini.GetString(L"general", L"cpu_core_name", L"Core Average");
     m_general_data.hardware_monitor_item = ini.GetInt(L"general", L"hardware_monitor_item", HI_CPU | HI_GPU | HI_HDD | HI_MBD);
     m_general_data.close_button_exits_app = ini.GetBool(L"general", L"close_button_exits_app", false);
-    m_general_data.abbreviate_metric_names = ini.GetBool(L"general", L"abbreviate_metric_names", true);
+    m_general_data.abbreviate_metric_names = ini.GetBool(L"general", L"abbreviate_metric_names", false);
+    m_general_data.abbreviate_taskbar_metric_names = ini.GetBool(L"task_bar", L"abbreviate_taskbar_texts", false);
     m_general_data.backup_auto_enable = ini.GetBool(L"backup", L"backup_auto_enable", true);
     m_general_data.backup_interval_days = (std::max)(1, (std::min)(365, ini.GetInt(L"backup", L"backup_interval_days", 7)));
     m_general_data.backup_time_hour = (std::max)(0, (std::min)(23, ini.GetInt(L"backup", L"backup_time_hour", 12)));
@@ -106,6 +108,8 @@ void CTrafficMonitorApp::LoadConfig()
 
     //Main window settings
     m_cfg_data.m_transparency = ini.GetInt(_T("config"), _T("transparency"), 80);
+    if (m_cfg_data.m_transparency < 10 || m_cfg_data.m_transparency > 100)
+        m_cfg_data.m_transparency = 80;
     m_main_wnd_data.m_always_on_top = ini.GetBool(_T("config"), _T("always_on_top"), false);
     m_main_wnd_data.m_lock_window_pos = ini.GetBool(_T("config"), _T("lock_window_pos"), false);
     m_general_data.show_notify_icon = ini.GetBool(_T("config"), _T("show_notify_icon"), true);
@@ -114,6 +118,23 @@ void CTrafficMonitorApp::LoadConfig()
     m_cfg_data.m_show_task_bar_wnd = ini.GetBool(_T("config"), _T("show_task_bar_wnd"), true);
     m_cfg_data.m_position_x = ini.GetInt(_T("config"), _T("position_x"), -1);
     m_cfg_data.m_position_y = ini.GetInt(_T("config"), _T("position_y"), -1);
+    m_cfg_data.m_widget_default_corner = ini.GetInt(_T("config"), _T("widget_default_corner"), 0);
+    if (m_cfg_data.m_widget_default_corner < 0 || m_cfg_data.m_widget_default_corner > 3)
+        m_cfg_data.m_widget_default_corner = 0;
+    int rawMarginMm = ini.GetInt(_T("config"), _T("widget_corner_margin_mm"), -1);
+    if (rawMarginMm >= 5 && rawMarginMm <= 25)
+    {
+        m_cfg_data.m_widget_corner_margin_mm = ((rawMarginMm + 2) / 5) * 5;
+    }
+    else
+    {
+        int legacyCm = ini.GetInt(_T("config"), _T("widget_corner_margin_cm"), -1);
+        if (legacyCm >= 1)
+            m_cfg_data.m_widget_corner_margin_mm = (std::min)(25, legacyCm * 10);
+        else
+            m_cfg_data.m_widget_corner_margin_mm = 15; // Default 1.5 cm
+    }
+    m_cfg_data.m_widget_hidden_items.FromInt(ini.GetInt(_T("config"), _T("widget_hidden_items"), 0));
     m_cfg_data.m_auto_select = ini.GetBool(_T("connection"), _T("auto_select"), true);
     m_cfg_data.m_select_all = ini.GetBool(_T("connection"), _T("select_all"), false);
     m_cfg_data.m_hide_main_window = ini.GetBool(_T("config"), _T("hide_main_window"), false);
@@ -216,8 +237,10 @@ void CTrafficMonitorApp::LoadConfig()
 
     FontInfo default_font;
     default_font.name = m_str_table.GetLanguageInfo().default_font_name.c_str();
-    default_font.size = 9;
+    default_font.size = 10;
     ini.LoadFontData(_T("task_bar"), m_taskbar_data.font, default_font);
+    m_main_wnd_data.font.size = (std::max)(MIN_FONT_SIZE, (std::min)(MAX_FONT_SIZE, m_main_wnd_data.font.size));
+    m_taskbar_data.font.size = (std::max)(MIN_FONT_SIZE, (std::min)(MAX_TASKBAR_FONT_SIZE, m_taskbar_data.font.size));
 
     //Load display text settings
     ini.LoadDisplayStr(L"task_bar", m_taskbar_data.disp_str, false);
@@ -314,6 +337,7 @@ void CTrafficMonitorApp::SaveConfig()
     ini.WriteInt(L"general", L"hardware_monitor_item", m_general_data.hardware_monitor_item);
     ini.WriteBool(L"general", L"close_button_exits_app", m_general_data.close_button_exits_app);
     ini.WriteBool(L"general", L"abbreviate_metric_names", m_general_data.abbreviate_metric_names);
+    ini.WriteBool(L"task_bar", L"abbreviate_taskbar_texts", m_general_data.abbreviate_taskbar_metric_names);
     ini.WriteBool(L"backup", L"backup_auto_enable", m_general_data.backup_auto_enable);
     ini.WriteInt(L"backup", L"backup_interval_days", m_general_data.backup_interval_days);
     ini.WriteInt(L"backup", L"backup_time_hour", m_general_data.backup_time_hour);
@@ -337,6 +361,9 @@ void CTrafficMonitorApp::SaveConfig()
     ini.WriteBool(L"config", L"show_task_bar_wnd", m_cfg_data.m_show_task_bar_wnd);
     ini.WriteInt(L"config", L"position_x", m_cfg_data.m_position_x);
     ini.WriteInt(L"config", L"position_y", m_cfg_data.m_position_y);
+    ini.WriteInt(L"config", L"widget_default_corner", m_cfg_data.m_widget_default_corner);
+    ini.WriteInt(L"config", L"widget_corner_margin_mm", m_cfg_data.m_widget_corner_margin_mm);
+    ini.WriteInt(L"config", L"widget_hidden_items", m_cfg_data.m_widget_hidden_items.ToInt());
     ini.WriteBool(L"connection", L"auto_select", m_cfg_data.m_auto_select);
     ini.WriteBool(L"connection", L"select_all", m_cfg_data.m_select_all);
     //ini.SaveMainWndColors(L"config", L"text_color", m_main_wnd_data.text_colors);
@@ -643,10 +670,10 @@ void CTrafficMonitorApp::CheckUpdate(bool message)
         }
         return;
     }
-    if (CUpdateHelper::CompareVersions(version, VERSION) > 0)      // Numeric semver comparison
+    const bool update_available = (CUpdateHelper::CompareVersions(version, VERSION) > 0);
+    // Silent startup checks stay quiet when already up-to-date; manual checks always open the dark updater window (with Force Update option)
+    if (update_available || message)
     {
-        CString info;
-        //Select the changelog corresponding to the current language setting
         wstring language_tag = m_str_table.GetLanguageInfo().bcp_47;
         wstring contents_lan;
         if (language_tag == L"zh-CN")
@@ -655,20 +682,22 @@ void CTrafficMonitorApp::CheckUpdate(bool message)
             contents_lan = contents_zh_tw;
         else
             contents_lan = contents_en;
-        if (contents_lan.empty())
-            info.Format(CCommon::LoadText(IDS_UPDATE_AVLIABLE), version.c_str());
-        else
-            info.Format(CCommon::LoadText(IDS_UPDATE_AVLIABLE2), version.c_str(), contents_lan.c_str());
 
-        if (AfxMessageBox(info, MB_YESNO | MB_ICONQUESTION) == IDYES)
+        auto* pInfo = new UpdateDlg::UpdateInfo();
+        pInfo->version = version;
+        pInfo->download_url = link;
+        pInfo->release_page_url = update_helper.GetReleasePageUrl();
+        pInfo->asset_name = update_helper.GetAssetName();
+        pInfo->asset_size = update_helper.GetAssetSize();
+        pInfo->asset_sha256 = update_helper.GetAssetSha256();
+        pInfo->notes = contents_lan;
+        pInfo->is_update_available = update_available;
+        pInfo->is_no_releases = false;
+
+        if (!m_pMainWnd || !::IsWindow(m_pMainWnd->GetSafeHwnd()) || !::PostMessageW(m_pMainWnd->GetSafeHwnd(), WM_OPEN_UPDATE_DLG, 0, reinterpret_cast<LPARAM>(pInfo)))
         {
-            ShellExecute(NULL, _T("open"), link.c_str(), NULL, NULL, SW_SHOW);      //Go to download link
+            delete pInfo;
         }
-    }
-    else
-    {
-        if (message)
-            AfxMessageBox(CCommon::LoadText(IDS_ALREADY_UPDATED), MB_OK | MB_ICONINFORMATION);
     }
 }
 
@@ -871,7 +900,7 @@ void CTrafficMonitorApp::InitMenuResourse()
     CMenuIcon::AddIconToMenuItem(m_main_menu_plugin_sub_menu.GetSafeHmenu(), ID_PLUGIN_DETAIL, FALSE, GetMenuIcon(IDI_INFO));
     CMenu* main_menu_plugin = m_main_menu_plugin.GetSubMenu(0);
     main_menu_plugin->AppendMenu(MF_SEPARATOR);
-    main_menu_plugin->AppendMenu(MF_POPUP | MF_STRING, (UINT)m_main_menu_plugin_sub_menu.m_hMenu, _T("<plugin name>"));
+    main_menu_plugin->AppendMenu(MF_POPUP | MF_STRING, reinterpret_cast<UINT_PTR>(m_main_menu_plugin_sub_menu.m_hMenu), _T("<plugin name>"));
 
     m_taskbar_menu_plugin_sub_menu.CreatePopupMenu();
     m_taskbar_menu_plugin_sub_menu.AppendMenu(MF_STRING | MF_ENABLED, ID_PLUGIN_OPTIONS_TASKBAR, CCommon::LoadText(IDS_PLUGIN_OPTIONS, _T("...")));
@@ -880,15 +909,47 @@ void CTrafficMonitorApp::InitMenuResourse()
     CMenuIcon::AddIconToMenuItem(m_taskbar_menu_plugin_sub_menu.GetSafeHmenu(), ID_PLUGIN_DETAIL_TASKBAR, FALSE, GetMenuIcon(IDI_INFO));
     CMenu* taskbar_menu_plugin = m_taskbar_menu_plugin.GetSubMenu(0);
     taskbar_menu_plugin->AppendMenu(MF_SEPARATOR);
-    taskbar_menu_plugin->AppendMenu(MF_POPUP | MF_STRING, (UINT)m_taskbar_menu_plugin_sub_menu.m_hMenu, _T("<plugin name>"));
+    taskbar_menu_plugin->AppendMenu(MF_POPUP | MF_STRING, reinterpret_cast<UINT_PTR>(m_taskbar_menu_plugin_sub_menu.m_hMenu), _T("<plugin name>"));
 
-    //Add icons to menu items
+    //Add icons to menu items (resolve every popup dynamically by child command ID so reordering never breaks icons)
+    auto applyPopupIcons = [&](HMENU hRoot, int iconSz)
+    {
+        if (!hRoot) return;
+        for (int i = 0; i < ::GetMenuItemCount(hRoot); ++i)
+        {
+            HMENU hSub = ::GetSubMenu(hRoot, i);
+            if (!hSub) continue;
+            for (int j = 0; j < ::GetMenuItemCount(hSub); ++j)
+            {
+                UINT scid = ::GetMenuItemID(hSub, j);
+                if (scid == ID_SELETE_CONNECTION)
+                {
+                    CMenuIcon::AddIconToMenuItem(hRoot, static_cast<UINT>(i), TRUE, GetMenuIcon(IDI_CONNECTION));
+                    break;
+                }
+                if (scid == ID_TRANSPARENCY_100 || scid == 0x7729)
+                {
+                    CMenuIcon::AddIconToMenuItem(hRoot, static_cast<UINT>(i), TRUE, DarkMode::CreateMonochromeMenuIcon(4, iconSz));
+                    break;
+                }
+                if (scid == ID_CHANGE_SKIN || scid == ID_CHANGE_NOTIFY_ICON)
+                {
+                    CMenuIcon::AddIconToMenuItem(hRoot, static_cast<UINT>(i), TRUE, DarkMode::CreateMonochromeMenuIcon(12, iconSz));
+                    break;
+                }
+                if (scid == ID_HELP)
+                {
+                    CMenuIcon::AddIconToMenuItem(hRoot, static_cast<UINT>(i), TRUE, GetMenuIcon(IDI_HELP));
+                    break;
+                }
+            }
+        }
+    };
     auto addIconsForMainWindowMenu = [&](const CMenu& menu)
     {
         int menu_icon_sz = DPI(16);
-        CMenuIcon::AddIconToMenuItem(menu.GetSubMenu(0)->GetSafeHmenu(), 0, TRUE, GetMenuIcon(IDI_CONNECTION));
-        CMenuIcon::AddIconToMenuItem(menu.GetSubMenu(0)->GetSafeHmenu(), 9, TRUE, DarkMode::CreateMonochromeMenuIcon(4, menu_icon_sz));
-        CMenuIcon::AddIconToMenuItem(menu.GetSubMenu(0)->GetSafeHmenu(), 11, TRUE, GetMenuIcon(IDI_FUNCTION));
+        if (CMenu* pRoot = menu.GetSubMenu(0))
+            applyPopupIcons(pRoot->GetSafeHmenu(), menu_icon_sz);
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_NETWORK_INFO, FALSE, GetMenuIcon(IDI_INFO));
         if (!m_win_version.IsWindows11OrLater())
             CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_ALWAYS_ON_TOP, FALSE, GetMenuIcon(IDI_PIN));
@@ -911,7 +972,6 @@ void CTrafficMonitorApp::InitMenuResourse()
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_PLUGIN_MANAGE, FALSE, GetMenuIcon(IDI_PLUGINS));
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_OPTIONS, FALSE, GetMenuIcon(IDI_SETTINGS));
         int help_icon_sz = DPI(16);
-        CMenuIcon::AddIconToMenuItem(menu.GetSubMenu(0)->GetSafeHmenu(), 14, TRUE, GetMenuIcon(IDI_HELP));
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_HELP, FALSE, GetMenuIcon(IDI_HELP));
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_FREQUENTY_ASKED_QUESTIONS, FALSE, DarkMode::CreateMonochromeMenuIcon(0, help_icon_sz));
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_UPDATE_LOG, FALSE, DarkMode::CreateMonochromeMenuIcon(1, help_icon_sz));
@@ -926,7 +986,9 @@ void CTrafficMonitorApp::InitMenuResourse()
     //Taskbar window context menu
     auto addIconsForTaksbarWindowMenu = [&](const CMenu& menu)
     {
-        CMenuIcon::AddIconToMenuItem(menu.GetSubMenu(0)->GetSafeHmenu(), 0, TRUE, GetMenuIcon(IDI_CONNECTION));
+        int help_icon_sz = DPI(16);
+        if (CMenu* pRoot = menu.GetSubMenu(0))
+            applyPopupIcons(pRoot->GetSafeHmenu(), help_icon_sz);
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_NETWORK_INFO, FALSE, GetMenuIcon(IDI_INFO));
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_TRAFFIC_HISTORY, FALSE, GetMenuIcon(IDI_STATISTICS));
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_DISPLAY_SETTINGS, FALSE, GetMenuIcon(IDI_ITEM));
@@ -938,8 +1000,7 @@ void CTrafficMonitorApp::InitMenuResourse()
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_OPEN_TASK_MANAGER, FALSE, GetMenuIcon(IDI_TASK_MANAGER));
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_OPTIONS2, FALSE, GetMenuIcon(IDI_SETTINGS));
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_PLUGIN_MANAGE, FALSE, GetMenuIcon(IDI_PLUGINS));
-        int help_icon_sz = DPI(16);
-        CMenuIcon::AddIconToMenuItem(menu.GetSubMenu(0)->GetSafeHmenu(), 13, TRUE, GetMenuIcon(IDI_HELP));
+        CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_CHANGE_NOTIFY_ICON, FALSE, GetMenuIcon(IDI_NOTIFY));
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_HELP, FALSE, GetMenuIcon(IDI_HELP));
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_FREQUENTY_ASKED_QUESTIONS, FALSE, DarkMode::CreateMonochromeMenuIcon(0, help_icon_sz));
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_UPDATE_LOG, FALSE, DarkMode::CreateMonochromeMenuIcon(1, help_icon_sz));

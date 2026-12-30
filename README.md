@@ -6,11 +6,11 @@
 [![Languages](https://img.shields.io/badge/languages-21-60CDFF?style=flat-square)](#-21-idiomas-suportados)
 [![License](https://img.shields.io/badge/license-Anti%20996-blue?style=flat-square)](./LICENSE)
 
-# MetricsMonitor V1.0.0
+# MetricsMonitor V1.1.0
 
 Monitor portátil de rede e hardware para Windows (**versão completa x64**, sem instalador), com janela flutuante personalizável, exibição integrada na barra de tarefas, skins, histórico de tráfego, plugins e **tema escuro completo**.
 
-> Este é o **primeiro lançamento oficial (`V1.0.0`)** desta edição independente, **baseado na versão `V1.86` original** com centenas de melhorias em segurança, visual, estabilidade, persistência de dados, atualização e traduções.
+> **Versão atual: `V1.1.0`** — edição independente baseada na `V1.86` original, com centenas de melhorias em segurança, visual escuro, paridade entre janelas, backups em arquivo único `.zip`, atualizador integrado via GitHub e 21 idiomas completos.
 >
 > **Por que somente a versão completa `x64` (sem Lite)?** Diferente do projeto original (que distribuía **6 pacotes diferentes** — `x64`, `x64_Lite`, `x86`, `x86_Lite`, `arm64ec` e `arm64ec_Lite`), esta edição prioriza **um único executável padrão `x64` completo**. O próprio programa já é extremamente leve e compacto, tornando uma versão **Lite** totalmente desnecessária; além disso, focar apenas no padrão `x64` simplifica a manutenção e garante maior estabilidade, polimento e atualizações mais rápidas.
 
@@ -24,16 +24,16 @@ Monitor portátil de rede e hardware para Windows (**versão completa x64**, sem
   <tr>
     <td align="center" width="50%">
       <a href="./docs/screenshots/options-main-window.png">
-        <img src="./docs/screenshots/options-main-window.png" alt="MetricsMonitor — Aba Janela Principal" width="100%" />
+        <img src="./docs/screenshots/options-main-window.png" alt="MetricsMonitor — Aba Widget Área de Trabalho" width="100%" />
       </a>
-      <br /><strong>Janela Principal</strong>
+      <br /><strong>Widget Área de Trabalho</strong>
       <br /><sub>Fonte, cores individuais, unidades, comportamento e ação de clique duplo.</sub>
     </td>
     <td align="center" width="50%">
       <a href="./docs/screenshots/options-taskbar.png">
-        <img src="./docs/screenshots/options-taskbar.png" alt="MetricsMonitor — Aba Barra de Tarefas" width="100%" />
+        <img src="./docs/screenshots/options-taskbar.png" alt="MetricsMonitor — Aba Métricas Barra de Tarefas" width="100%" />
       </a>
-      <br /><strong>Barra de Tarefas</strong>
+      <br /><strong>Métricas Barra de Tarefas</strong>
       <br /><sub>Estilos, adaptação automática claro/escuro, espaçamento, exibição e gráfico de recursos.</sub>
     </td>
   </tr>
@@ -55,13 +55,21 @@ Monitor portátil de rede e hardware para Windows (**versão completa x64**, sem
   </tr>
 </table>
 
+<p align="center">
+  <a href="./docs/screenshots/widget-tooltip-showcase.jpg">
+    <img src="./docs/screenshots/widget-tooltip-showcase.jpg" alt="MetricsMonitor — Widget Skin 00, tooltip escuro com indicadores azuis e métricas na barra de tarefas" width="75%" />
+  </a>
+  <br /><strong>Widget flutuante, tooltip escuro e barra de tarefas</strong>
+  <br /><sub>Skin 00 (Default) no canto inferior direito com tooltip organizado (bolinhas azuis <code>#60CDFF</code>) e métricas em tempo real na barra de tarefas.</sub>
+</p>
+
 ---
 
 ## 🛡️ Sem falso positivo no Windows Defender
 
 Na **versão completa (`V1.86`) original**, o Windows Defender frequentemente sinalizava o programa como vírus/ameaça por causa do `LibreHardwareMonitorLib.dll` `0.9.4.0`, que embutia os drivers legados `WinRing0` e `InpOut` (`CVE-2020-14979`).
 
-Nesta **V1.0.0**, a biblioteca foi atualizada para **`LibreHardwareMonitorLib.dll` `0.9.6.0`** (9 DLLs de runtime), **removendo completamente drivers `.sys`, `WinRing0` e `InpOut` embutidos**. O pacote passa limpo na verificação do Microsoft Defender:
+Nesta **V1.1.0**, a biblioteca continua em **`LibreHardwareMonitorLib.dll` `0.9.6.0`** (9 DLLs de runtime), **removendo completamente drivers `.sys`, `WinRing0` e `InpOut` embutidos**. O pacote passa limpo na verificação do Microsoft Defender:
 
 - **Rede, CPU, RAM, GPU e armazenamento** funcionam normalmente sem o driver legado.
 - Para sensores de baixo nível (temperatura de CPU/placa-mãe via MSR/SuperIO), é possível instalar separadamente o driver assinado opcional **PawnIO**.
@@ -70,26 +78,26 @@ Nesta **V1.0.0**, a biblioteca foi atualizada para **`LibreHardwareMonitorLib.dl
 
 ## ✨ Principais melhorias em relação à base `V1.86`
 
-| Área | Base original (`V1.86`) | Esta edição (`V1.0.0`) |
+| Área | Base original (`V1.86`) | Esta edição (`V1.1.0`) |
 | --- | --- | --- |
 | **Segurança / Antivírus** | `LibreHardwareMonitorLib.dll` `0.9.4.0` com `WinRing0`/`InpOut` (`CVE-2020-14979`), detectado pelo Windows Defender | **`LibreHardwareMonitorLib.dll` `0.9.6.0`** + suporte opcional ao driver assinado PawnIO; zero drivers legados embutidos e varredura limpa no Defender |
 | **Edição distribuída** | 6 pacotes separados (`x64`, `x64_Lite`, `x86`, `x86_Lite`, `arm64ec`, `arm64ec_Lite`) | **Pacote único: versão completa `x64` portátil** (prioridade em manter uma única arquitetura padrão com máxima qualidade e estabilidade, em vez de dividir manutenção entre `x86`, `arm64ec` e variantes Lite) |
-| **Tema escuro completo** | Menus, diálogos de configuração, pop-ups, tooltips e ícone claros | **Interface escura unificada**: barra de título (`DWMWA_USE_IMMERSIVE_DARK_MODE`), menus nativos (`ForceDark`), pop-ups (`MessageBox`/`AfxMessageBox`/`SHMessageBoxCheck`), tooltips internos (`CToolTipCtrl` com borda sutil `#464646` via `DarkTooltipSubclassProc`) **e tooltip da bandeja do sistema** (`NOTIFYICON_VERSION_4` + popup escuro sem limite de 128 caracteres), **Métricas Exibidas** e **Selecionar Conexões de Rede** escuras (`CDarkCheckListBox` sem checkbox duplicado, borda `#464646` e clique preciso), spinners numéricos escuros, bolinha azul (`#60CDFF`) em seletores de rádio nos menus, **ícone circular escuro sem fundo branco** e janela **Sobre** limpa (`v1.0.0`, sem botão OK nem faixa cinza inferior) |
+| **Tema escuro completo** | Menus, diálogos de configuração, pop-ups, tooltips e ícone claros | **Interface escura unificada**: barra de título (`DWMWA_USE_IMMERSIVE_DARK_MODE`), menus nativos (`ForceDark`), pop-ups (`MessageBox`/`AfxMessageBox`/`SHMessageBoxCheck`) **desbloqueados e centralizados na janela dona** (permite arrastar todas as janelas livremente), tooltips internos e da bandeja (`#464646`, **fechamento automático em `3,5 s`** no widget e barra de tarefas), **Métricas Exibidas** e **Selecionar Conexões** escuras (`CDarkCheckListBox` com **duplo clique em qualquer parte da linha**), seletor de fonte escuro nativo (`CDarkFontDlg`), spinners escuros, barras de rolagem finas em azul, janela **Licença** escura não-modal e aba **Sobre** `v1.1.0` com **30 dicas e sugestões** |
 | **Visual, divisórias e títulos** | Bordas brancas de groupbox desalinhadas e letras embaçadas em itens desabilitados | **Linhas de separação discretas (`#464646`)** horizontais e verticais entre seções, **títulos de seção diferenciados em azul (`#60CDFF`)**, e **checkboxes/rádios vetoriais GDI+ no estilo Fluent** com texto `ClearType` nítido |
 | **Correção de sobreposições** | Controles sobrepostos ao redimensionar a janela e ao trocar idioma | **Layout totalmente responsivo** (`AFX_DIALOG_LAYOUT` `59/59` + `PostResizeLayout()` pós-redimensionamento com barreiras de coluna e folga vertical `PushRowBelow()`), caixas de seleção/botões justos ao texto (incluindo **`Português (Portugal)`**), fim de sobreposição entre abas/controles e troca de aba/idioma sem piscar |
 | **Métricas, cores e paridade** | Ordem fixa, cores com duplo clique, janelas modais travadas e sem destaque cruzado | **Paridade total em tempo real** entre **Métricas Exibidas**, **Textos das Métricas** e **Configurações de Cor da Janela da Barra de Tarefas** (ordem padrão canônica `0,1,12,10,2,4,3,9,5,6,8,7,11` — sempre exibindo todos os 13 itens, inclusive temperaturas mesmo com monitoramento desativado — e 6 métricas padrão: **Upload**, **Download**, **Uso de CPU**, **Uso de GPU**, **Temperatura da CPU** e **Temperatura da GPU**, com gráficos em barra/velocidade desativados por padrão), todas **não-modais**, **centralizadas**, com o **mesmo tamanho matemático e sem barra de rolagem**; **clique único** (`NM_CLICK`) + cursor `IDC_HAND` nos seletores de cor, **destaque piscante azul `#60CDFF`** ao clicar em um item, padrões **todos brancos** com botão **Restaurar padrão** próprio em ambas as janelas de cor, **`Métricas Exibidas...`** primeiro / **`Textos das Métricas...`** segundo (ícone de lápis branco) / **`Configurações de Cor da Janela...`** terceiro, tecla **`Enter`** em toda a UI e **Mostrar Widgets na Área de Trabalho** nos 21 idiomas |
-| **Aplicação automática e backup `.env`** | Botões `OK`, `Cancelar` e `Aplicar`; sem backup completo agendável | **Salvamento e aplicação automáticos em tempo real** (200 ms em **Opções**; instantâneo nos toggles de gráfico e nas janelas secundárias com apenas **Fechar** e **Restaurar padrão**), indicador verde `✓ Configurações salvas automaticamente` (exibido por 5 s) e **gerenciador completo de `Backup...`** (`backup.env` + cópias datadas em `config-backup\`, agendamento automático ativado por padrão em **7 dias / 12:00 / 10 backups**, seletor **Ordenar**, coluna **Escopo** localizada nos 21 idiomas, tamanho total real, retorno automático ao idioma de origem do Windows na restauração, incluindo `global_cfg.ini`, configurações de plugins e skins ativas/personalizadas) |
-| **21 idiomas independentes** | 18 arquivos com chaves ausentes, abreviações, créditos externos e rótulos chineses | **21 idiomas completos** (`440/440` chaves em paridade exata, incluindo **Português de Portugal**, **Holandês** e **Ucraniano**), nomes nativos (`Polski`, `Русский`, `Türkçe`, `Tiếng Việt` etc.), iniciais maiúsculas nos nomes de métricas, rótulos completos de **Memória**, **Disco** e **Placa-mãe**, alternância **`Mostrar Mais/Menos Informações`** e **`Mostrar Texto Compacto/Completo`** (com ícone **`Aa`**), **Abreviar nomes das métricas no widget** em **Trocar Skin**, **10 dicas rápidas** em `LocalizedExtras.h`, detecção automática reforçada do Windows, troca ao vivo sem reiniciar e fallback `en-US` |
+| **Aplicação automática e backup `.zip`** | Botões `OK`, `Cancelar` e `Aplicar`; sem backup completo agendável | **Salvamento e aplicação automáticos em tempo real** (200 ms em **Opções**; instantâneo nas janelas secundárias e sincronizado com menus de contexto) e **gerenciador completo de `Backup...`** em **arquivo único `.zip`** (`backup_YYYYMMDD_HHMMSS.zip`, compatível com `.env` legado) incluindo configurações, `global_cfg.ini`, `history_traffic.dat`, `plugins\` e `skins\`: **Selecionar Backup Manual...**, multisseleção (`Ctrl+Click`, `Shift+Click`, `Ctrl+A`, `Delete`), **menu de clique direito**, **atualização automática da pasta + `F5`**, largura modular da coluna **Escopo**, confirmação escura centralizada no botão e no duplo clique, e preservação fiel do idioma salvo |
+| **21 idiomas independentes** | 18 arquivos com chaves ausentes, abreviações, créditos externos e rótulos chineses | **21 idiomas completos** (`437/437` chaves em paridade exata, incluindo **Português de Portugal**, **Holandês** e **Ucraniano**), nomes nativos, iniciais maiúsculas, abreviação independente entre **Widget** e **Barra de Tarefas**, **30 dicas e sugestões** em `LocalizedExtras.h`, detecção automática do Windows, troca ao vivo sem reiniciar e fallback `en-US` |
 | **Configuração e backup atômicos** | Risco de truncamento ou reset de `config.ini` e histórico | Leitura binária com remoção de BOM UTF-8 e normalização `\r\n`; **gravação atômica** (`.tmp` + `flush()` + `MoveFileExW` `MOVEFILE_WRITE_THROUGH`) para `config.ini` e `history_traffic.dat`, backups `.bak` protegidos e **recuperação automática** na inicialização |
-| **Atualizações independentes** | Gitee, links externos antigos e comparação textual de versão | **Somente GitHub (`Emertels/MetricsMonitor`)** via API de Releases (`/releases/latest`), validação HTTPS estrita, seleção automática do `.zip` x64 e comparação numérica semântica (`SemVer`) |
+| **Atualizações independentes** | Gitee, links externos antigos e comparação textual de versão | **Somente GitHub (`Emertels/MetricsMonitor`)** via API de Releases (`/releases/latest`), **janela nativa escura de atualização (`UpdateDlg.h`)** com progresso azul em tempo real, fechamento assistido, extração/substituição na pasta de origem e opção **Forçar atualização** |
 | **Estabilidade e logs** | Leituras nulas, divisão por zero, pop-ups repetidos e diagnóstico difícil | Leituras `Nullable<float>` seguras (`HasValue`/`IsNaN`/`IsInfinity`), limpeza de buffers de clock/temperatura, proteção contra divisão por zero em `GetCPUFreq`, correções em `GetCpuUsage`/`GetGpuUsage`, supressão de pop-ups repetidos, guarda na barra de tarefas clássica contra salto inicial, **`error.log` UTF-8 em tempo real** com flush imediato e **3.408 comentários padronizados em inglês** em 166 arquivos C/C++ |
-| **Limpeza e independência** | E-mails, links de terceiros, Gitee, downloads externos e documentação em chinês | Interface, metadados PE, atualização e documentação totalmente independentes (sem links externos de download de plugins/skins nem consultas a servidores chineses de IP); **aba `Sobre` integrada** ao lado de `Configurações Gerais`, **janelas não-modais simultâneas** (clique direito na bandeja sempre ativo), **seção `Outras Funções`** na aba **Janela Principal** (**Trocar Skin...**, **Trocar Ícone...**, **Histórico de Tráfego**, **Gerenciar Plugins...**, **Restaurar padrões de fábrica...**, **Backup...** e **`Botão Fechar [×]`** na última linha), **Salvar na pasta do programa** como opção principal/padrão, **16 skins padronizadas em inglês** (**`Skin 00 (Default)`** `#F0F0F0` iniciando no canto inferior direito com ~1 cm de margem, `show_task_bar_wnd = true`, `always_on_top = false`, `transparency = 80`, `abbreviate_metric_names = true`, `skin_auto_adapt = true` e **`Skin 01 (Blue)`** `#8CE2FF` em `262 px` completo / `232 px` abreviado com PNGs 1:1 compactos, **`Skin 03`** corrigida, **`Skin 13`** alto contraste, **`Skin 14`** só ícones e **`Skin 15`** `CPU`/`MEM` localizando o rótulo abreviado de Memória nos 21 idiomas) e links externos mantidos apenas para `LibreHardwareMonitor` e `TinyXML2` |
+| **Limpeza e independência** | E-mails, links de terceiros, Gitee, downloads externos e documentação em chinês | Interface, metadados PE, atualização e documentação totalmente independentes; **abas reorganizadas** (**Configurações Gerais** → **Métricas Barra de Tarefas** → **Widget Área de Trabalho** → **Sobre** sem rolagem), **seletor de fonte escuro nativo (`CDarkFontDlg`)** (padrão `10`, limite `5–50` no Widget e `5–15` na Barra de Tarefas), **6 janelas de métricas pareadas** (com flash `#60CDFF` de 3 pulsos nas irmãs), menus de contexto simétricos (**`Opções de Métricas`** → **`Outras Funções`** → **`Opções Gerais...`**), **reflow modular de métricas e ícones** nas 16 skins (`Skin 00`/`01` em **`236 px`** completo / **`206 px`** abreviado), **margem padrão `1,5 cm`** (escala **`0,5–2,5 cm`**, cálculo físico EDID), widget aberto + **6 métricas padrão** na barra de tarefas, e links externos mantidos apenas para `LibreHardwareMonitor` e `TinyXML2` |
 
 ---
 
 ## 🌍 21 idiomas suportados
 
-Todos os **21 idiomas** possuem **440 chaves em paridade exata**, exibem seus **nomes nativos no seletor de idioma**, foram revisados e aprimorados de forma independente (sem vínculos externos ou créditos de tradutores na interface), funcionam com **troca em tempo real sem reiniciar** e são **detectados automaticamente pelo idioma do Windows** na primeira abertura (`en-US` como fallback padrão):
+Todos os **21 idiomas** possuem **437 chaves em paridade exata**, exibem seus **nomes nativos no seletor de idioma**, foram revisados e aprimorados de forma independente (sem vínculos externos ou créditos de tradutores na interface), funcionam com **troca em tempo real sem reiniciar** e são **detectados automaticamente pelo idioma do Windows** na primeira abertura (`en-US` como fallback padrão):
 
 | Idioma | Código (`BCP 47`) | Arquivo |
 | --- | :---: | --- |
@@ -123,18 +131,18 @@ Todos os **21 idiomas** possuem **440 chaves em paridade exata**, exibem seus **
 - Seleção automática ou manual de adaptadores de rede (com suporte a múltiplas interfaces).
 - Janela flutuante personalizável com suporte a skins (`.ini` ou `.xml`, incluindo PNG transparente).
 - Barra de tarefas integrada com gráficos de uso e velocidade, modo Windows 11 e suporte a monitores secundários.
-- Personalização individual de cores por item em **clique único** (`IDC_HAND`) com padrões brancos e botão **Restaurar padrão** tanto em **Configurações de Cor da Janela Principal** (ativada em **Opções → Janela Principal → Definir cor para cada item**) quanto em **Configurações de Cor da Janela da Barra de Tarefas** (com destaque piscante azul `#60CDFF` ao clicar na métrica em **Métricas Exibidas** ou **Textos das Métricas**).
-- Gerenciador completo de **Backup...** em **Opções → Janela Principal → Outras Funções** (`backup.env` + snapshots com data/hora em `config-backup\`, agendamento automático diário/semanal, seleção de escopo por janela, `global_cfg.ini`, `history_traffic.dat` e configurações de plugins).
+- Personalização individual de cores por item em **clique único** (`IDC_HAND`) com padrões brancos e botão **Restaurar padrão** tanto em **Configurações de Cor da Janela Principal** (ativada em **Opções → Widget Área de Trabalho → Definir cor para cada item**) quanto em **Configurações de Cor da Janela da Barra de Tarefas** (com destaque piscante azul `#60CDFF` ao clicar na métrica em **Métricas Exibidas** ou **Textos das Métricas**).
+- Gerenciador completo de **Backup...** em **Opções → Configurações Gerais → Outras Opções** (arquivo único `backup_YYYYMMDD_HHMMSS.zip` em `config-backup\`, compatível com `.env` legado, **Selecionar Backup Manual...**, multisseleção `Ctrl+Click`/`Ctrl+A`/`Delete`, menu de clique direito, watcher automático + `F5`, agendamento, escopo por janela, `global_cfg.ini`, `history_traffic.dat`, plugins e skins).
 - Skins personalizáveis (`.ini`/`.xml` e PNG transparente) com alternância **Mostrar Texto Compacto / Completo** (detecção automática de skins com texto vs. apenas ícones e suporte opcional a `compact_width`, `compact_x`, `supports_compact_text` e `baked_memory_rect_l`).
 - Histórico de tráfego com visualização em lista, gráficos e calendário.
 - Sistema de plugins (`plugins\*.dll`).
-- Modo portátil ativo por padrão (`global_cfg.ini` com `portable_mode = true`), com restauração segura de fábrica em **Opções → Janela Principal → Outras Funções** (backup automático em `config-backup\` sem sobrescrever `config.ini`).
+- Modo portátil ativo por padrão (`global_cfg.ini` com `portable_mode = true`), com restauração segura de fábrica em **Opções → Configurações Gerais → Outras Opções** (backup automático em `config-backup\` sem sobrescrever `config.ini`).
 
 ---
 
 ## 🚀 Uso rápido
 
-1. Baixe `MetricsMonitor-V1.0.0-x64-Portable.zip` na página de [Releases](https://github.com/Emertels/MetricsMonitor/releases/latest).
+1. Baixe `MetricsMonitor-V1.1.0-x64-Portable.zip` na página de [Releases](https://github.com/Emertels/MetricsMonitor/releases/latest).
 2. Extraia para uma pasta gravável de sua preferência e execute `MetricsMonitor.exe`.
 3. O idioma do Windows é reconhecido automaticamente na primeira abertura e pode ser alternado ao vivo em **Opções → Configurações Gerais → Idioma** sem reiniciar.
 4. Clique com o botão direito na janela flutuante ou no ícone da bandeja para acessar **Opções**, **Mostrar Janela da Barra de Tarefas**, **Trocar Skin** ou **Histórico de Tráfego**.
@@ -143,7 +151,7 @@ Todos os **21 idiomas** possuem **440 chaves em paridade exata**, exibem seus **
 
 ---
 
-## 📦 Estrutura do pacote portátil (`MetricsMonitor-V1.0.0-x64-Portable.zip`)
+## 📦 Estrutura do pacote portátil (`MetricsMonitor-V1.1.0-x64-Portable.zip`)
 
 ```text
 MetricsMonitor/
@@ -151,7 +159,7 @@ MetricsMonitor/
 ├── OpenHardwareMonitorApi.dll
 ├── LibreHardwareMonitorLib.dll (+ 8 DLLs de runtime)
 ├── global_cfg.ini              # portable_mode = true
-├── language/                   # 21 idiomas (.ini, 440 chaves em paridade exata)
+├── language/                   # 21 idiomas (.ini, 437 chaves em paridade exata)
 └── skins/                      # 16 skins padronizadas em inglês (Skin 00 (Default)..Skin 15)
 ```
 

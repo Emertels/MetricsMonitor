@@ -15,30 +15,25 @@ void CClassicalTaskbarDlg::AdjustTaskbarWndPos(bool force_adjust)
         if (force_adjust || m_rcMin.Width() != m_last_width)   //If the width changed, reposition the taskbar window
         {
             m_rcMinOri = m_rcMin;
-            m_left_space = m_rcMin.left - m_rcBar.left;
-            //Save the previous width
-            m_last_width = m_rcMin.Width() - m_rect.Width();
+            m_left_space = (std::max)(0L, m_rcMin.left - m_rcBar.left);
+            const int availW = (std::max)(0, m_rcBar.Width() - m_left_space - m_right_reserve);
+            const int targetMinW = (std::max)(0, availW - m_rect.Width());
+            m_last_width = targetMinW;
+
             //When the taskbar window is displayed on the right side
             if (!theApp.m_taskbar_data.tbar_wnd_on_left)
             {
-                // On initial attach after an unclean exit/crash, Explorer may still have MSTaskSwWClass shrunk;
-                // reuse that existing gap instead of double-shrinking into the middle of the taskbar
-                int existingRightGap = m_rcBar.right - m_rcMin.right;
-                if (m_last_width == 0 && existingRightGap >= m_rect.Width() - 4 && existingRightGap <= m_rect.Width() * 2 + 16)
-                {
-                    m_last_width = m_rcMin.Width();
-                    m_rect.MoveToX(m_left_space + m_rcMin.Width() + 2);
-                }
-                else
-                {
-                    ::MoveWindow(m_hMin, m_left_space, 0, m_rcMin.Width() - m_rect.Width(), m_rcMin.Height(), TRUE);    //Set minimized window position
-                    m_rect.MoveToX(m_left_space + m_rcMin.Width() - m_rect.Width() + 2);
-                }
+                // Anchor directly to ReBarWindow32's right edge so a stale/shrunk MSTaskSwWClass
+                // can never double-shrink or flash in the middle of the taskbar on startup/toggle.
+                if (m_rcMin.Width() != targetMinW)
+                    ::MoveWindow(m_hMin, m_left_space, 0, targetMinW, m_rcMin.Height(), TRUE);
+                m_rect.MoveToX(m_left_space + targetMinW + 2);
             }
             //When the taskbar window is displayed on the left side
             else
             {
-                ::MoveWindow(m_hMin, m_left_space + m_rect.Width(), 0, m_rcMin.Width() - m_rect.Width(), m_rcMin.Height(), TRUE);
+                if (m_rcMin.left != m_rcBar.left + m_left_space + m_rect.Width() || m_rcMin.Width() != targetMinW)
+                    ::MoveWindow(m_hMin, m_left_space + m_rect.Width(), 0, targetMinW, m_rcMin.Height(), TRUE);
                 m_rect.MoveToX(m_left_space);
             }
 
@@ -90,20 +85,30 @@ void CClassicalTaskbarDlg::InitTaskbarWnd()
     ::GetWindowRect(m_hMin, m_rcMin);   //Get region of minimized window
     ::GetWindowRect(m_hBar, m_rcBar);   //Get region of secondary container
 
-    m_left_space = m_rcMin.left - m_rcBar.left;
-    m_top_space = m_rcMin.top - m_rcBar.top;
+    m_left_space = (std::max)(0L, m_rcMin.left - m_rcBar.left);
+    m_top_space = (std::max)(0L, m_rcMin.top - m_rcBar.top);
+    // Treat only small right-edge gaps (< 64 px) as a legitimate right-side DeskBand;
+    // ignore large stale gaps left behind by a previous instance so MSTaskSwWClass snaps flush right.
+    int rightGap = m_rcBar.right - m_rcMin.right;
+    m_right_reserve = (rightGap > 0 && rightGap < DPI(64)) ? rightGap : 0;
 }
 
 void CClassicalTaskbarDlg::ResetTaskbarPos()
 {
-    //Restore the minimized window's width when the application exits
-    if (!m_rcMinOri.IsRectEmpty())
+    // Restore the minimized window's width using the CURRENT ReBarWindow32 bounds
+    // (safe even when tray icons resized ReBarWindow32 after InitTaskbarWnd).
+    if (!m_hBar || !m_hMin)
+        return;
+    CRect rcBarNow{};
+    ::GetWindowRect(m_hBar, &rcBarNow);
+    if (m_taskbar_on_top_or_bottom && !rcBarNow.IsRectEmpty())
     {
-        if (m_taskbar_on_top_or_bottom)
-            ::MoveWindow(m_hMin, m_left_space, 0, m_rcMinOri.Width(), m_rcMinOri.Height(), TRUE);
-        else
-
-            ::MoveWindow(m_hMin, 0, m_top_space, m_rcMinOri.Width(), m_rcMinOri.Height(), TRUE);
+        int restoreW = (std::max)(0, rcBarNow.Width() - m_left_space - m_right_reserve);
+        ::MoveWindow(m_hMin, m_left_space, 0, restoreW, rcBarNow.Height(), TRUE);
+    }
+    else if (!m_rcMinOri.IsRectEmpty())
+    {
+        ::MoveWindow(m_hMin, 0, m_top_space, m_rcMinOri.Width(), m_rcMinOri.Height(), TRUE);
     }
 }
 

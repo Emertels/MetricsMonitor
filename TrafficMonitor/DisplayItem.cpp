@@ -212,9 +212,6 @@ CString CommonDisplayItem::GetItemValueText(bool is_main_window) const
                 str_out_speed += _T("/s");
                 str_total_speed += _T("/s");
             }
-            //Swap upload and download positions
-            if (is_main_window && theApp.m_main_wnd_data.swap_up_down)
-                std::swap(str_in_speed, str_out_speed);
             if (item_type == TDI_UP)
                 str_value = str_out_speed;
             else if (item_type == TDI_DOWN)

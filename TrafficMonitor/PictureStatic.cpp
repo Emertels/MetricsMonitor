@@ -10,18 +10,21 @@ CPictureStatic::CPictureStatic()
 CPictureStatic::~CPictureStatic()
 {
 	m_memDC.DeleteDC();
-	m_bitmap.Detach();
+	m_bitmap.DeleteObject();
 }
 
 void CPictureStatic::SetPicture(UINT pic_id)
 {
 	m_memDC.DeleteDC();
+	m_bitmap.DeleteObject();
 	if (!m_bitmap.LoadBitmap(pic_id))		//Load bitmap
 		return;
 	//Get actual image size
 	GetObject(m_bitmap, sizeof(BITMAP), &m_bm);
 	CDC* pDC = GetDC();
 	m_memDC.CreateCompatibleDC(pDC);
+	if (pDC != nullptr)
+		ReleaseDC(pDC);
 	m_memDC.SelectObject(&m_bitmap);
 	//Get control size
 	GetClientRect(m_rect);
@@ -32,13 +35,15 @@ void CPictureStatic::SetPicture(UINT pic_id)
 void CPictureStatic::SetPicture(HBITMAP hBitmap)
 {
 	m_memDC.DeleteDC();
-	m_bitmap.Detach();
+	m_bitmap.DeleteObject();
 	if (!m_bitmap.Attach(hBitmap))
 		return;
 	//Get actual image size
 	GetObject(m_bitmap, sizeof(BITMAP), &m_bm);
 	CDC* pDC = GetDC();
 	m_memDC.CreateCompatibleDC(pDC);
+	if (pDC != nullptr)
+		ReleaseDC(pDC);
 	m_memDC.SelectObject(&m_bitmap);
 	//Get control size
 	GetClientRect(m_rect);

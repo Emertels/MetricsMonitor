@@ -101,7 +101,9 @@ BOOL CAboutTabDlg::CreateTab(CWnd* pParent)
         WCHAR fontName[9];
     } tpl{};
 #pragma pack(pop)
-    tpl.dt.style = WS_CHILD | DS_SETFONT | DS_CONTROL;
+    // Match the other tabs (WS_CHILD | DS_SETFONT | WS_SYSMENU) — avoid DS_CONTROL/WS_EX_CONTROLPARENT
+    // which causes user32 focus traversal to spin at 100% CPU when clicking links inside a tab with zero WS_TABSTOP controls.
+    tpl.dt.style = WS_CHILD | DS_SETFONT | WS_SYSMENU;
     tpl.dt.dwExtendedStyle = 0;
     tpl.dt.cdit = 0;
     tpl.dt.x = 0;
@@ -125,11 +127,13 @@ BEGIN_MESSAGE_MAP(CAboutTabDlg, CTabDlg)
     ON_WM_LBUTTONUP()
     ON_WM_SETCURSOR()
     ON_MESSAGE(WM_LINK_CLICKED, &CAboutTabDlg::OnLinkClicked)
+    ON_MESSAGE(WM_OPEN_LICENSE_DLG, &CAboutTabDlg::OnOpenLicenseDlg)
 END_MESSAGE_MAP()
 
 BOOL CAboutTabDlg::OnInitDialog()
 {
     CTabDlg::OnInitDialog();
+    ModifyStyleEx(WS_EX_CONTROLPARENT, 0);
     SetRememberDlgSize(false);
 
     LOGFONTW lf{};
@@ -321,9 +325,10 @@ namespace
 
 int CAboutTabDlg::HitTestPill(CPoint pt) const
 {
+    CPoint adj(pt.x, pt.y + m_last_pos);
     for (int i = 0; i < 4; ++i)
     {
-        if (m_pill_rects[i].PtInRect(pt))
+        if (m_pill_rects[i].PtInRect(adj))
             return i;
     }
     return -1;
@@ -332,12 +337,12 @@ int CAboutTabDlg::HitTestPill(CPoint pt) const
 int CAboutTabDlg::GetDesiredHeight(int width) const
 {
     if (!m_tips_body.GetSafeHwnd())
-        return theApp.DPI(480);
-    int padX = theApp.DPI(18);
+        return theApp.DPI(440);
+    int padX = theApp.DPI(20);
     int contentW = (std::max)(theApp.DPI(200), width - padX * 2 - theApp.DPI(8));
     CString body;
     m_tips_body.GetWindowTextW(body);
-    int bodyH = theApp.DPI(160);
+    int bodyH = theApp.DPI(150);
     if (HDC hdc = ::GetDC(m_hWnd))
     {
         HGDIOBJ oldF = ::SelectObject(hdc, m_font_normal.GetSafeHandle());
@@ -348,49 +353,83 @@ int CAboutTabDlg::GetDesiredHeight(int width) const
         ::ReleaseDC(m_hWnd, hdc);
     }
     int lineH = theApp.DPI(20);
-    return CalcBannerRect(width).bottom + theApp.DPI(16)
-        + lineH * 3 + theApp.DPI(6)
-        + theApp.DPI(18) + lineH * 2 + theApp.DPI(4)
-        + theApp.DPI(18) + lineH * 2 + theApp.DPI(4)
-        + theApp.DPI(18) + lineH + theApp.DPI(4) + bodyH
-        + theApp.DPI(22) + theApp.DPI(32) + theApp.DPI(20);
+    return CalcBannerRect(width).bottom + theApp.DPI(14)
+        + lineH * 3 + theApp.DPI(8) + theApp.DPI(22)
+        + lineH * 2 + theApp.DPI(26)
+        + lineH + theApp.DPI(6) + bodyH + theApp.DPI(24)
+        + theApp.DPI(28) + theApp.DPI(18);
 }
 
-void CAboutTabDlg::LayoutControls(int cx, int /*cy*/)
+void CAboutTabDlg::LayoutControls(int cx, int cy)
 {
     if (!m_version_static.GetSafeHwnd() || cx <= 0)
         return;
 
-    int padX = theApp.DPI(18);
-    int contentW = cx - padX * 2;
-    if (contentW < theApp.DPI(120)) contentW = theApp.DPI(120);
+    int padX = theApp.DPI(20);
+    int contentW = (std::max)(theApp.DPI(120), cx - padX * 2);
     int lineH = theApp.DPI(20);
-    int y = CalcBannerRect(cx).bottom + theApp.DPI(16);
+    int y = CalcBannerRect(cx).bottom + theApp.DPI(14);
 
+    // Block 1: Identity
     m_version_static.SetWindowPos(nullptr, padX, y, contentW, lineH, SWP_NOZORDER | SWP_NOACTIVATE);
     y += lineH + theApp.DPI(3);
     m_compile_static.SetWindowPos(nullptr, padX, y, contentW, lineH, SWP_NOZORDER | SWP_NOACTIVATE);
-    y += lineH + theApp.DPI(3);
+    y += lineH + theApp.DPI(4);
     m_curator_static.SetWindowPos(nullptr, padX, y, contentW, lineH, SWP_NOZORDER | SWP_NOACTIVATE);
+    y += lineH + theApp.DPI(12);
+    m_div_y[0] = y;
+    y += theApp.DPI(12);
 
-    y += lineH + theApp.DPI(18);
+    // Block 2: Third-party libraries + repository/license links in one balanced auto-measured row
     m_third_party_header.SetWindowPos(nullptr, padX, y, contentW, lineH, SWP_NOZORDER | SWP_NOACTIVATE);
-    y += lineH + theApp.DPI(4);
-    m_lhm_link.SetWindowPos(nullptr, padX + theApp.DPI(8), y, theApp.DPI(180), lineH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_tinyxml2_link.SetWindowPos(nullptr, padX + theApp.DPI(200), y, theApp.DPI(120), lineH, SWP_NOZORDER | SWP_NOACTIVATE);
+    y += lineH + theApp.DPI(6);
 
-    y += lineH + theApp.DPI(18);
-    m_github_link.SetWindowPos(nullptr, padX + theApp.DPI(8), y, theApp.DPI(90), lineH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_license_link.SetWindowPos(nullptr, padX + theApp.DPI(110), y, theApp.DPI(140), lineH, SWP_NOZORDER | SWP_NOACTIVATE);
+    auto measureLink = [&](CLinkStatic& ctrl, int fallback) {
+        int w = fallback;
+        CString txt;
+        ctrl.GetWindowTextW(txt);
+        if (!txt.IsEmpty())
+        {
+            if (HDC hdc = ::GetDC(m_hWnd))
+            {
+                HGDIOBJ oldF = ::SelectObject(hdc, m_font_normal.GetSafeHandle());
+                RECT rcM{};
+                ::DrawTextW(hdc, txt, -1, &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+                w = (rcM.right - rcM.left) + theApp.DPI(6);
+                if (oldF) ::SelectObject(hdc, oldF);
+                ::ReleaseDC(m_hWnd, hdc);
+            }
+        }
+        return w;
+    };
 
-    y += lineH + theApp.DPI(18);
+    CLinkStatic* links[4] = { &m_lhm_link, &m_tinyxml2_link, &m_github_link, &m_license_link };
+    const int linkFallbacks[4] = { theApp.DPI(140), theApp.DPI(70), theApp.DPI(52), theApp.DPI(64) };
+    int linkX = padX;
+    int linkGap = theApp.DPI(26);
+    for (int i = 0; i < 4; ++i)
+    {
+        int lw = measureLink(*links[i], linkFallbacks[i]);
+        if (linkX + lw > cx - padX && i > 0)
+        {
+            linkX = padX;
+            y += lineH + theApp.DPI(4);
+        }
+        links[i]->SetWindowPos(nullptr, linkX, y, lw, lineH, SWP_NOZORDER | SWP_NOACTIVATE);
+        linkX += lw + linkGap;
+    }
+    y += lineH + theApp.DPI(12);
+    m_div_y[1] = y;
+    y += theApp.DPI(12);
+
+    // Block 3: Quick Tips
     m_tips_header.SetWindowPos(nullptr, padX, y, contentW, lineH, SWP_NOZORDER | SWP_NOACTIVATE);
-    y += lineH + theApp.DPI(4);
+    y += lineH + theApp.DPI(5);
 
-    int bodyW = (std::max)(theApp.DPI(120), contentW - theApp.DPI(8));
+    int bodyW = (std::max)(theApp.DPI(120), contentW - theApp.DPI(4));
     CString body;
     m_tips_body.GetWindowTextW(body);
-    int bodyH = theApp.DPI(160);
+    int bodyH = theApp.DPI(150);
     if (HDC hdc = ::GetDC(m_hWnd))
     {
         HGDIOBJ oldF = ::SelectObject(hdc, m_font_normal.GetSafeHandle());
@@ -400,37 +439,81 @@ void CAboutTabDlg::LayoutControls(int cx, int /*cy*/)
         if (oldF) ::SelectObject(hdc, oldF);
         ::ReleaseDC(m_hWnd, hdc);
     }
-    m_tips_body.SetWindowPos(nullptr, padX + theApp.DPI(8), y, bodyW, bodyH, SWP_NOZORDER | SWP_NOACTIVATE);
-    y += bodyH + theApp.DPI(10);
-    m_tips_div_y = y;
-    y += theApp.DPI(12);
+    m_tips_body.SetWindowPos(nullptr, padX + theApp.DPI(2), y, bodyW, bodyH, SWP_NOZORDER | SWP_NOACTIVATE);
+    int afterTipsY = y + bodyH + theApp.DPI(12);
 
-    // NocturneDock-style social pill buttons: GitHub, YouTube, Discord, Ko-fi
+    // Block 4: Measure social pill buttons and pin divider + pills cleanly at the bottom of the About tab
     int pillH = theApp.DPI(28);
     int pillGap = theApp.DPI(10);
+    int pillWidths[4]{};
+    int pillRows = 1;
+    {
+        int simX = padX;
+        for (int i = 0; i < 4; ++i)
+        {
+            int textW = 0;
+            if (HDC hdc = ::GetDC(m_hWnd))
+            {
+                HGDIOBJ oldF = ::SelectObject(hdc, m_font_normal.GetSafeHandle());
+                RECT rcM{};
+                ::DrawTextW(hdc, kSocialPills[i].label, -1, &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+                textW = rcM.right - rcM.left;
+                if (oldF) ::SelectObject(hdc, oldF);
+                ::ReleaseDC(m_hWnd, hdc);
+            }
+            pillWidths[i] = textW + theApp.DPI(42);
+            if (simX + pillWidths[i] > cx - padX && i > 0)
+            {
+                simX = padX;
+                ++pillRows;
+            }
+            simX += pillWidths[i] + pillGap;
+        }
+    }
+    int pillsBlockH = pillRows * pillH + (pillRows - 1) * theApp.DPI(8);
+    int targetPillsY = cy - pillsBlockH - theApp.DPI(14);
+    int availBottom = targetPillsY - theApp.DPI(10);
+    // Keep all 30 tips and suggestions inside the existing window height (never pushing pills off-screen)
+    if (y + bodyH > availBottom && availBottom > y + theApp.DPI(120))
+    {
+        int overflow = (y + bodyH) - availBottom;
+        int pull = (std::min)(overflow, theApp.DPI(16));
+        int half = pull / 2;
+        if (half > 0)
+        {
+            m_div_y[0] -= half;
+            auto shiftUp = [half](CWnd& w) {
+                CRect r{}; w.GetWindowRect(&r);
+                w.GetParent()->ScreenToClient(&r);
+                w.SetWindowPos(nullptr, r.left, r.top - half, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+            };
+            shiftUp(m_third_party_header);
+            for (int i = 0; i < 4; ++i) shiftUp(*links[i]);
+            m_div_y[1] -= pull;
+            CRect rHdr{}; m_tips_header.GetWindowRect(&rHdr); ScreenToClient(&rHdr);
+            m_tips_header.SetWindowPos(nullptr, rHdr.left, rHdr.top - pull, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+            y -= pull;
+            m_tips_body.SetWindowPos(nullptr, padX + theApp.DPI(2), y, bodyW, (std::min)(bodyH, availBottom - y), SWP_NOZORDER | SWP_NOACTIVATE);
+            afterTipsY = y + (std::min)(bodyH, availBottom - y) + theApp.DPI(10);
+        }
+    }
+    int pillsY = (std::max)(afterTipsY + theApp.DPI(10), targetPillsY);
+    m_tips_div_y = pillsY - theApp.DPI(10);
+    ShowScrollBar(SB_VERT, FALSE);
+
     int pillX = padX;
+    int curY = pillsY;
     for (int i = 0; i < 4; ++i)
     {
-        int textW = 0;
-        if (HDC hdc = ::GetDC(m_hWnd))
-        {
-            HGDIOBJ oldF = ::SelectObject(hdc, m_font_normal.GetSafeHandle());
-            RECT rcM{};
-            ::DrawTextW(hdc, kSocialPills[i].label, -1, &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
-            textW = rcM.right - rcM.left;
-            if (oldF) ::SelectObject(hdc, oldF);
-            ::ReleaseDC(m_hWnd, hdc);
-        }
-        int pillW = textW + theApp.DPI(42);
-        if (pillX + pillW > cx - padX && i > 0)
+        if (pillX + pillWidths[i] > cx - padX && i > 0)
         {
             pillX = padX;
-            y += pillH + theApp.DPI(8);
+            curY += pillH + theApp.DPI(8);
         }
-        m_pill_rects[i] = CRect(pillX, y, pillX + pillW, y + pillH);
-        pillX += pillW + pillGap;
+        m_pill_rects[i] = CRect(pillX, curY, pillX + pillWidths[i], curY + pillH);
+        pillX += pillWidths[i] + pillGap;
     }
-    m_total_content_h = y + pillH + theApp.DPI(16);
+    m_total_content_h = curY + pillH + theApp.DPI(14);
 }
 
 void CAboutTabDlg::OnSize(UINT nType, int cx, int cy)
@@ -448,39 +531,46 @@ void CAboutTabDlg::OnPaint()
     CPaintDC dc(this);
     CRect rcClient;
     GetClientRect(&rcClient);
+    // Double-buffered paint offset by -m_last_pos so banner/icons/pills never ghost or break even if scrolled
+    CDC memDC;
+    memDC.CreateCompatibleDC(&dc);
+    CBitmap memBmp;
+    memBmp.CreateCompatibleBitmap(&dc, (std::max)(1, rcClient.Width()), (std::max)(1, rcClient.Height()));
+    CBitmap* oldBmp = memDC.SelectObject(&memBmp);
+    memDC.FillSolidRect(&rcClient, DarkMode::BG_COLOR);
 
+    int scrollY = m_last_pos;
     CRect rcPic = CalcBannerRect(rcClient.Width());
+    rcPic.OffsetRect(0, -scrollY);
     int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
     if (dpi <= 0) dpi = 96;
-    DarkMode::PaintDarkAboutBanner(dc.GetSafeHdc(), rcPic, dpi);
+    DarkMode::PaintDarkAboutBanner(memDC.GetSafeHdc(), rcPic, dpi);
 
-    int padX = theApp.DPI(18);
+    int padX = theApp.DPI(20);
     int lineW = rcClient.Width() - padX * 2;
     if (lineW > 0)
     {
-        int lineH = theApp.DPI(20);
-        int div1Y = rcPic.bottom + theApp.DPI(16) + lineH * 3 + theApp.DPI(14);
-        int div2Y = div1Y + theApp.DPI(10) + lineH * 2 + theApp.DPI(12);
-        int div3Y = div2Y + theApp.DPI(10) + lineH + theApp.DPI(10);
-        dc.FillSolidRect(padX, div1Y, lineW, theApp.DPI(1), DarkMode::BORDER_COLOR);
-        dc.FillSolidRect(padX, div2Y, lineW, theApp.DPI(1), DarkMode::BORDER_COLOR);
-        dc.FillSolidRect(padX, div3Y, lineW, theApp.DPI(1), DarkMode::BORDER_COLOR);
+        if (m_div_y[0] > 0)
+            memDC.FillSolidRect(padX, m_div_y[0] - scrollY, lineW, theApp.DPI(1), DarkMode::BORDER_COLOR);
+        if (m_div_y[1] > 0)
+            memDC.FillSolidRect(padX, m_div_y[1] - scrollY, lineW, theApp.DPI(1), DarkMode::BORDER_COLOR);
         if (m_tips_div_y > 0)
-            dc.FillSolidRect(padX, m_tips_div_y, lineW, theApp.DPI(1), DarkMode::BORDER_COLOR);
+            memDC.FillSolidRect(padX, m_tips_div_y - scrollY, lineW, theApp.DPI(1), DarkMode::BORDER_COLOR);
     }
 
     // Draw NocturneDock-style dark rounded social pills (GitHub, YouTube, Discord, Ko-fi)
     {
-        Gdiplus::Graphics g(dc.GetSafeHdc());
+        Gdiplus::Graphics g(memDC.GetSafeHdc());
         g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
         g.SetTextRenderingHint(Gdiplus::TextRenderingHintClearTypeGridFit);
         HFONT hF = static_cast<HFONT>(m_font_normal.GetSafeHandle());
         Gdiplus::REAL rad = static_cast<Gdiplus::REAL>(theApp.DPI(6));
         for (int i = 0; i < 4; ++i)
         {
-            const CRect& rc = m_pill_rects[i];
+            CRect rc = m_pill_rects[i];
             if (rc.IsRectEmpty())
                 continue;
+            rc.OffsetRect(0, -scrollY);
             bool hot = (i == m_hover_pill);
             Gdiplus::RectF rf(static_cast<Gdiplus::REAL>(rc.left) + 0.5f, static_cast<Gdiplus::REAL>(rc.top) + 0.5f,
                 static_cast<Gdiplus::REAL>(rc.Width()) - 2.0f, static_cast<Gdiplus::REAL>(rc.Height()) - 2.0f);
@@ -498,16 +588,18 @@ void CAboutTabDlg::OnPaint()
             Gdiplus::REAL iconSz = static_cast<Gdiplus::REAL>(theApp.DPI(14));
             DrawSocialPillIcon(g, i, rf.X + static_cast<Gdiplus::REAL>(theApp.DPI(18)), rf.Y + rf.Height * 0.5f, iconSz);
 
-            dc.SetBkMode(TRANSPARENT);
-            dc.SetTextColor(hot ? RGB(255, 255, 255) : DarkMode::TEXT_COLOR);
-            HGDIOBJ oldF = hF ? ::SelectObject(dc.GetSafeHdc(), hF) : nullptr;
+            memDC.SetBkMode(TRANSPARENT);
+            memDC.SetTextColor(hot ? RGB(255, 255, 255) : DarkMode::TEXT_COLOR);
+            HGDIOBJ oldF = hF ? ::SelectObject(memDC.GetSafeHdc(), hF) : nullptr;
             CRect rcTxt = rc;
             rcTxt.left += theApp.DPI(30);
             rcTxt.right -= theApp.DPI(8);
-            ::DrawTextW(dc.GetSafeHdc(), kSocialPills[i].label, -1, &rcTxt, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-            if (oldF) ::SelectObject(dc.GetSafeHdc(), oldF);
+            ::DrawTextW(memDC.GetSafeHdc(), kSocialPills[i].label, -1, &rcTxt, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+            if (oldF) ::SelectObject(memDC.GetSafeHdc(), oldF);
         }
     }
+    dc.BitBlt(0, 0, rcClient.Width(), rcClient.Height(), &memDC, 0, 0, SRCCOPY);
+    memDC.SelectObject(oldBmp);
 }
 
 void CAboutTabDlg::OnMouseMove(UINT nFlags, CPoint point)
@@ -542,7 +634,7 @@ void CAboutTabDlg::OnLButtonUp(UINT nFlags, CPoint point)
     int hit = HitTestPill(point);
     if (hit >= 0 && hit < 4)
     {
-        ::ShellExecuteW(nullptr, L"open", kSocialPills[hit].url, nullptr, nullptr, SW_SHOW);
+        DarkMode::OpenUrlAsync(kSocialPills[hit].url);
         return;
     }
     CTabDlg::OnLButtonUp(nFlags, point);
@@ -598,12 +690,19 @@ LRESULT CAboutTabDlg::OnLinkClicked(WPARAM wParam, LPARAM /*lParam*/)
     CWnd* pCtrl = reinterpret_cast<CWnd*>(wParam);
     if (pCtrl == &m_license_link)
     {
-        CMessageDlg dlg;
-        dlg.SetWindowTitle(CCommon::LoadText(IDS_LICENSE));
-        dlg.SetInfoText(CCommon::LoadText(IDS_LICENSE_EXPLAIN));
-        dlg.SetMessageText(CCommon::GetTextResource(IDR_LICENSE, 1));
-        dlg.DoModal();
+        // Defer dialog creation out of CLinkStatic::OnLButtonUp SendMessage to avoid modal-loop deadlock
+        PostMessage(WM_OPEN_LICENSE_DLG, 0, 0);
     }
+    return 0;
+}
+
+LRESULT CAboutTabDlg::OnOpenLicenseDlg(WPARAM /*wParam*/, LPARAM /*lParam*/)
+{
+    DarkMode::OpenLicenseWindow(
+        CCommon::LoadText(IDS_LICENSE),
+        CCommon::LoadText(IDS_LICENSE_EXPLAIN),
+        CCommon::GetTextResource(IDR_LICENSE, 1),
+        theApp.m_str_table.LoadText(TXT_OK).c_str());
     return 0;
 }
 
@@ -800,10 +899,10 @@ BOOL COptionsDlg::OnInitDialog()
     m_tab3_dlg.Create(IDD_GENERAL_SETTINGS_DIALOG, &m_tab);
     m_tab4_dlg.CreateTab(&m_tab);
 
-    //Store child dialogs
-    m_tab_vect.push_back(&m_tab1_dlg);
-    m_tab_vect.push_back(&m_tab2_dlg);
+    //Store child dialogs (General Settings -> Taskbar -> Widget -> About)
     m_tab_vect.push_back(&m_tab3_dlg);
+    m_tab_vect.push_back(&m_tab2_dlg);
+    m_tab_vect.push_back(&m_tab1_dlg);
     m_tab_vect.push_back(&m_tab4_dlg);
 
     //Get initial height of child dialog
@@ -813,24 +912,26 @@ BOOL COptionsDlg::OnInitDialog()
         pDlg->GetWindowRect(rect);
         m_tab_height.push_back(rect.Height());
     }
-    // Include extra scroll room for the spaced Plugins/Reset row + Close button action row under General Settings
+    if (m_tab_height.size() >= 1)
+        m_tab_height[0] = m_tab3_dlg.GetDesiredHeight();
     if (m_tab_height.size() >= 3)
-        m_tab_height[2] += theApp.DPI(52);
+        m_tab_height[2] = m_tab1_dlg.GetDesiredHeight();
     if (m_tab_height.size() >= 4)
-        m_tab_height[3] = m_tab4_dlg.GetDesiredHeight(theApp.DPI(460));
+        m_tab_height[3] = 0; // About tab fits cleanly without a scrollbar (prevents banner ghosting)
+    m_tab4_dlg.SetScrollEnable(false);
 
     //Add dialog
-    m_tab.AddWindow(&m_tab1_dlg, CCommon::LoadText(IDS_MAIN_WINDOW_SETTINGS));
-    m_tab.AddWindow(&m_tab2_dlg, CCommon::LoadText(IDS_TASKBAR_WINDOW_SETTINGS));
     m_tab.AddWindow(&m_tab3_dlg, CCommon::LoadText(IDS_GENERAL_SETTINGS));
+    m_tab.AddWindow(&m_tab2_dlg, CCommon::LoadText(IDS_TASKBAR_WINDOW_SETTINGS));
+    m_tab.AddWindow(&m_tab1_dlg, CCommon::LoadText(IDS_MAIN_WINDOW_SETTINGS));
     m_tab.AddWindow(&m_tab4_dlg, GetAboutTabTitle());
 
     //Add an icon for each tab
     CImageList ImageList;
     ImageList.Create(theApp.DPI(16), theApp.DPI(16), ILC_COLOR32 | ILC_MASK, 4, 2);
-    ImageList.Add(theApp.GetMenuIcon(IDI_MAIN_WINDOW));
-    ImageList.Add(theApp.GetMenuIcon(IDI_TASKBAR_WINDOW));
     ImageList.Add(theApp.GetMenuIcon(IDI_SETTINGS));
+    ImageList.Add(theApp.GetMenuIcon(IDI_TASKBAR_WINDOW));
+    ImageList.Add(theApp.GetMenuIcon(IDI_MAIN_WINDOW));
     ImageList.Add(theApp.GetMenuIcon(IDI_INFO));
     m_tab.SetImageList(&ImageList);
     ImageList.Detach();
@@ -959,9 +1060,9 @@ void COptionsDlg::RefreshAllLanguages()
 
     // Update tab titles in real time (double-buffered dark tab control = zero flicker)
     const CString tab_labels[4] = {
-        CCommon::LoadText(IDS_MAIN_WINDOW_SETTINGS),
-        CCommon::LoadText(IDS_TASKBAR_WINDOW_SETTINGS),
         CCommon::LoadText(IDS_GENERAL_SETTINGS),
+        CCommon::LoadText(IDS_TASKBAR_WINDOW_SETTINGS),
+        CCommon::LoadText(IDS_MAIN_WINDOW_SETTINGS),
         GetAboutTabTitle()
     };
     for (int i = 0; i < 4 && i < m_tab.GetItemCount(); ++i)
@@ -992,6 +1093,16 @@ void COptionsDlg::RefreshAllLanguages()
     m_tab1_dlg.m_data.disp_str = theApp.m_main_wnd_data.disp_str;
     m_tab1_dlg.m_data.font.name = theApp.m_main_wnd_data.font.name;
     m_tab1_dlg.SetDlgItemText(IDC_FONT_NAME_EDIT, m_tab1_dlg.m_data.font.name);
+    if (!m_tab_height.empty() && !m_tab_vect.empty())
+    {
+        m_tab_height[0] = m_tab3_dlg.GetDesiredHeight();
+        m_tab_vect[0]->SetScrollbarInfo(m_tab.m_tab_rect.Height(), m_tab_height[0]);
+        if (m_tab_height.size() >= 3 && m_tab_vect.size() >= 3)
+        {
+            m_tab_height[2] = m_tab1_dlg.GetDesiredHeight();
+            m_tab_vect[2]->SetScrollbarInfo(m_tab.m_tab_rect.Height(), m_tab_height[2]);
+        }
+    }
     SnapshotSavedData();
 
     // Clean single repaint of the active tab only (already repainted inside TabDlg::RefreshLanguage)
@@ -1024,8 +1135,12 @@ void COptionsDlg::OnSize(UINT nType, int cx, int cy)
     {
         for (size_t i = 0; i < m_tab_vect.size(); i++)
         {
+            if (i == 0 && !m_tab_height.empty())
+                m_tab_height[0] = m_tab3_dlg.GetDesiredHeight();
+            if (i == 2 && m_tab_height.size() >= 3)
+                m_tab_height[2] = m_tab1_dlg.GetDesiredHeight();
             if (i == 3 && m_tab_height.size() >= 4)
-                m_tab_height[3] = m_tab4_dlg.GetDesiredHeight(m_tab.m_tab_rect.Width());
+                m_tab_height[3] = 0;
             m_tab_vect[i]->SetScrollbarInfo(m_tab.m_tab_rect.Height(), m_tab_height[i]);
         }
         PositionFooterControls(cx, cy);

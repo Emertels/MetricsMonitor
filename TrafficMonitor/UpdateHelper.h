@@ -24,6 +24,10 @@ public:
     const std::wstring& GetLink() const;
     const std::wstring& GetLink64() const;
     const std::wstring& GetLinkArm64ec() const;
+    const std::wstring& GetReleasePageUrl() const { return m_release_page_url; }
+    const std::wstring& GetAssetName() const { return m_asset_name; }
+    unsigned long long GetAssetSize() const { return m_asset_size; }
+    const std::wstring& GetAssetSha256() const { return m_asset_sha256; }
     const std::wstring& GetContentsEn() const;
     const std::wstring& GetContentsZhCn() const;
     const std::wstring& GetContentsZhTw() const;
@@ -38,6 +42,10 @@ private:
     std::wstring m_link;
     std::wstring m_link64;
     std::wstring m_link_arm64ec;
+    std::wstring m_release_page_url;
+    std::wstring m_asset_name;
+    unsigned long long m_asset_size{};
+    std::wstring m_asset_sha256;
     std::wstring m_contents_en;
     std::wstring m_contents_zh_cn;
     std::wstring m_contents_zh_tw;

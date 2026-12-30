@@ -3,6 +3,10 @@
 #include <uxtheme.h>
 #include <commctrl.h>
 #include <gdiplus.h>
+#include <windowsx.h>
+#include <functional>
+#include <map>
+#include <thread>
 
 #pragma comment(lib, "dwmapi.lib")
 #pragma comment(lib, "uxtheme.lib")
@@ -244,6 +248,44 @@ namespace DarkMode
         return ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
     }
 
+    inline void ApplySmartTitleCase(wchar_t* text)
+    {
+        if (!text || !text[0]) return;
+        static const wchar_t* const kLowerWords[] = {
+            L"a", L"an", L"and", L"as", L"at", L"by", L"for", L"in", L"of", L"on", L"or", L"the", L"to", L"with",
+            L"da", L"das", L"de", L"do", L"dos", L"e", L"em", L"na", L"nas", L"no", L"nos", L"ou", L"para", L"por",
+            L"del", L"el", L"en", L"la", L"las", L"los", L"y",
+            L"au", L"aux", L"des", L"du", L"et", L"le", L"les", L"pour",
+            L"di", L"ed", L"il", L"per",
+            L"der", L"die", L"und", L"von", L"zu",
+            L"het", L"van"
+        };
+        auto isWordChar = [](wchar_t c) { return ::IsCharAlphaNumericW(c) != 0 || c == L'\'' || c == L'\u2019'; };
+        bool firstWord = true;
+        wchar_t* p = text;
+        while (*p)
+        {
+            while (*p && !isWordChar(*p)) ++p;
+            if (!*p) break;
+            wchar_t* start = p;
+            while (*p && isWordChar(*p)) ++p;
+            size_t len = static_cast<size_t>(p - start);
+            bool keepLower = false;
+            if (!firstWord && len <= 4)
+            {
+                std::wstring w(start, len);
+                ::CharLowerBuffW(&w[0], static_cast<DWORD>(w.size()));
+                for (const wchar_t* kw : kLowerWords)
+                {
+                    if (w == kw) { keepLower = true; break; }
+                }
+            }
+            if (!keepLower && ::IsCharLowerW(*start))
+                ::CharUpperBuffW(start, 1);
+            firstWord = false;
+        }
+    }
+
     inline void PaintDarkGroupBox(HWND hGrp, HDC hdc)
     {
         RECT rcClient{};
@@ -258,6 +300,7 @@ namespace DarkMode
 
         wchar_t text[256]{};
         ::GetWindowTextW(hGrp, text, _countof(text));
+        ApplySmartTitleCase(text);
 
         RECT rcText{};
         ::DrawTextW(hdc, text, -1, &rcText, DT_CALCRECT | DT_SINGLELINE);
@@ -1015,6 +1058,31 @@ namespace DarkMode
                 g.FillEllipse(&pupil, s * 0.40f, s * 0.40f, s * 0.20f, s * 0.20f);
                 g.DrawLine(&ep, s * 0.18f, s * 0.84f, s * 0.82f, s * 0.16f);
             }
+            else if (kind == 12)
+            {
+                // Other Functions: crisp 2x2 rounded-square grid (distinct from Options gear)
+                Gdiplus::Pen gp(fg, (std::max)(1.2f, s * 0.08f));
+                gp.SetLineJoin(Gdiplus::LineJoinRound);
+                Gdiplus::REAL q = s * 0.28f;
+                Gdiplus::REAL gap = s * 0.14f;
+                Gdiplus::REAL ox = (s - (q * 2 + gap)) * 0.5f;
+                Gdiplus::REAL oy = ox;
+                Gdiplus::REAL rad = s * 0.06f;
+                auto addRR = [&](Gdiplus::REAL x, Gdiplus::REAL y, bool filled) {
+                    Gdiplus::GraphicsPath p;
+                    p.AddArc(x, y, rad * 2, rad * 2, 180, 90);
+                    p.AddArc(x + q - rad * 2, y, rad * 2, rad * 2, 270, 90);
+                    p.AddArc(x + q - rad * 2, y + q - rad * 2, rad * 2, rad * 2, 0, 90);
+                    p.AddArc(x, y + q - rad * 2, rad * 2, rad * 2, 90, 90);
+                    p.CloseFigure();
+                    if (filled) g.FillPath(&brush, &p);
+                    else g.DrawPath(&gp, &p);
+                };
+                addRR(ox, oy, false);
+                addRR(ox + q + gap, oy, true);
+                addRR(ox, oy + q + gap, false);
+                addRR(ox + q + gap, oy + q + gap, false);
+            }
             else
             {
                 // Allow Out of Screen Boundaries: dashed screen frame + offset outer window
@@ -1153,10 +1221,8 @@ namespace DarkMode
             Gdiplus::Font subFont(&ff, subSize, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
 
             Gdiplus::RectF rcMeasure;
-            Gdiplus::StringFormat sf;
-            sf.SetAlignment(Gdiplus::StringAlignmentNear);
-            sf.SetLineAlignment(Gdiplus::StringAlignmentNear);
-            g.MeasureString(L"MetricsMonitor", -1, &titleFont, Gdiplus::PointF(0, 0), &rcMeasure);
+            const Gdiplus::StringFormat* pTypo = Gdiplus::StringFormat::GenericTypographic();
+            g.MeasureString(L"MetricsMonitor", -1, &titleFont, Gdiplus::PointF(0, 0), pTypo, &rcMeasure);
             Gdiplus::REAL gap = S(14.0f);
             Gdiplus::REAL groupW = iconSz + gap + rcMeasure.Width;
             Gdiplus::REAL startX = (static_cast<Gdiplus::REAL>(w) - groupW) * 0.5f;
@@ -1196,14 +1262,14 @@ namespace DarkMode
             wavePen.SetEndCap(Gdiplus::LineCapRound);
             g.DrawLines(&wavePen, pts, 8);
 
-            // Title & subtitle next to icon
+            // Title & subtitle next to icon (GenericTypographic + S(1.5f) aligns 'v' directly beneath the stem of 'M')
             Gdiplus::REAL tx = startX + iconSz + gap;
-            Gdiplus::REAL ty = (static_cast<Gdiplus::REAL>(h) - (rcMeasure.Height + subSize + S(3.0f))) * 0.5f;
+            Gdiplus::REAL ty = (static_cast<Gdiplus::REAL>(h) - (rcMeasure.Height + subSize + S(4.0f))) * 0.5f;
             Gdiplus::SolidBrush titleBrush(Gdiplus::Color(255, 242, 244, 248));
-            g.DrawString(L"MetricsMonitor", -1, &titleFont, Gdiplus::PointF(tx, ty), &titleBrush);
+            g.DrawString(L"MetricsMonitor", -1, &titleFont, Gdiplus::PointF(tx, ty), pTypo, &titleBrush);
 
             Gdiplus::SolidBrush subBrush(Gdiplus::Color(255, 96, 205, 255));
-            g.DrawString(L"v" VERSION L"  \u2022  x64 Portable", -1, &subFont, Gdiplus::PointF(tx + S(2.0f), ty + rcMeasure.Height - S(2.0f)), &subBrush);
+            g.DrawString(L"v" VERSION L"  \u2022  x64 Portable", -1, &subFont, Gdiplus::PointF(tx + S(1.5f), ty + rcMeasure.Height + S(1.0f)), pTypo, &subBrush);
 
             // Subtle bottom accent divider
             Gdiplus::Pen divPen(Gdiplus::Color(255, 70, 70, 70), 1.0f);
@@ -1640,8 +1706,9 @@ namespace DarkMode
             workH = mi.rcWork.bottom - mi.rcWork.top;
         }
 
-        int rows = (minRows > 13) ? minRows : 13;
+        int rows = (minRows > 5) ? minRows : 5;
         int itemH = (rowHeightPx > 0) ? rowHeightPx : S(22);
+        int headerH = S(24);
         int footerH = S(26);
         if (HWND hCancel = ::GetDlgItem(hWnd, IDCANCEL))
         {
@@ -1656,12 +1723,12 @@ namespace DarkMode
         int ncH = (rcW.bottom - rcW.top) - (rcC.bottom - rcC.top);
         if (ncH < S(28)) ncH = S(40);
 
-        // Fit all rows + outer/inner border + cushion so zero vertical scrollbar appears
-        int needListH = rows * itemH + S(12);
+        // Exact unified dimensions: all 3 Taskbar dialogs match (13 rows); all 3 Widget dialogs match (skin item count)
+        int needListH = headerH + rows * itemH + S(8);
         int needClientH = S(12) + needListH + S(10) + footerH + S(12);
         int needWndH = needClientH + ncH;
         int targetW = (std::min)(S(388), static_cast<int>(workW * 0.85));
-        int targetH = (std::min)((std::max)(S(410), needWndH), static_cast<int>(workH * 0.88));
+        int targetH = (std::min)(needWndH, static_cast<int>(workH * 0.88));
         int x = workL + (workW - targetW) / 2;
         int y = workT + (workH - targetH) / 2;
         ::SetWindowPos(hWnd, nullptr, x, y, targetW, targetH, SWP_NOZORDER | SWP_NOACTIVATE);
@@ -1775,6 +1842,478 @@ namespace DarkMode
         }
     }
 
+    namespace ThinScroll
+    {
+        struct BarState
+        {
+            bool horizontal{ false };
+            int minVal{ 0 };
+            int maxVal{ 100 };
+            int page{ 10 };
+            int pos{ 0 };
+            int cornerPad{ 0 };
+            bool hover{ false };
+            bool dragging{ false };
+            int dragGrabPx{ 0 };
+            std::function<void(int)> onScroll;
+        };
+
+        inline int GetBarRange(const BarState* st)
+        {
+            return (std::max)(0, st->maxVal - st->page);
+        }
+
+        inline void ComputeThumbRect(HWND hWnd, const BarState* st, RECT& rcTrack, RECT& rcThumb)
+        {
+            RECT rc{};
+            ::GetClientRect(hWnd, &rc);
+            int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
+            if (dpi <= 0) dpi = 96;
+            auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+
+            rcTrack = rc;
+            if (st->horizontal)
+                rcTrack.right = (std::max)(rcTrack.left, rcTrack.right - st->cornerPad);
+            else
+                rcTrack.bottom = (std::max)(rcTrack.top, rcTrack.bottom - st->cornerPad);
+
+            int trackLen = st->horizontal ? (rcTrack.right - rcTrack.left) : (rcTrack.bottom - rcTrack.top);
+            int thickness = (st->hover || st->dragging) ? S(7) : S(5);
+            int total = (std::max)(1, st->maxVal - st->minVal);
+            int range = GetBarRange(st);
+            if (trackLen <= S(8) || range <= 0)
+            {
+                SetRectEmpty(&rcThumb);
+                return;
+            }
+            int minThumb = (std::min)(trackLen, S(24));
+            int thumbLen = (std::max)(minThumb, static_cast<int>(static_cast<long long>(trackLen) * st->page / total));
+            if (thumbLen > trackLen) thumbLen = trackLen;
+            int travel = trackLen - thumbLen;
+            int clampedPos = (std::max)(st->minVal, (std::min)(st->minVal + range, st->pos));
+            int offset = 0;
+            if (travel > 0)
+            {
+                if (clampedPos <= st->minVal) offset = 0;
+                else if (clampedPos >= st->minVal + range) offset = travel;
+                else offset = static_cast<int>((static_cast<long long>(clampedPos - st->minVal) * travel + range / 2) / range);
+            }
+
+            if (st->horizontal)
+            {
+                int cy = (rcTrack.top + rcTrack.bottom) / 2;
+                rcThumb = { rcTrack.left + offset, cy - thickness / 2, rcTrack.left + offset + thumbLen, cy - thickness / 2 + thickness };
+            }
+            else
+            {
+                int cx = (rcTrack.left + rcTrack.right) / 2;
+                rcThumb = { cx - thickness / 2, rcTrack.top + offset, cx - thickness / 2 + thickness, rcTrack.top + offset + thumbLen };
+            }
+        }
+
+        inline int PosFromCoord(HWND hWnd, const BarState* st, int coord, int grabPx)
+        {
+            RECT rcTrack{}, rcThumb{};
+            ComputeThumbRect(hWnd, st, rcTrack, rcThumb);
+            int trackStart = st->horizontal ? rcTrack.left : rcTrack.top;
+            int trackLen = st->horizontal ? (rcTrack.right - rcTrack.left) : (rcTrack.bottom - rcTrack.top);
+            int thumbLen = st->horizontal ? (rcThumb.right - rcThumb.left) : (rcThumb.bottom - rcThumb.top);
+            int travel = trackLen - thumbLen;
+            int range = GetBarRange(st);
+            if (travel <= 0 || range <= 0) return st->minVal;
+            int off = coord - trackStart - grabPx;
+            if (off <= 0) return st->minVal;
+            if (off >= travel) return st->minVal + range;
+            return st->minVal + static_cast<int>((static_cast<long long>(off) * range + travel / 2) / travel);
+        }
+
+        inline LRESULT CALLBACK BarWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
+        {
+            BarState* st = reinterpret_cast<BarState*>(::GetWindowLongPtrW(hWnd, GWLP_USERDATA));
+            switch (msg)
+            {
+            case WM_CREATE:
+            {
+                auto* cs = reinterpret_cast<CREATESTRUCTW*>(lParam);
+                st = reinterpret_cast<BarState*>(cs->lpCreateParams);
+                ::SetWindowLongPtrW(hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(st));
+                return 0;
+            }
+            case WM_ERASEBKGND:
+                return 1;
+            case WM_PAINT:
+            {
+                PAINTSTRUCT ps{};
+                HDC hdc = ::BeginPaint(hWnd, &ps);
+                RECT rc{};
+                ::GetClientRect(hWnd, &rc);
+                int w = rc.right - rc.left;
+                int h = rc.bottom - rc.top;
+                if (st && w > 0 && h > 0)
+                {
+                    HDC memDC = ::CreateCompatibleDC(hdc);
+                    HBITMAP memBmp = ::CreateCompatibleBitmap(hdc, w, h);
+                    HGDIOBJ oldBmp = ::SelectObject(memDC, memBmp);
+
+                    ::FillRect(memDC, &rc, GetBgBrush());
+                    RECT rcTrack{}, rcThumb{};
+                    ComputeThumbRect(hWnd, st, rcTrack, rcThumb);
+                    if (!::IsRectEmpty(&rcThumb))
+                    {
+                        Gdiplus::Graphics g(memDC);
+                        g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+                        Gdiplus::REAL tw = static_cast<Gdiplus::REAL>(rcThumb.right - rcThumb.left);
+                        Gdiplus::REAL th = static_cast<Gdiplus::REAL>(rcThumb.bottom - rcThumb.top);
+                        Gdiplus::REAL r = (std::min)(tw, th) * 0.5f;
+                        Gdiplus::RectF rf(static_cast<Gdiplus::REAL>(rcThumb.left), static_cast<Gdiplus::REAL>(rcThumb.top), tw, th);
+                        Gdiplus::GraphicsPath p;
+                        p.AddArc(rf.X, rf.Y, r * 2, r * 2, 180, 90);
+                        p.AddArc(rf.GetRight() - r * 2, rf.Y, r * 2, r * 2, 270, 90);
+                        p.AddArc(rf.GetRight() - r * 2, rf.GetBottom() - r * 2, r * 2, r * 2, 0, 90);
+                        p.AddArc(rf.X, rf.GetBottom() - r * 2, r * 2, r * 2, 90, 90);
+                        p.CloseFigure();
+
+                        // Subtle blue pill thumb (#3B8FCC resting -> #60CDFF hover -> #80D9FF drag)
+                        Gdiplus::Color col = st->dragging
+                            ? Gdiplus::Color(255, 128, 217, 255)
+                            : st->hover
+                                ? Gdiplus::Color(255, 96, 205, 255)
+                                : Gdiplus::Color(235, 59, 143, 204);
+                        Gdiplus::SolidBrush br(col);
+                        g.FillPath(&br, &p);
+                    }
+                    ::BitBlt(hdc, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
+                    ::SelectObject(memDC, oldBmp);
+                    ::DeleteObject(memBmp);
+                    ::DeleteDC(memDC);
+                }
+                ::EndPaint(hWnd, &ps);
+                return 0;
+            }
+            case WM_MOUSEMOVE:
+                if (st)
+                {
+                    int coord = st->horizontal ? GET_X_LPARAM(lParam) : GET_Y_LPARAM(lParam);
+                    if (st->dragging)
+                    {
+                        int nextPos = PosFromCoord(hWnd, st, coord, st->dragGrabPx);
+                        if (nextPos != st->pos)
+                        {
+                            st->pos = nextPos;
+                            ::InvalidateRect(hWnd, nullptr, FALSE);
+                            if (st->onScroll) st->onScroll(nextPos);
+                            ::UpdateWindow(hWnd);
+                        }
+                    }
+                    else if (!st->hover)
+                    {
+                        st->hover = true;
+                        TRACKMOUSEEVENT tme{ sizeof(tme), TME_LEAVE, hWnd, 0 };
+                        ::TrackMouseEvent(&tme);
+                        ::InvalidateRect(hWnd, nullptr, FALSE);
+                    }
+                }
+                return 0;
+            case WM_MOUSELEAVE:
+                if (st && st->hover)
+                {
+                    st->hover = false;
+                    ::InvalidateRect(hWnd, nullptr, FALSE);
+                }
+                return 0;
+            case WM_LBUTTONDOWN:
+                if (st)
+                {
+                    int coord = st->horizontal ? GET_X_LPARAM(lParam) : GET_Y_LPARAM(lParam);
+                    RECT rcTrack{}, rcThumb{};
+                    ComputeThumbRect(hWnd, st, rcTrack, rcThumb);
+                    if (!::IsRectEmpty(&rcThumb))
+                    {
+                        int tStart = st->horizontal ? rcThumb.left : rcThumb.top;
+                        int tEnd = st->horizontal ? rcThumb.right : rcThumb.bottom;
+                        if (coord >= tStart - 2 && coord <= tEnd + 2)
+                        {
+                            st->dragging = true;
+                            st->dragGrabPx = (std::max)(0, (std::min)(tEnd - tStart, coord - tStart));
+                            ::SetCapture(hWnd);
+                            ::InvalidateRect(hWnd, nullptr, FALSE);
+                            ::UpdateWindow(hWnd);
+                        }
+                        else
+                        {
+                            int nextPos = (coord < tStart) ? (st->pos - st->page) : (st->pos + st->page);
+                            nextPos = (std::max)(st->minVal, (std::min)(st->minVal + GetBarRange(st), nextPos));
+                            if (nextPos != st->pos)
+                            {
+                                st->pos = nextPos;
+                                ::InvalidateRect(hWnd, nullptr, FALSE);
+                                if (st->onScroll) st->onScroll(nextPos);
+                                ::UpdateWindow(hWnd);
+                            }
+                        }
+                    }
+                }
+                return 0;
+            case WM_LBUTTONUP:
+                if (st && st->dragging)
+                {
+                    st->dragging = false;
+                    ::ReleaseCapture();
+                    ::InvalidateRect(hWnd, nullptr, FALSE);
+                }
+                return 0;
+            case WM_CAPTURECHANGED:
+                if (st && st->dragging)
+                {
+                    st->dragging = false;
+                    ::InvalidateRect(hWnd, nullptr, FALSE);
+                }
+                return 0;
+            case WM_NCDESTROY:
+                delete st;
+                break;
+            }
+            return ::DefWindowProcW(hWnd, msg, wParam, lParam);
+        }
+
+        inline HWND CreateOverlay(HWND hParent, bool horizontal, std::function<void(int)> onScroll)
+        {
+            if (!hParent || !::IsWindow(hParent))
+                return nullptr;
+            static const wchar_t* kCls = L"MetricsMonitorThinScrollBar";
+            static bool s_reg = false;
+            if (!s_reg)
+            {
+                WNDCLASSEXW wc{};
+                wc.cbSize = sizeof(wc);
+                wc.lpfnWndProc = BarWndProc;
+                wc.hInstance = ::GetModuleHandleW(nullptr);
+                wc.hCursor = ::LoadCursorW(nullptr, IDC_ARROW);
+                wc.lpszClassName = kCls;
+                ::RegisterClassExW(&wc);
+                s_reg = true;
+            }
+            auto* st = new BarState();
+            st->horizontal = horizontal;
+            st->onScroll = std::move(onScroll);
+            HWND hBar = ::CreateWindowExW(0, kCls, L"", WS_CHILD | WS_CLIPSIBLINGS,
+                0, 0, 10, 10, hParent, nullptr, ::GetModuleHandleW(nullptr), st);
+            if (!hBar)
+                delete st;
+            return hBar;
+        }
+
+        inline void UpdateState(HWND hBar, int minVal, int maxVal, int page, int pos, int cornerPad = 0)
+        {
+            if (!hBar || !::IsWindow(hBar)) return;
+            BarState* st = reinterpret_cast<BarState*>(::GetWindowLongPtrW(hBar, GWLP_USERDATA));
+            if (!st) return;
+            if (st->minVal == minVal && st->maxVal == maxVal && st->page == page && st->pos == pos && st->cornerPad == cornerPad)
+                return;
+            st->minVal = minVal;
+            st->maxVal = maxVal;
+            st->page = page;
+            st->pos = pos;
+            st->cornerPad = cornerPad;
+            ::InvalidateRect(hBar, nullptr, FALSE);
+        }
+
+        struct ListScrollState
+        {
+            HWND hList = nullptr;
+            HWND hVBar = nullptr;
+            HWND hHBar = nullptr;
+            RECT lastVRect{};
+            RECT lastHRect{};
+            bool lastVVis = false;
+            bool lastHVis = false;
+        };
+
+        inline void SyncListOverlays(ListScrollState* ls)
+        {
+            if (!ls || !ls->hList || !::IsWindow(ls->hList)) return;
+            HWND hParent = ::GetParent(ls->hList);
+            if (!hParent || !::IsWindow(hParent)) return;
+
+            bool listVis = (::IsWindowVisible(ls->hList) != FALSE);
+            LONG_PTR style = ::GetWindowLongPtrW(ls->hList, GWL_STYLE);
+            bool hasV = listVis && ((style & WS_VSCROLL) != 0);
+            bool hasH = listVis && ((style & WS_HSCROLL) != 0);
+
+            SCROLLINFO siv{ sizeof(siv), SIF_ALL };
+            SCROLLINFO sih{ sizeof(sih), SIF_ALL };
+            if (hasV && ::GetScrollInfo(ls->hList, SB_VERT, &siv))
+                hasV = (siv.nPage > 0 && siv.nMax >= static_cast<int>(siv.nPage));
+            else
+                hasV = false;
+            if (hasH && ::GetScrollInfo(ls->hList, SB_HORZ, &sih))
+                hasH = (sih.nPage > 0 && sih.nMax >= static_cast<int>(sih.nPage));
+            else
+                hasH = false;
+
+            RECT rcList{};
+            ::GetWindowRect(ls->hList, &rcList);
+            ::MapWindowPoints(nullptr, hParent, reinterpret_cast<LPPOINT>(&rcList), 2);
+            int dpi = static_cast<int>(::GetDpiForWindow(ls->hList));
+            if (dpi <= 0) dpi = 96;
+            int vW = ::GetSystemMetrics(SM_CXVSCROLL);
+            int hH = ::GetSystemMetrics(SM_CYHSCROLL);
+            int border = ((style & WS_BORDER) || (::GetWindowLongPtrW(ls->hList, GWL_EXSTYLE) & WS_EX_CLIENTEDGE)) ? 1 : 0;
+
+            int headerH = 0;
+            if (HWND hHdr = ListView_GetHeader(ls->hList))
+            {
+                if (::IsWindowVisible(hHdr))
+                {
+                    RECT rcH{};
+                    ::GetWindowRect(hHdr, &rcH);
+                    headerH = rcH.bottom - rcH.top;
+                }
+            }
+
+            if (ls->hVBar && ::IsWindow(ls->hVBar))
+            {
+                if (hasV)
+                {
+                    RECT rcV{ rcList.right - border - vW, rcList.top + border + headerH, rcList.right - border, rcList.bottom - border };
+                    if (rcV.bottom > rcV.top && rcV.right > rcV.left)
+                    {
+                        if (!::EqualRect(&rcV, &ls->lastVRect) || !ls->lastVVis)
+                        {
+                            ls->lastVRect = rcV;
+                            ls->lastVVis = true;
+                            ::SetWindowPos(ls->hVBar, HWND_TOP, rcV.left, rcV.top, rcV.right - rcV.left, rcV.bottom - rcV.top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                        }
+                        UpdateState(ls->hVBar, siv.nMin, siv.nMax + 1, static_cast<int>(siv.nPage), siv.nPos, hasH ? hH : 0);
+                    }
+                }
+                else if (ls->lastVVis)
+                {
+                    ls->lastVVis = false;
+                    ::ShowWindow(ls->hVBar, SW_HIDE);
+                }
+            }
+
+            if (ls->hHBar && ::IsWindow(ls->hHBar))
+            {
+                if (hasH)
+                {
+                    int rightCut = hasV ? vW : 0;
+                    RECT rcH{ rcList.left + border, rcList.bottom - border - hH, rcList.right - border - rightCut, rcList.bottom - border };
+                    if (rcH.bottom > rcH.top && rcH.right > rcH.left)
+                    {
+                        if (!::EqualRect(&rcH, &ls->lastHRect) || !ls->lastHVis)
+                        {
+                            ls->lastHRect = rcH;
+                            ls->lastHVis = true;
+                            ::SetWindowPos(ls->hHBar, HWND_TOP, rcH.left, rcH.top, rcH.right - rcH.left, rcH.bottom - rcH.top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                        }
+                        UpdateState(ls->hHBar, sih.nMin, sih.nMax + 1, static_cast<int>(sih.nPage), sih.nPos, 0);
+                    }
+                }
+                else if (ls->lastHVis)
+                {
+                    ls->lastHVis = false;
+                    ::ShowWindow(ls->hHBar, SW_HIDE);
+                }
+            }
+        }
+
+        inline LRESULT CALLBACK ListHostSubclassProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR uId, DWORD_PTR dwRef)
+        {
+            auto* ls = reinterpret_cast<ListScrollState*>(dwRef);
+            if (msg == WM_NCDESTROY)
+            {
+                ::RemoveWindowSubclass(hWnd, ListHostSubclassProc, uId);
+                if (ls)
+                {
+                    if (ls->hVBar && ::IsWindow(ls->hVBar)) ::DestroyWindow(ls->hVBar);
+                    if (ls->hHBar && ::IsWindow(ls->hHBar)) ::DestroyWindow(ls->hHBar);
+                    delete ls;
+                }
+                return ::DefSubclassProc(hWnd, msg, wParam, lParam);
+            }
+            LRESULT res = ::DefSubclassProc(hWnd, msg, wParam, lParam);
+            switch (msg)
+            {
+            case WM_VSCROLL:
+            case WM_HSCROLL:
+            case WM_MOUSEWHEEL:
+            case WM_MOUSEHWHEEL:
+            case WM_KEYUP:
+            case WM_SIZE:
+            case WM_WINDOWPOSCHANGED:
+            case WM_SHOWWINDOW:
+            case WM_PAINT:
+            case LVM_INSERTITEMW:
+            case LVM_DELETEITEM:
+            case LVM_DELETEALLITEMS:
+            case LVM_SETCOLUMNWIDTH:
+                SyncListOverlays(ls);
+                break;
+            }
+            return res;
+        }
+
+        inline void AttachToListView(HWND hList)
+        {
+            if (!hList || !::IsWindow(hList)) return;
+            HWND hParent = ::GetParent(hList);
+            if (!hParent || !::IsWindow(hParent)) return;
+            DWORD_PTR existing = 0;
+            if (::GetWindowSubclass(hList, ListHostSubclassProc, 0x77B2, &existing))
+                return;
+            auto* ls = new ListScrollState();
+            ls->hList = hList;
+            ls->hVBar = CreateOverlay(hParent, false, [hList](int newPos) {
+                SCROLLINFO si{ sizeof(si), SIF_ALL };
+                if (::GetScrollInfo(hList, SB_VERT, &si))
+                {
+                    int maxPos = (std::max)(si.nMin, si.nMax - static_cast<int>(si.nPage) + 1);
+                    if (newPos <= si.nMin)
+                    {
+                        ::SendMessageW(hList, WM_VSCROLL, SB_TOP, 0);
+                    }
+                    else if (newPos >= maxPos)
+                    {
+                        ::SendMessageW(hList, WM_VSCROLL, SB_BOTTOM, 0);
+                    }
+                    else
+                    {
+                        int spacing = 0;
+                        RECT rcItem{};
+                        if (ListView_GetItemCount(hList) > 0 && ListView_GetItemRect(hList, 0, &rcItem, LVIR_BOUNDS))
+                            spacing = rcItem.bottom - rcItem.top;
+                        if (spacing <= 0)
+                            spacing = static_cast<int>(HIWORD(ListView_GetItemSpacing(hList, TRUE)));
+                        if (spacing <= 0)
+                            spacing = 18;
+                        int dy = (newPos - si.nPos) * spacing;
+                        if (dy != 0) ListView_Scroll(hList, 0, dy);
+                    }
+                }
+            });
+            ls->hHBar = CreateOverlay(hParent, true, [hList](int newPos) {
+                SCROLLINFO si{ sizeof(si), SIF_ALL };
+                if (::GetScrollInfo(hList, SB_HORZ, &si))
+                {
+                    int maxPos = (std::max)(si.nMin, si.nMax - static_cast<int>(si.nPage) + 1);
+                    if (newPos <= si.nMin)
+                        ::SendMessageW(hList, WM_HSCROLL, SB_LEFT, 0);
+                    else if (newPos >= maxPos)
+                        ::SendMessageW(hList, WM_HSCROLL, SB_RIGHT, 0);
+                    else
+                    {
+                        int dx = newPos - si.nPos;
+                        if (dx != 0) ListView_Scroll(hList, dx, 0);
+                    }
+                }
+            });
+            ::SetWindowSubclass(hList, ListHostSubclassProc, 0x77B2, reinterpret_cast<DWORD_PTR>(ls));
+            SyncListOverlays(ls);
+        }
+    }
+
     inline void ApplyToControl(HWND hCtrl)
     {
         if (hCtrl == nullptr)
@@ -1833,6 +2372,7 @@ namespace DarkMode
                 ::SetWindowTheme(hHeader, L"", L"");
                 ::SetWindowSubclass(hHeader, DarkHeaderSubclassProc, 6, 0);
             }
+            ThinScroll::AttachToListView(hCtrl);
         }
         else if (_wcsicmp(cls, L"SysTabControl32") == 0)
         {
@@ -1850,7 +2390,8 @@ namespace DarkMode
             ::SetWindowTheme(hCtrl, L"DarkMode_Explorer", nullptr);
             LONG_PTR exStyle = ::GetWindowLongPtrW(hCtrl, GWL_EXSTYLE);
             LONG_PTR style = ::GetWindowLongPtrW(hCtrl, GWL_STYLE);
-            if ((exStyle & WS_EX_CLIENTEDGE) || (style & WS_BORDER))
+            // Skip NC-border subclass on multiline/scrollable edits (prevents WM_NCPAINT feedback spin on modern Windows)
+            if (((exStyle & WS_EX_CLIENTEDGE) || (style & WS_BORDER)) && !(style & ES_MULTILINE))
                 ::SetWindowSubclass(hCtrl, DarkEditBorderSubclassProc, 5, 0);
         }
         else if (_wcsicmp(cls, L"ListBox") == 0
@@ -1946,12 +2487,88 @@ namespace DarkMode
         return m;
     }
 
-    inline LRESULT CALLBACK DarkTooltipSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR)
+    namespace Detail
     {
+        struct AutoPopTipState
+        {
+            HWND hOwner{ nullptr };
+            bool timerArmed{ false };
+            bool mutedUntilLeave{ false };
+        };
+
+        inline std::map<HWND, AutoPopTipState>& GetAutoPopTipStates()
+        {
+            static std::map<HWND, AutoPopTipState> s_states;
+            return s_states;
+        }
+    }
+
+    inline LRESULT CALLBACK DarkTooltipSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR dwRefData)
+    {
+        const bool useHardAutoPop = (dwRefData > 0 && dwRefData < 30000);
         if (uMsg == WM_NCDESTROY)
         {
+            ::KillTimer(hWnd, 0x77D1);
+            ::KillTimer(hWnd, 0x77D2);
+            Detail::GetAutoPopTipStates().erase(hWnd);
             ::RemoveWindowSubclass(hWnd, DarkTooltipSubclassProc, uIdSubclass);
             return ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        }
+        if (useHardAutoPop && uMsg == WM_SHOWWINDOW)
+        {
+            auto& st = Detail::GetAutoPopTipStates()[hWnd];
+            if (wParam != FALSE)
+            {
+                if (st.mutedUntilLeave)
+                    return 0;
+                if (!st.timerArmed)
+                {
+                    st.timerArmed = true;
+                    ::SetTimer(hWnd, 0x77D1, static_cast<UINT>(dwRefData), nullptr);
+                    ::SetTimer(hWnd, 0x77D2, 150, nullptr);
+                }
+            }
+            else
+            {
+                st.timerArmed = false;
+                ::KillTimer(hWnd, 0x77D1);
+            }
+        }
+        if (useHardAutoPop && uMsg == WM_TIMER)
+        {
+            auto& st = Detail::GetAutoPopTipStates()[hWnd];
+            if (wParam == 0x77D1)
+            {
+                ::KillTimer(hWnd, 0x77D1);
+                st.timerArmed = false;
+                st.mutedUntilLeave = true;
+                ::SendMessageW(hWnd, TTM_POP, 0, 0);
+                ::ShowWindow(hWnd, SW_HIDE);
+                ::SetTimer(hWnd, 0x77D2, 150, nullptr);
+                return 0;
+            }
+            if (wParam == 0x77D2)
+            {
+                POINT pt{};
+                ::GetCursorPos(&pt);
+                HWND hOwner = st.hOwner ? st.hOwner : ::GetWindow(hWnd, GW_OWNER);
+                RECT rcOwner{};
+                bool inside = (hOwner && ::IsWindow(hOwner) && ::IsWindowVisible(hOwner)
+                    && ::GetWindowRect(hOwner, &rcOwner) && ::PtInRect(&rcOwner, pt));
+                if (!inside)
+                {
+                    st.mutedUntilLeave = false;
+                    st.timerArmed = false;
+                    ::KillTimer(hWnd, 0x77D1);
+                    ::KillTimer(hWnd, 0x77D2);
+                }
+                else if (::IsWindowVisible(hWnd) && !st.timerArmed && !st.mutedUntilLeave)
+                {
+                    st.timerArmed = true;
+                    ::SetTimer(hWnd, 0x77D1, static_cast<UINT>(dwRefData), nullptr);
+                }
+                return 0;
+            }
         }
         if (uMsg == WM_NCHITTEST)
         {
@@ -1965,11 +2582,34 @@ namespace DarkMode
         }
         if (uMsg == WM_WINDOWPOSCHANGING && lParam != 0)
         {
+            auto* wp = reinterpret_cast<WINDOWPOS*>(lParam);
+            if (useHardAutoPop)
+            {
+                auto& st = Detail::GetAutoPopTipStates()[hWnd];
+                if (wp->flags & SWP_SHOWWINDOW)
+                {
+                    if (st.mutedUntilLeave)
+                    {
+                        wp->flags = (wp->flags & ~SWP_SHOWWINDOW) | SWP_HIDEWINDOW;
+                        return 0;
+                    }
+                    if (!st.timerArmed)
+                    {
+                        st.timerArmed = true;
+                        ::SetTimer(hWnd, 0x77D1, static_cast<UINT>(dwRefData), nullptr);
+                        ::SetTimer(hWnd, 0x77D2, 150, nullptr);
+                    }
+                }
+                else if (wp->flags & SWP_HIDEWINDOW)
+                {
+                    st.timerArmed = false;
+                    ::KillTimer(hWnd, 0x77D1);
+                }
+            }
             wchar_t tipBuf[2048]{};
             int len = ::GetWindowTextW(hWnd, tipBuf, 2048);
             if (len > 0 && wcsstr(tipBuf, L"\u2022 ") != nullptr)
             {
-                auto* wp = reinterpret_cast<WINDOWPOS*>(lParam);
                 std::wstring all(tipBuf, len);
                 BulletTooltipMetrics m = MeasureBulletTooltip(hWnd, all);
                 int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
@@ -2124,7 +2764,7 @@ namespace DarkMode
         return res;
     }
 
-    inline void ApplyToTooltip(HWND hTip)
+    inline void ApplyToTooltip(HWND hTip, int autoPopMs = 30000, HWND hOwner = nullptr)
     {
         if (hTip == nullptr || !::IsWindow(hTip))
             return;
@@ -2133,12 +2773,19 @@ namespace DarkMode
         ::SetWindowTheme(hTip, L"", L"");
         ::SendMessageW(hTip, TTM_SETTIPBKCOLOR, static_cast<WPARAM>(BG_COLOR), 0);
         ::SendMessageW(hTip, TTM_SETTIPTEXTCOLOR, static_cast<WPARAM>(TEXT_COLOR), 0);
-        ::SendMessageW(hTip, TTM_SETDELAYTIME, TTDT_AUTOPOP, static_cast<LPARAM>(30000));
+        ::SendMessageW(hTip, TTM_SETDELAYTIME, TTDT_AUTOPOP, static_cast<LPARAM>(autoPopMs));
         int dpi = static_cast<int>(::GetDpiForWindow(hTip));
         if (dpi <= 0) dpi = 96;
         RECT rcMargin{ ::MulDiv(10, dpi, 96), ::MulDiv(7, dpi, 96), ::MulDiv(14, dpi, 96), ::MulDiv(10, dpi, 96) };
         ::SendMessageW(hTip, TTM_SETMARGIN, 0, reinterpret_cast<LPARAM>(&rcMargin));
-        ::SetWindowSubclass(hTip, DarkTooltipSubclassProc, 0x77A1, 0);
+        if (autoPopMs > 0 && autoPopMs < 30000)
+        {
+            auto& st = Detail::GetAutoPopTipStates()[hTip];
+            st.hOwner = hOwner ? hOwner : ::GetWindow(hTip, GW_OWNER);
+            st.timerArmed = false;
+            st.mutedUntilLeave = false;
+        }
+        ::SetWindowSubclass(hTip, DarkTooltipSubclassProc, 0x77A1, static_cast<DWORD_PTR>(autoPopMs));
     }
 
     inline HBRUSH HandleCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
@@ -2203,6 +2850,7 @@ namespace DarkMode
             int defaultResult = IDOK;
             int cancelResult = IDCANCEL;
             bool done = false;
+            bool dlgWasFg = false;
             bool* pDontAsk = nullptr;
             HWND hChk = nullptr;
             HWND hEdit = nullptr;
@@ -2303,6 +2951,7 @@ namespace DarkMode
                         if (st->hChk && st->pDontAsk)
                             *st->pDontAsk = (::SendMessageW(st->hChk, BM_GETCHECK, 0, 0) == BST_CHECKED);
                         st->result = id;
+                        st->dlgWasFg = (::GetForegroundWindow() == hWnd);
                         st->done = true;
                         ::DestroyWindow(hWnd);
                         return 0;
@@ -2315,10 +2964,15 @@ namespace DarkMode
                     if (st->hChk && st->pDontAsk)
                         *st->pDontAsk = (::SendMessageW(st->hChk, BM_GETCHECK, 0, 0) == BST_CHECKED);
                     st->result = st->cancelResult;
+                    st->dlgWasFg = (::GetForegroundWindow() == hWnd);
                     st->done = true;
                     ::DestroyWindow(hWnd);
                     return 0;
                 }
+                break;
+            case WM_DESTROY:
+                if (st)
+                    st->done = true;
                 break;
             }
             return ::DefWindowProcW(hWnd, msg, wParam, lParam);
@@ -2385,16 +3039,43 @@ namespace DarkMode
             }
         }
 
+        HWND hRootOwner = (hParent && ::IsWindow(hParent)) ? ::GetAncestor(hParent, GA_ROOT) : nullptr;
+        bool hasVisibleOwner = (hRootOwner && ::IsWindow(hRootOwner) && ::IsWindowVisible(hRootOwner) && !::IsIconic(hRootOwner));
+
+        // Avoid stacking duplicate confirmation dialogs on the same owner window while keeping the owner movable/unlocked
+        thread_local std::map<HWND, HWND> s_activeByOwner;
+        if (hRootOwner != nullptr)
+        {
+            auto it = s_activeByOwner.find(hRootOwner);
+            if (it != s_activeByOwner.end())
+            {
+                if (::IsWindow(it->second))
+                {
+                    ::ShowWindow(it->second, SW_RESTORE);
+                    ::SetForegroundWindow(it->second);
+                    switch (type & MB_TYPEMASK)
+                    {
+                    case MB_YESNO: return IDNO;
+                    case MB_OKCANCEL:
+                    case MB_YESNOCANCEL: return IDCANCEL;
+                    default: return IDOK;
+                    }
+                }
+                s_activeByOwner.erase(it);
+            }
+        }
+
         UINT dpi = 96;
-        HMONITOR hMon = ::MonitorFromWindow(hParent && ::IsWindow(hParent) ? hParent : ::GetActiveWindow(), MONITOR_DEFAULTTONEAREST);
-        if (hParent && ::IsWindow(hParent))
+        HWND hDpiWnd = hRootOwner ? hRootOwner : ::GetActiveWindow();
+        HMONITOR hMon = ::MonitorFromWindow(hDpiWnd, MONITOR_DEFAULTTONEAREST);
+        if (hDpiWnd && ::IsWindow(hDpiWnd))
         {
             if (HMODULE user32 = ::GetModuleHandleW(L"user32.dll"))
             {
                 using GetDpiForWindowFn = UINT(WINAPI*)(HWND);
                 if (auto fn = reinterpret_cast<GetDpiForWindowFn>(::GetProcAddress(user32, "GetDpiForWindow")))
                 {
-                    UINT d = fn(hParent);
+                    UINT d = fn(hDpiWnd);
                     if (d >= 96) dpi = d;
                 }
             }
@@ -2508,13 +3189,13 @@ namespace DarkMode
         int winW = rcWnd.right - rcWnd.left;
         int winH = rcWnd.bottom - rcWnd.top;
 
-        // Center on parent or monitor work area
+        // Center on top-level owner window (or active monitor work area)
         int posX = mi.rcWork.left + (workW - winW) / 2;
         int posY = mi.rcWork.top + (workH - winH) / 2;
-        if (hParent && ::IsWindow(hParent) && ::IsWindowVisible(hParent) && !::IsIconic(hParent))
+        if (hasVisibleOwner)
         {
             RECT rcP{};
-            ::GetWindowRect(hParent, &rcP);
+            ::GetWindowRect(hRootOwner, &rcP);
             posX = rcP.left + ((rcP.right - rcP.left) - winW) / 2;
             posY = rcP.top + ((rcP.bottom - rcP.top) - winH) / 2;
             if (posX < mi.rcWork.left) posX = mi.rcWork.left;
@@ -2527,11 +3208,16 @@ namespace DarkMode
         st.rcDivider = { 0, bodyH, clientW, bodyH + 1 };
         st.rcFooter = { 0, bodyH + 1, clientW, clientH };
 
+        bool ownerTopMost = hasVisibleOwner && ((::GetWindowLongW(hRootOwner, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0);
+        DWORD exStyle = WS_EX_DLGMODALFRAME;
+        if (!hasVisibleOwner || ownerTopMost || (type & (MB_TOPMOST | MB_SYSTEMMODAL)))
+            exStyle |= WS_EX_TOPMOST;
+
         HWND hDlg = ::CreateWindowExW(
-            WS_EX_DLGMODALFRAME | WS_EX_TOPMOST,
+            exStyle,
             kCls, caption, style,
             posX, posY, winW, winH,
-            hParent, nullptr, ::GetModuleHandleW(nullptr), &st);
+            hasVisibleOwner ? hRootOwner : nullptr, nullptr, ::GetModuleHandleW(nullptr), &st);
         if (!hDlg)
         {
             if (st.ownIcon && st.icon) ::DestroyIcon(st.icon);
@@ -2588,22 +3274,20 @@ namespace DarkMode
         else if ((type & MB_ICONMASK) == MB_ICONINFORMATION)
             ::MessageBeep(MB_ICONASTERISK);
 
-        bool parentWasEnabled = false;
-        if (hParent && ::IsWindow(hParent) && hParent != hDlg)
-        {
-            parentWasEnabled = (::IsWindowEnabled(hParent) != FALSE);
-            if (parentWasEnabled)
-                ::EnableWindow(hParent, FALSE);
-        }
+        if (hRootOwner != nullptr)
+            s_activeByOwner[hRootOwner] = hDlg;
 
+        // Keep owner and all sibling windows unlocked and movable while the notice dialog is open
         ::ShowWindow(hDlg, SW_SHOW);
         ::UpdateWindow(hDlg);
         if (hDefBtn) ::SetFocus(hDefBtn);
 
         MSG msg{};
-        while (!st.done && ::GetMessageW(&msg, nullptr, 0, 0) > 0)
+        BOOL gmRet = 0;
+        while (!st.done && (gmRet = ::GetMessageW(&msg, nullptr, 0, 0)) > 0)
         {
-            if (msg.message == WM_KEYDOWN)
+            bool inMsgBox = (msg.hwnd == hDlg || (::IsWindow(hDlg) && ::IsChild(hDlg, msg.hwnd)));
+            if (inMsgBox && msg.message == WM_KEYDOWN)
             {
                 if (msg.wParam == VK_ESCAPE)
                 {
@@ -2629,21 +3313,328 @@ namespace DarkMode
                     }
                 }
             }
-            if (!::IsDialogMessageW(hDlg, &msg))
+            if (!(inMsgBox && ::IsDialogMessageW(hDlg, &msg)))
             {
                 ::TranslateMessage(&msg);
                 ::DispatchMessageW(&msg);
             }
         }
+        if (gmRet == 0)
+            ::PostQuitMessage(static_cast<int>(msg.wParam));
 
-        if (parentWasEnabled && hParent && ::IsWindow(hParent))
+        if (hRootOwner != nullptr)
         {
-            ::EnableWindow(hParent, TRUE);
-            ::SetForegroundWindow(hParent);
+            auto it = s_activeByOwner.find(hRootOwner);
+            if (it != s_activeByOwner.end() && it->second == hDlg)
+                s_activeByOwner.erase(it);
         }
+        if (st.dlgWasFg && hRootOwner && ::IsWindow(hRootOwner))
+            ::SetForegroundWindow(hRootOwner);
         if (st.ownIcon && st.icon) ::DestroyIcon(st.icon);
         if (st.font) ::DeleteObject(st.font);
         if (st.borderBrush) ::DeleteObject(st.borderBrush);
         return st.result;
+    }
+
+    namespace LicenseWndDetail
+    {
+        struct State
+        {
+            HWND hInfo = nullptr;
+            HWND hEdit = nullptr;
+            HWND hOk = nullptr;
+            HFONT hFont = nullptr;
+            HFONT hMonoFont = nullptr;
+            HBRUSH bgBrush = nullptr;
+            HBRUSH editBrush = nullptr;
+            HBRUSH footerBrush = nullptr;
+            int pad = 16;
+            int footerH = 48;
+            int infoH = 22;
+            RECT rcDivider{};
+            RECT rcFooter{};
+        };
+
+        inline HWND& ActiveHwnd()
+        {
+            static HWND s_hWnd = nullptr;
+            return s_hWnd;
+        }
+
+        inline void Layout(HWND hWnd, State* st)
+        {
+            if (!st) return;
+            RECT rc{};
+            ::GetClientRect(hWnd, &rc);
+            int w = rc.right - rc.left;
+            int h = rc.bottom - rc.top;
+            if (w <= 0 || h <= 0) return;
+
+            int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
+            if (dpi <= 0) dpi = 96;
+            auto S = [dpi](int px) { return ::MulDiv(px, dpi, 96); };
+            int pad = S(16);
+            int footerH = S(48);
+            int infoH = st->infoH;
+            int bodyTop = pad + infoH + S(8);
+            int footerTop = (std::max)(bodyTop + S(40), h - footerH);
+            int editW = (std::max)(S(120), w - pad * 2);
+            int editH = (std::max)(S(40), footerTop - S(12) - bodyTop);
+
+            st->rcDivider = { 0, footerTop - 1, w, footerTop };
+            st->rcFooter = { 0, footerTop, w, h };
+
+            if (st->hInfo) ::MoveWindow(st->hInfo, pad, pad, editW, infoH, TRUE);
+            if (st->hEdit) ::MoveWindow(st->hEdit, pad, bodyTop, editW, editH, TRUE);
+            if (st->hOk)
+            {
+                int btnW = S(88);
+                int btnH = S(28);
+                ::MoveWindow(st->hOk, w - pad - btnW, footerTop + (footerH - btnH) / 2, btnW, btnH, TRUE);
+            }
+        }
+
+        inline LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
+        {
+            State* st = reinterpret_cast<State*>(::GetWindowLongPtrW(hWnd, GWLP_USERDATA));
+            switch (msg)
+            {
+            case WM_CREATE:
+            {
+                auto* cs = reinterpret_cast<CREATESTRUCTW*>(lParam);
+                st = reinterpret_cast<State*>(cs->lpCreateParams);
+                ::SetWindowLongPtrW(hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(st));
+                ApplyDarkTitleBar(hWnd);
+                return 0;
+            }
+            case WM_SIZE:
+                Layout(hWnd, st);
+                ::InvalidateRect(hWnd, nullptr, TRUE);
+                return 0;
+            case WM_GETMINMAXINFO:
+            {
+                auto* mmi = reinterpret_cast<MINMAXINFO*>(lParam);
+                int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
+                if (dpi <= 0) dpi = 96;
+                mmi->ptMinTrackSize.x = ::MulDiv(460, dpi, 96);
+                mmi->ptMinTrackSize.y = ::MulDiv(320, dpi, 96);
+                return 0;
+            }
+            case WM_ERASEBKGND:
+                if (st)
+                {
+                    HDC hdc = reinterpret_cast<HDC>(wParam);
+                    RECT rc{};
+                    ::GetClientRect(hWnd, &rc);
+                    ::FillRect(hdc, &rc, st->bgBrush);
+                    ::FillRect(hdc, &st->rcFooter, st->footerBrush);
+                    HBRUSH divBr = ::CreateSolidBrush(BORDER_COLOR);
+                    ::FillRect(hdc, &st->rcDivider, divBr);
+                    ::DeleteObject(divBr);
+                    return 1;
+                }
+                break;
+            case WM_CTLCOLORSTATIC:
+                if (st)
+                {
+                    HDC hdc = reinterpret_cast<HDC>(wParam);
+                    HWND hCtrl = reinterpret_cast<HWND>(lParam);
+                    if (hCtrl == st->hEdit)
+                    {
+                        ::SetTextColor(hdc, TEXT_COLOR);
+                        ::SetBkColor(hdc, RGB(24, 24, 24));
+                        return reinterpret_cast<LRESULT>(st->editBrush);
+                    }
+                    ::SetTextColor(hdc, RGB(205, 210, 220));
+                    ::SetBkColor(hdc, BG_COLOR);
+                    ::SetBkMode(hdc, OPAQUE);
+                    return reinterpret_cast<LRESULT>(st->bgBrush);
+                }
+                break;
+            case WM_CTLCOLOREDIT:
+                if (st)
+                {
+                    HDC hdc = reinterpret_cast<HDC>(wParam);
+                    ::SetTextColor(hdc, TEXT_COLOR);
+                    ::SetBkColor(hdc, RGB(24, 24, 24));
+                    return reinterpret_cast<LRESULT>(st->editBrush);
+                }
+                break;
+            case WM_COMMAND:
+                if (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL)
+                {
+                    ::DestroyWindow(hWnd);
+                    return 0;
+                }
+                break;
+            case WM_KEYDOWN:
+                if (wParam == VK_ESCAPE || wParam == VK_RETURN)
+                {
+                    ::DestroyWindow(hWnd);
+                    return 0;
+                }
+                break;
+            case WM_CLOSE:
+                ::DestroyWindow(hWnd);
+                return 0;
+            case WM_NCDESTROY:
+                if (ActiveHwnd() == hWnd)
+                    ActiveHwnd() = nullptr;
+                if (st)
+                {
+                    if (st->hFont) ::DeleteObject(st->hFont);
+                    if (st->hMonoFont) ::DeleteObject(st->hMonoFont);
+                    if (st->editBrush) ::DeleteObject(st->editBrush);
+                    delete st;
+                }
+                break;
+            }
+            return ::DefWindowProcW(hWnd, msg, wParam, lParam);
+        }
+    }
+
+    inline void OpenUrlAsync(const std::wstring& url)
+    {
+        if (url.empty())
+            return;
+        if (url.compare(0, 8, L"https://") != 0 && url.compare(0, 7, L"http://") != 0)
+            return;
+        std::thread([url]() {
+            HRESULT hr = ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+            ::ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+            if (SUCCEEDED(hr))
+                ::CoUninitialize();
+        }).detach();
+    }
+
+    inline void OpenLicenseWindow(LPCWSTR title, LPCWSTR info, LPCWSTR body, LPCWSTR okLabel = L"OK")
+    {
+        HWND hExisting = LicenseWndDetail::ActiveHwnd();
+        if (hExisting && ::IsWindow(hExisting))
+        {
+            ::ShowWindow(hExisting, SW_RESTORE);
+            ::SetForegroundWindow(hExisting);
+            return;
+        }
+
+        static const wchar_t* kCls = L"MetricsMonitorDarkLicenseWnd";
+        static bool s_reg = false;
+        if (!s_reg)
+        {
+            WNDCLASSEXW wc{};
+            wc.cbSize = sizeof(wc);
+            wc.lpfnWndProc = LicenseWndDetail::WndProc;
+            wc.hInstance = ::GetModuleHandleW(nullptr);
+            wc.hCursor = ::LoadCursorW(nullptr, IDC_ARROW);
+            wc.hIcon = ::LoadIconW(nullptr, IDI_APPLICATION);
+            wc.lpszClassName = kCls;
+            wc.hbrBackground = nullptr;
+            ::RegisterClassExW(&wc);
+            s_reg = true;
+        }
+
+        std::wstring normBody;
+        if (body)
+        {
+            normBody.reserve(wcslen(body) + 64);
+            for (const wchar_t* p = body; *p; ++p)
+            {
+                if (*p == L'\r')
+                {
+                    normBody += L"\r\n";
+                    if (*(p + 1) == L'\n') ++p;
+                }
+                else if (*p == L'\n')
+                {
+                    normBody += L"\r\n";
+                }
+                else
+                {
+                    normBody.push_back(*p);
+                }
+            }
+        }
+
+        HMONITOR hMon = ::MonitorFromWindow(::GetActiveWindow(), MONITOR_DEFAULTTONEAREST);
+        MONITORINFO mi{ sizeof(mi) };
+        ::GetMonitorInfoW(hMon, &mi);
+        UINT dpi = 96;
+        if (HWND hAct = ::GetActiveWindow())
+        {
+            UINT d = ::GetDpiForWindow(hAct);
+            if (d >= 96) dpi = d;
+        }
+        auto S = [dpi](int px) { return ::MulDiv(px, static_cast<int>(dpi), 96); };
+        int winW = (std::min)(S(660), static_cast<int>((mi.rcWork.right - mi.rcWork.left) * 85 / 100));
+        int winH = (std::min)(S(500), static_cast<int>((mi.rcWork.bottom - mi.rcWork.top) * 85 / 100));
+        int posX = mi.rcWork.left + ((mi.rcWork.right - mi.rcWork.left) - winW) / 2;
+        int posY = mi.rcWork.top + ((mi.rcWork.bottom - mi.rcWork.top) - winH) / 2;
+
+        auto* st = new LicenseWndDetail::State();
+        st->bgBrush = GetBgBrush();
+        st->footerBrush = GetHeaderBrush();
+        st->editBrush = ::CreateSolidBrush(RGB(24, 24, 24));
+        st->hFont = ::CreateFontW(-S(12), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+            DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
+        st->hMonoFont = ::CreateFontW(-S(12), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+            FIXED_PITCH | FF_MODERN, L"Consolas");
+
+        // Measure subtitle height accurately
+        st->infoH = S(22);
+        if (info && info[0])
+        {
+            if (HDC hdc = ::GetDC(nullptr))
+            {
+                HGDIOBJ oldF = ::SelectObject(hdc, st->hFont);
+                RECT rcM{ 0, 0, (std::max)(S(200), winW - S(48)), 0 };
+                ::DrawTextW(hdc, info, -1, &rcM, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+                st->infoH = (std::max)(S(20), static_cast<int>(rcM.bottom - rcM.top) + S(2));
+                if (oldF) ::SelectObject(hdc, oldF);
+                ::ReleaseDC(nullptr, hdc);
+            }
+        }
+
+        HWND hWnd = ::CreateWindowExW(
+            0, kCls, (title && title[0]) ? title : L"License",
+            WS_OVERLAPPEDWINDOW,
+            posX, posY, winW, winH,
+            nullptr, nullptr, ::GetModuleHandleW(nullptr), st);
+        if (!hWnd)
+        {
+            ::DeleteObject(st->hFont);
+            ::DeleteObject(st->hMonoFont);
+            ::DeleteObject(st->editBrush);
+            delete st;
+            return;
+        }
+        LicenseWndDetail::ActiveHwnd() = hWnd;
+
+        st->hInfo = ::CreateWindowExW(0, L"STATIC", info ? info : L"",
+            WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX,
+            0, 0, 100, 20, hWnd, nullptr, ::GetModuleHandleW(nullptr), nullptr);
+        ::SendMessageW(st->hInfo, WM_SETFONT, reinterpret_cast<WPARAM>(st->hFont), FALSE);
+
+        st->hEdit = ::CreateWindowExW(0, L"EDIT", normBody.c_str(),
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | ES_LEFT | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL,
+            0, 0, 100, 100, hWnd, reinterpret_cast<HMENU>(static_cast<INT_PTR>(101)), ::GetModuleHandleW(nullptr), nullptr);
+        ::SendMessageW(st->hEdit, WM_SETFONT, reinterpret_cast<WPARAM>(st->hMonoFont ? st->hMonoFont : st->hFont), FALSE);
+        AllowDarkModeForWnd(st->hEdit);
+        ::SetWindowTheme(st->hEdit, L"DarkMode_Explorer", nullptr);
+        ::SendMessageW(st->hEdit, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(S(10), S(10)));
+
+        st->hOk = ::CreateWindowExW(0, L"BUTTON", (okLabel && okLabel[0]) ? okLabel : L"OK",
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON,
+            0, 0, 88, 28, hWnd, reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDOK)), ::GetModuleHandleW(nullptr), nullptr);
+        ::SendMessageW(st->hOk, WM_SETFONT, reinterpret_cast<WPARAM>(st->hFont), FALSE);
+        AllowDarkModeForWnd(st->hOk);
+        ::SetWindowTheme(st->hOk, L"DarkMode_Explorer", nullptr);
+
+        LicenseWndDetail::Layout(hWnd, st);
+        ::SendMessageW(st->hEdit, EM_SETSEL, 0, 0);
+        ::ShowWindow(hWnd, SW_SHOW);
+        ::UpdateWindow(hWnd);
+        ::SetFocus(st->hOk);
     }
 }

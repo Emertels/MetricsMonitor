@@ -146,8 +146,8 @@ public:
 protected:
     void SetMousePenetrate();       //Set mouse click-through state according to m_mouse_penetrate
     POINT CalculateWindowMoveOffset(CRect rect, bool screen_changed);  //Calculate offset to move the window back on screen when outside the screen bounds
-    void CheckWindowPos(bool screen_changed = false);          //Test window position; if off-screen, move it fully onto the screen and return the new position
 public:
+    void CheckWindowPos(bool screen_changed = false);          //Test window position; if off-screen, move it fully onto the screen and return the new position
     void MoveToDefaultCorner();     //Position main widget at bottom-right of work area with ~1 cm margin (38 px at 96 DPI)
 protected:
     void GetScreenSize();           //Get screen size
@@ -185,12 +185,11 @@ protected:
 
     void ApplySettings(COptionsDlg& optionsDlg);
 
-    void SetItemPosition();     //Set positions of the 4 displayed items
     bool LoadSkinLayout();      //Get layout data from the current skin
 
-    void LoadBackGroundImage();
-
 public:
+    void SetItemPosition();     //Set positions of the 4 displayed items
+    void LoadBackGroundImage();
     void SetTextFont();
     bool IsTaskbarWndValid() const;
 protected:
@@ -281,15 +280,22 @@ protected:
 public:
     static void SyncTaskbarMetricDialogsOrder(const std::vector<int>& order);
     static void HighlightTaskbarMetricColor(CommonDisplayItem item);
+    static void HighlightTaskbarMetricRow(CommonDisplayItem item, HWND sourceWnd);
+    static void HighlightWidgetMetricRow(CommonDisplayItem item, HWND sourceWnd);
     afx_msg void OnDisplaySettings();
+    afx_msg void OnOpenMainDisplaySettings();
     afx_msg void OnOpenTaskbarTextSettings();
     afx_msg void OnOpenMainTextSettings();
+    afx_msg void OnOpenMainColorSettings();
     afx_msg void OnOpenTaskbarColorSettings();
     afx_msg void OnLButtonUp(UINT nFlags, CPoint point);
     afx_msg void OnRefreshConnectionList();
 protected:
     afx_msg LRESULT OnTabletQuerysystemgesturestatus(WPARAM wParam, LPARAM lParam);
+    afx_msg LRESULT OnOpenUpdateDlg(WPARAM wParam, LPARAM lParam);
 public:
+    void SetOpacityLive(int transparency, bool save_config = true);
+    void ResetWidgetPositionLive();
     afx_msg void OnPluginOptions();
     afx_msg void OnPluginDetail();
     afx_msg void OnPluginOptionsTaksbar();

@@ -7,6 +7,12 @@
 #include "TrafficMonitorDlg.h"
 #include "SkinManager.h"
 #include "DarkModeHelper.h"
+#include "LocalizedExtras.h"
+
+namespace
+{
+    constexpr UINT IDC_TXT_ABBREV_CHECK = 0x7743;
+}
 
 
 // CDisplayTextSettingDlg dialog
@@ -37,11 +43,15 @@ CString CDisplayTextSettingDlg::GetDialogName() const
 
 BEGIN_MESSAGE_MAP(CDisplayTextSettingDlg, CBaseDialog)
     ON_BN_CLICKED(IDC_RESTORE_DEFAULT_BUTTON, &CDisplayTextSettingDlg::OnBnClickedRestoreDefaultButton)
+    ON_BN_CLICKED(IDC_TXT_ABBREV_CHECK, &CDisplayTextSettingDlg::OnBnClickedAbbreviateCheck)
     ON_COMMAND(ID_RESTORE_DEFAULT, &CDisplayTextSettingDlg::OnRestoreDefault)
     ON_NOTIFY(NM_RCLICK, IDC_LIST1, &CDisplayTextSettingDlg::OnNMRClickList1)
     ON_WM_INITMENU()
     ON_WM_SIZE()
+    ON_WM_TIMER()
+    ON_WM_DESTROY()
     ON_NOTIFY(NM_CLICK, IDC_LIST1, &CDisplayTextSettingDlg::OnNMClickList1)
+    ON_NOTIFY(NM_CUSTOMDRAW, IDC_LIST1, &CDisplayTextSettingDlg::OnListCustomDraw)
 END_MESSAGE_MAP()
 
 
@@ -55,6 +65,7 @@ BOOL CDisplayTextSettingDlg::OnInitDialog()
     // TODO:  Add extra initialization here
 
     SetIcon(DarkMode::CreateMonochromeMenuIcon(7, theApp.DPI(16)), FALSE);		// Set small icon
+    SetWindowTextW(LocalizedExtras::GetMetricTextsTitle(m_main_window_text));
 
     //Initialize list control
     CRect rect;
@@ -99,6 +110,18 @@ BOOL CDisplayTextSettingDlg::OnInitDialog()
             pCancel->SetWindowTextW(theApp.m_str_table.LoadText(L"TXT_CLOSE").c_str());
     }
 
+    // Create localized "Abbreviate" checkbox beside Restore Default (both Taskbar and Desktop Widget)
+    m_chk_abbreviate.Create(LocalizedExtras::GetAbbreviateShortLabel(),
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
+        CRect(0, 0, 90, 20), this, IDC_TXT_ABBREV_CHECK);
+    if (CFont* pF = GetFont())
+        m_chk_abbreviate.SetFont(pF);
+    bool initAbbrev = m_main_window_text
+        ? theApp.m_general_data.abbreviate_metric_names
+        : theApp.m_general_data.abbreviate_taskbar_metric_names;
+    m_chk_abbreviate.SetCheck(initAbbrev ? BST_CHECKED : BST_UNCHECKED);
+    DarkMode::ApplyToControl(m_chk_abbreviate.GetSafeHwnd());
+
     CCommon::LoadMenuResource(m_menu, IDR_DISPLAY_ITEM_CONTEXT_MENU); //Load context menu
     AutoFitHeightAndColumns();
 
@@ -120,10 +143,24 @@ void CDisplayTextSettingDlg::PopulateList(const std::vector<int>* override_order
     m_list_ctrl.DeleteAllItems();
     m_ordered_items.clear();
 
-    CTaskbarItemOrderHelper orderHelper(false);
-    orderHelper.Init();
-    orderHelper.SetOrder(override_order ? *override_order : theApp.m_taskbar_data.item_order.GetItemOrderConst());
-    std::vector<CommonDisplayItem> ordered = orderHelper.GetAllDisplayItemsWithOrder();
+    std::vector<CommonDisplayItem> ordered;
+    if (m_main_window_text)
+    {
+        static const DisplayItem kWidgetOrder[] = {
+            TDI_UP, TDI_DOWN, TDI_TOTAL_SPEED, TDI_TODAY_TRAFFIC,
+            TDI_CPU, TDI_GPU_USAGE, TDI_MEMORY, TDI_HDD_USAGE,
+            TDI_CPU_TEMP, TDI_GPU_TEMP, TDI_MAIN_BOARD_TEMP, TDI_HDD_TEMP, TDI_CPU_FREQ
+        };
+        for (DisplayItem di : kWidgetOrder)
+            ordered.emplace_back(di);
+    }
+    else
+    {
+        CTaskbarItemOrderHelper orderHelper(false);
+        orderHelper.Init();
+        orderHelper.SetOrder(override_order ? *override_order : theApp.m_taskbar_data.item_order.GetItemOrderConst());
+        ordered = orderHelper.GetAllDisplayItemsWithOrder();
+    }
 
     auto& allMap = m_display_texts.GetAllItems();
     for (const auto& item : ordered)
@@ -234,6 +271,13 @@ void CDisplayTextSettingDlg::LayoutControls()
     {
         int restW = (std::max)(theApp.DPI(96), DarkMode::MeasureControlTextWidth(pRest->GetSafeHwnd()) + theApp.DPI(24));
         pRest->SetWindowPos(nullptr, padL, footerY, restW, footerH, SWP_NOZORDER | SWP_NOACTIVATE);
+        if (m_chk_abbreviate.GetSafeHwnd())
+        {
+            int chkW = (std::max)(theApp.DPI(64), DarkMode::MeasureControlTextWidth(m_chk_abbreviate.GetSafeHwnd()) + theApp.DPI(26));
+            int chkH = theApp.DPI(20);
+            int chkY = footerY + (footerH - chkH) / 2;
+            m_chk_abbreviate.SetWindowPos(nullptr, padL + restW + theApp.DPI(14), chkY, chkW, chkH, SWP_NOZORDER | SWP_NOACTIVATE);
+        }
     }
     if (pCancel)
     {
@@ -252,8 +296,9 @@ void CDisplayTextSettingDlg::LayoutControls()
 
 void CDisplayTextSettingDlg::AutoFitHeightAndColumns()
 {
-    // Exact mathematical parity with "Displayed metrics" window + centered on active monitor
-    DarkMode::ApplyPairedMetricsWindowSizeAndCenter(m_hWnd, 13, theApp.DPI(22));
+    // Size Desktop Widget compactly to its skin item count (fewer rows), Taskbar paired to 13
+    int rows = m_main_window_text ? (std::max)(5, m_list_ctrl.GetItemCount()) : 13;
+    DarkMode::ApplyPairedMetricsWindowSizeAndCenter(m_hWnd, rows, theApp.DPI(22));
     LayoutControls();
 }
 
@@ -309,7 +354,11 @@ void CDisplayTextSettingDlg::OnBnClickedRestoreDefaultButton()
     CTrafficMonitorDlg* pMainWnd = CTrafficMonitorDlg::Instance();
     if (m_main_window_text && pMainWnd != nullptr)
     {
-        //When restoring default display text for the main window, retrieve it from the skin
+        theApp.m_general_data.abbreviate_metric_names = false;
+        if (m_chk_abbreviate.GetSafeHwnd())
+            m_chk_abbreviate.SetCheck(BST_UNCHECKED);
+        pMainWnd->ApplyMetricLabelMode(false);
+        //When restoring default display text for the main window, retrieve full labels from the skin
         SkinSettingData skin_setting_data;
         CSkinManager::SkinSettingDataFronSkin(skin_setting_data, pMainWnd->GetCurSkin());
         for (int i{}; i < item_count; i++)
@@ -321,6 +370,9 @@ void CDisplayTextSettingDlg::OnBnClickedRestoreDefaultButton()
     }
     else
     {
+        theApp.m_general_data.abbreviate_taskbar_metric_names = false;
+        if (m_chk_abbreviate.GetSafeHwnd())
+            m_chk_abbreviate.SetCheck(BST_UNCHECKED);
         for (int i{}; i < item_count; i++)
         {
             CommonDisplayItem display_item = GetDisplayItem(i);
@@ -329,6 +381,53 @@ void CDisplayTextSettingDlg::OnBnClickedRestoreDefaultButton()
         }
     }
     ApplyLive();
+}
+
+void CDisplayTextSettingDlg::OnBnClickedAbbreviateCheck()
+{
+    if (!m_chk_abbreviate.GetSafeHwnd())
+        return;
+    m_list_ctrl.EndEdit();
+    const bool abbrev = (m_chk_abbreviate.GetCheck() == BST_CHECKED);
+
+    if (m_main_window_text)
+    {
+        theApp.m_general_data.abbreviate_metric_names = abbrev;
+        if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
+            pMain->ApplyMetricLabelMode(false);
+        int item_count = m_list_ctrl.GetItemCount();
+        for (int i = 0; i < item_count; ++i)
+        {
+            CommonDisplayItem ci = GetDisplayItem(i);
+            std::wstring nextLabel = theApp.m_main_wnd_data.disp_str.GetConst(ci);
+            m_display_texts.Get(ci) = nextLabel;
+            m_list_ctrl.SetItemText(i, 1, nextLabel.c_str());
+        }
+        ApplyLive();
+        theApp.SaveConfig();
+        return;
+    }
+
+    theApp.m_general_data.abbreviate_taskbar_metric_names = abbrev;
+
+    int item_count = m_list_ctrl.GetItemCount();
+    for (int i = 0; i < item_count; ++i)
+    {
+        CommonDisplayItem ci = GetDisplayItem(i);
+        if (ci.IsPlugin())
+            continue;
+        DisplayItem di = ci.ItemType();
+        if (di == TDI_TODAY_TRAFFIC || di == TDI_MEMORY || di == TDI_HDD_USAGE
+            || di == TDI_HDD_TEMP || di == TDI_MAIN_BOARD_TEMP || di == TDI_CPU_FREQ)
+        {
+            std::wstring nextLabel = abbrev
+                ? LocalizedExtras::GetShortMetricLabel(di)
+                : ci.DefaultString(false);
+            m_list_ctrl.SetItemText(i, 1, nextLabel.c_str());
+        }
+    }
+    ApplyLive();
+    theApp.SaveConfig();
 }
 
 void CDisplayTextSettingDlg::OnRestoreDefault()
@@ -381,7 +480,106 @@ void CDisplayTextSettingDlg::OnNMClickList1(NMHDR* pNMHDR, LRESULT* pResult)
 {
     LPNMITEMACTIVATE pNMItemActivate = reinterpret_cast<LPNMITEMACTIVATE>(pNMHDR);
     m_item_selected = pNMItemActivate->iItem;
-    if (!m_main_window_text && m_item_selected >= 0 && m_item_selected < static_cast<int>(m_ordered_items.size()))
-        CTrafficMonitorDlg::HighlightTaskbarMetricColor(m_ordered_items[m_item_selected]);
+    if (m_item_selected >= 0 && m_item_selected < static_cast<int>(m_ordered_items.size()))
+    {
+        if (m_main_window_text)
+            CTrafficMonitorDlg::HighlightWidgetMetricRow(m_ordered_items[m_item_selected], m_hWnd);
+        else
+            CTrafficMonitorDlg::HighlightTaskbarMetricRow(m_ordered_items[m_item_selected], m_hWnd);
+    }
     *pResult = 0;
+}
+
+namespace
+{
+    constexpr UINT_PTR TIMER_TXT_FLASH_ROW = 0x7741;
+}
+
+void CDisplayTextSettingDlg::FlashItem(CommonDisplayItem item)
+{
+    if (!::IsWindow(m_hWnd) || !::IsWindow(m_list_ctrl.GetSafeHwnd()))
+        return;
+    int targetRow = -1;
+    for (int i = 0; i < static_cast<int>(m_ordered_items.size()); ++i)
+    {
+        if (m_ordered_items[i] == item)
+        {
+            targetRow = i;
+            break;
+        }
+    }
+    if (targetRow < 0)
+        return;
+    int prev = m_flash_row;
+    m_list_ctrl.EnsureVisible(targetRow, FALSE);
+    m_flash_row = targetRow;
+    m_flash_ticks = 6; // 3 crisp blue highlight pulses (~660 ms)
+    m_flash_on = true;
+    if (prev >= 0 && prev != targetRow)
+        m_list_ctrl.RedrawItems(prev, prev);
+    m_list_ctrl.RedrawItems(targetRow, targetRow);
+    m_list_ctrl.UpdateWindow();
+    KillTimer(TIMER_TXT_FLASH_ROW);
+    SetTimer(TIMER_TXT_FLASH_ROW, 110, nullptr);
+}
+
+void CDisplayTextSettingDlg::OnTimer(UINT_PTR nIDEvent)
+{
+    if (nIDEvent == TIMER_TXT_FLASH_ROW)
+    {
+        m_flash_ticks--;
+        if (m_flash_ticks <= 0)
+        {
+            KillTimer(TIMER_TXT_FLASH_ROW);
+            int prev = m_flash_row;
+            m_flash_on = false;
+            m_flash_row = -1;
+            if (prev >= 0 && ::IsWindow(m_list_ctrl.GetSafeHwnd()))
+                m_list_ctrl.RedrawItems(prev, prev);
+        }
+        else
+        {
+            m_flash_on = ((m_flash_ticks % 2) == 0);
+            if (m_flash_row >= 0 && ::IsWindow(m_list_ctrl.GetSafeHwnd()))
+                m_list_ctrl.RedrawItems(m_flash_row, m_flash_row);
+        }
+        return;
+    }
+    CBaseDialog::OnTimer(nIDEvent);
+}
+
+void CDisplayTextSettingDlg::OnDestroy()
+{
+    KillTimer(TIMER_TXT_FLASH_ROW);
+    CBaseDialog::OnDestroy();
+}
+
+void CDisplayTextSettingDlg::OnListCustomDraw(NMHDR* pNMHDR, LRESULT* pResult)
+{
+    auto* lplvcd = reinterpret_cast<LPNMLVCUSTOMDRAW>(pNMHDR);
+    *pResult = CDRF_DODEFAULT;
+    if (lplvcd->nmcd.dwDrawStage == CDDS_PREPAINT)
+    {
+        *pResult = CDRF_NOTIFYITEMDRAW;
+    }
+    else if (lplvcd->nmcd.dwDrawStage == CDDS_ITEMPREPAINT)
+    {
+        if (m_flash_on && static_cast<int>(lplvcd->nmcd.dwItemSpec) == m_flash_row)
+        {
+            lplvcd->clrTextBk = RGB(34, 92, 130);
+            lplvcd->clrText = RGB(255, 255, 255);
+            *pResult = CDRF_NEWFONT | CDRF_NOTIFYPOSTPAINT;
+        }
+    }
+    else if (lplvcd->nmcd.dwDrawStage == CDDS_ITEMPOSTPAINT)
+    {
+        if (m_flash_on && static_cast<int>(lplvcd->nmcd.dwItemSpec) == m_flash_row)
+        {
+            CRect rcItem{};
+            m_list_ctrl.GetItemRect(m_flash_row, &rcItem, LVIR_BOUNDS);
+            HBRUSH br = ::CreateSolidBrush(RGB(96, 205, 255));
+            ::FrameRect(lplvcd->nmcd.hdc, &rcItem, br);
+            ::DeleteObject(br);
+        }
+    }
 }

@@ -58,250 +58,650 @@ namespace LocalizedExtras
     inline CString GetQuickTipsHeader()
     {
         const std::wstring bcp = CurrentBcp47();
-        if (bcp == L"pt-BR") return L"Dicas rápidas";
-        if (bcp == L"pt-PT") return L"Dicas rápidas";
-        if (bcp.rfind(L"es", 0) == 0) return L"Consejos rápidos";
-        if (bcp.rfind(L"fr", 0) == 0) return L"Astuces rapides";
-        if (bcp.rfind(L"de", 0) == 0) return L"Schnelltipps";
-        if (bcp.rfind(L"it", 0) == 0) return L"Suggerimenti rapidi";
-        if (bcp.rfind(L"nl", 0) == 0) return L"Snelle tips";
-        if (bcp.rfind(L"ru", 0) == 0) return L"Полезные советы";
-        if (bcp.rfind(L"uk", 0) == 0) return L"Корисні поради";
-        if (bcp.rfind(L"pl", 0) == 0) return L"Szybkie wskazówki";
-        if (bcp.rfind(L"tr", 0) == 0) return L"Hızlı ipuçları";
-        if (bcp.rfind(L"hu", 0) == 0) return L"Gyors tippek";
-        if (bcp.rfind(L"sl", 0) == 0) return L"Hitri nasveti";
-        if (bcp.rfind(L"he", 0) == 0) return L"טיפים מהירים";
-        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo nhanh";
-        if (bcp.rfind(L"ja", 0) == 0) return L"クイックヒント";
-        if (bcp.rfind(L"ko", 0) == 0) return L"빠른 팁";
-        if (bcp == L"zh-CN") return L"快速提示";
-        if (bcp == L"zh-TW") return L"快速提示";
-        return L"Quick tips";
+        if (bcp == L"pt-BR") return L"Dicas e Sugestões";
+        if (bcp == L"pt-PT") return L"Dicas e Sugestões";
+        if (bcp.rfind(L"es", 0) == 0) return L"Consejos y Sugerencias";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Astuces et Suggestions";
+        if (bcp.rfind(L"de", 0) == 0) return L"Tipps und Vorschläge";
+        if (bcp.rfind(L"it", 0) == 0) return L"Consigli e Suggerimenti";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Tips en Suggesties";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Советы и Предложения";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Поради та Пропозиції";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Wskazówki i Sugestie";
+        if (bcp.rfind(L"tr", 0) == 0) return L"İpuçları ve Öneriler";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Tippek és Javaslatok";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Nasveti in Predlogi";
+        if (bcp.rfind(L"he", 0) == 0) return L"טיפים והצעות";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo và Gợi Ý";
+        if (bcp.rfind(L"ja", 0) == 0) return L"ヒントと提案";
+        if (bcp.rfind(L"ko", 0) == 0) return L"팁 및 제안";
+        if (bcp == L"zh-CN") return L"提示与建议";
+        if (bcp == L"zh-TW") return L"提示與建議";
+        return L"Tips and Suggestions";
     }
 
     inline CString GetQuickTipsBody()
     {
         const std::wstring bcp = CurrentBcp47();
         if (bcp == L"pt-BR")
-            return L"\u2022 Clique com o botão direito na janela flutuante ou no ícone da bandeja para abrir Opções, Skins, Histórico e Detalhes (mesmo com outras janelas abertas).\r\n"
-                   L"\u2022 Todas as alterações e trocas entre os 21 idiomas são salvas e aplicadas em tempo real, sem reiniciar o programa.\r\n"
-                   L"\u2022 Arraste a janela flutuante livremente; ative Travar Posição, Ignorar Cliques do Mouse ou ajuste a Opacidade da Janela.\r\n"
-                   L"\u2022 Personalize fontes, cores individuais por item, gráficos na barra de tarefas (Barras ou Contínuo) e espaçamento dos Widgets no Windows 11.\r\n"
-                   L"\u2022 Minimizar (-) envia Opções para a barra de tarefas; o botão Fechar (×) é configurável em Janela Principal \u2192 Outras Funções (bandeja por padrão ou sair).\r\n"
-                   L"\u2022 Salvar na pasta do programa é o padrão portátil, com gravação atômica, recuperação automática (.bak) e botão Restaurar padrões com backup em config-backup\\.\r\n"
-                   L"\u2022 Clique em qualquer item em Textos das Métricas ou Métricas Exibidas para piscar a linha correspondente em Configurações de Cor; clique uma vez na cor para alterá-la.\r\n"
-                   L"\u2022 Use Janela Principal \u2192 Outras Funções \u2192 Backup... para criar e agendar backups completos (backup.env) com restauração seletiva por janela, histórico e plugins.\r\n"
-                   L"\u2022 Sensores usam LibreHardwareMonitor 0.9.6.0 (sem drivers antigos bloqueados pelo Defender); instale o driver assinado opcional PawnIO para CPU/placa-mãe.\r\n"
-                   L"\u2022 Escolha os adaptadores em Selecionar Conexões de Rede e instale ou crie temas (.ini / .xml) dentro da pasta skins\\.";
+            return L"\u2022 Clique com o botão direito no widget ou na bandeja para abrir Opções, Skins, Histórico e Detalhes.\r\n"
+                   L"\u2022 Todas as alterações e os 21 idiomas são salvos e aplicados em tempo real, sem reiniciar.\r\n"
+                   L"\u2022 Arraste o widget livremente ou use Travar posição do widget e Ignorar cliques do mouse.\r\n"
+                   L"\u2022 Ajuste a Opacidade do widget (10%–100%) e restaure a posição no canto em Widget Área de Trabalho.\r\n"
+                   L"\u2022 Ative Mostrar mais informações e Abreviar nomes das métricas direto na aba Widget Área de Trabalho.\r\n"
+                   L"\u2022 Escolha Canto padrão e Margem (0,5–2,5 cm; padrão 1,5 cm) em Widget Área de Trabalho → Outras Funções.\r\n"
+                   L"\u2022 Use o seletor de fonte escuro nativo: até 50 no Widget (escala automática) e até 15 na Barra de Tarefas.\r\n"
+                   L"\u2022 Dê dois cliques sobre o nome em Textos das Métricas para renomear cada item à sua escolha.\r\n"
+                   L"\u2022 Marque Abreviar ao lado de Restaurar padrão em Textos das Métricas para compactar nomes longos.\r\n"
+                   L"\u2022 Clique em um item em Textos, Métricas Exibidas ou Cores para piscar a linha nas outras janelas.\r\n"
+                   L"\u2022 Em Configurações de Cor, um único clique na cor já abre o seletor; Restaurar padrão volta ao branco.\r\n"
+                   L"\u2022 Passe o mouse sobre opções, widget ou ícone da bandeja para ver tooltips escuros em tempo real.\r\n"
+                   L"\u2022 Em Trocar Skin, ative a troca automática conforme o tema claro ou escuro do Windows.\r\n"
+                   L"\u2022 Crie ou adicione temas personalizados (.ini / .xml) dentro da pasta skins\\.\r\n"
+                   L"\u2022 O seletor Idiomas: fica no topo de Configurações Gerais → Configurações do Aplicativo.\r\n"
+                   L"\u2022 Minimizar (-) envia Opções para a barra de tarefas; o botão Fechar (×) é configurável em Outras Opções.\r\n"
+                   L"\u2022 As abas e listas usam barras de rolagem finas azuis para aproveitar melhor o espaço visual.\r\n"
+                   L"\u2022 Mensagens de Notificação ficam acima de Outras Opções em Configurações Gerais (com alertas por limite).\r\n"
+                   L"\u2022 Salvar na pasta do programa é o padrão portátil, com gravação atômica e recuperação automática (.bak).\r\n"
+                   L"\u2022 Backup (padrão: 7 dias, 12:00, máx. 10) salva tudo em backup.env com restauração seletiva e cópia pré-reset.\r\n"
+                   L"\u2022 O atualizador baixa direto do GitHub com barra azul %, valida SHA-256 e fecha/substitui os arquivos sozinho.\r\n"
+                   L"\u2022 Mesmo atualizado, você pode marcar Forçar atualização para reinstalar o programa preservando seus dados.\r\n"
+                   L"\u2022 Use Selecionar Conexões de Rede para monitorar apenas o adaptador ativo (Wi-Fi ou cabo).\r\n"
+                   L"\u2022 Configure o clique duplo no widget ou barra (Detalhes, Histórico, Gerenciador ou app próprio).\r\n"
+                   L"\u2022 Em Métricas Barra de Tarefas, ative Organização horizontal, Alinhar valores ou Gráfico de uso.\r\n"
+                   L"\u2022 A renderização Direct2D exige Fundo transparente ativo e cor automática de fundo desmarcada.\r\n"
+                   L"\u2022 Consulte consumo diário/mensal em Histórico de Tráfego e IPs/taxas em Detalhes da Conexão.\r\n"
+                   L"\u2022 Alterne entre Byte/bit, Modo compacto e espaço entre valor/unidade em Configurações de Unidade.\r\n"
+                   L"\u2022 Adicione plugins (.dll) em plugins\\; suas configurações entram automaticamente no backup.\r\n"
+                   L"\u2022 Sensores usam LibreHardwareMonitor 0.9.6.0; o driver assinado opcional PawnIO amplia leitura de CPU/placa-mãe.";
         if (bcp == L"pt-PT")
-            return L"\u2022 Clique com o botão direito na janela flutuante ou no ícone da área de notificação para abrir Opções, Temas, Histórico e Detalhes (mesmo com outras janelas abertas).\r\n"
-                   L"\u2022 Todas as definições e alterações entre os 21 idiomas são guardadas e aplicadas em tempo real, sem reiniciar a aplicação.\r\n"
-                   L"\u2022 Arraste a janela flutuante livremente; ative Bloquear Posição, Ignorar Cliques do Rato ou ajuste a Opacidade da Janela.\r\n"
-                   L"\u2022 Personalize tipos de letra, cores individuais por item, gráficos na barra de tarefas (Barras ou Contínuo) e espaçamento dos Widgets no Windows 11.\r\n"
-                   L"\u2022 Minimizar (-) envia Opções para a barra de tarefas; o botão Fechar (×) é configurável em Janela Principal \u2192 Outras Funções (área de notificação por predefinição ou sair).\r\n"
-                   L"\u2022 Guardar na pasta do programa é a predefinição portátil, com gravação atómica, recuperação automática (.bak) e Repor predefinições com cópia em config-backup\\.\r\n"
-                   L"\u2022 Clique num item em Textos das Métricas ou Métricas Exibidas para piscar a linha correspondente em Definições de Cor; clique uma vez na cor para a alterar.\r\n"
-                   L"\u2022 Utilize Janela Principal \u2192 Outras Funções \u2192 Cópia de segurança... para agendar cópias completas (backup.env) com restauro seletivo.\r\n"
-                   L"\u2022 Os sensores utilizam LibreHardwareMonitor 0.9.6.0 (sem controladores antigos bloqueados pelo Defender); instale o controlador assinado opcional PawnIO para CPU/motherboard.\r\n"
-                   L"\u2022 Selecione os adaptadores em Selecionar Ligações de Rede e instale ou crie temas (.ini / .xml) na pasta skins\\.";
+            return L"\u2022 Clique com o botão direito no widget ou na área de notificação para abrir Opções, Temas, Histórico e Detalhes.\r\n"
+                   L"\u2022 Todas as definições e os 21 idiomas são guardados e aplicados em tempo real, sem reiniciar.\r\n"
+                   L"\u2022 Arraste o widget livremente ou ative Travar posição do widget e Ignorar cliques do rato.\r\n"
+                   L"\u2022 Ajuste a Opacidade do widget (10%–100%) e reponha a posição no canto em Widget Ambiente de Trabalho.\r\n"
+                   L"\u2022 Ative Mostrar mais informações e Abreviar nomes das métricas no separador Widget Ambiente de Trabalho.\r\n"
+                   L"\u2022 Escolha Canto padrão e Margem (0,5–2,5 cm; predefinição 1,5 cm) em Outras Funções do Widget.\r\n"
+                   L"\u2022 Utilize o seletor de tipo de letra escuro nativo: até 50 no Widget (escala automática) e até 15 na Barra.\r\n"
+                   L"\u2022 Dê dois cliques no nome em Textos das Métricas para renomear cada item à sua escolha.\r\n"
+                   L"\u2022 Marque Abreviar junto de Repor predefinição em Textos das Métricas para compactar nomes longos.\r\n"
+                   L"\u2022 Clique num item em Textos, Métricas Exibidas ou Cores para piscar a linha nas outras janelas.\r\n"
+                   L"\u2022 Em Definições de Cor, um único clique na cor abre o seletor; Repor predefinição volta ao branco.\r\n"
+                   L"\u2022 Passe o rato sobre opções, widget ou ícone da bandeja para ver dicas escuras em tempo real.\r\n"
+                   L"\u2022 Em Mudar Tema, ative a troca automática conforme o tema claro ou escuro do Windows.\r\n"
+                   L"\u2022 Adicione ou crie temas personalizados (.ini / .xml) dentro da pasta skins\\.\r\n"
+                   L"\u2022 O seletor Idiomas: está no topo de Definições Gerais → Definições da Aplicação.\r\n"
+                   L"\u2022 Minimizar (-) envia Opções para a barra de tarefas; o botão Fechar (×) é configurável em Outras Opções.\r\n"
+                   L"\u2022 Separadores e listas utilizam barras de deslocamento finas azuis para melhor aproveitamento visual.\r\n"
+                   L"\u2022 Mensagens de Notificação ficam acima de Outras Opções em Definições Gerais.\r\n"
+                   L"\u2022 Guardar na pasta do programa é a predefinição portátil, com gravação atómica e recuperação (.bak).\r\n"
+                   L"\u2022 Cópia de segurança (7 dias, 12:00, máx. 10) usa backup.env com restauro seletivo e cópia pré-reset.\r\n"
+                   L"\u2022 O atualizador transfere direto do GitHub com barra azul %, valida SHA-256 e substitui os ficheiros.\r\n"
+                   L"\u2022 Mesmo atualizado, pode marcar Forçar atualização para reinstalar preservando os seus dados.\r\n"
+                   L"\u2022 Use Selecionar Ligações de Rede para monitorizar apenas o adaptador ativo (Wi-Fi ou cabo).\r\n"
+                   L"\u2022 Configure o duplo clique no widget ou barra (Detalhes, Histórico ou aplicação própria).\r\n"
+                   L"\u2022 Em Métricas Barra de Tarefas, ative Organização horizontal, Alinhar valores ou Gráfico de uso.\r\n"
+                   L"\u2022 A renderização Direct2D exige Fundo transparente ativo e cor automática de fundo desmarcada.\r\n"
+                   L"\u2022 Consulte o consumo em Histórico de Tráfego e IPs/velocidades em Detalhes da Ligação.\r\n"
+                   L"\u2022 Alterne entre Byte/bit, Modo compacto e espaço entre valor/unidade em Definições de Unidade.\r\n"
+                   L"\u2022 Adicione plugins (.dll) em plugins\\; as configurações entram automaticamente na cópia de segurança.\r\n"
+                   L"\u2022 Sensores usam LibreHardwareMonitor 0.9.6.0; o controlador assinado opcional PawnIO amplia a leitura.";
         if (bcp.rfind(L"es", 0) == 0)
-            return L"\u2022 Haz clic derecho en la ventana flotante o en la bandeja para abrir Opciones, Temas, Historial y Detalles (incluso con otras ventanas abiertas).\r\n"
-                   L"\u2022 Todos los ajustes y los 21 idiomas se guardan y aplican en tiempo real, sin reiniciar.\r\n"
-                   L"\u2022 Arrastra la ventana libremente; activa Bloquear posición, Ignorar clics o ajusta la opacidad.\r\n"
-                   L"\u2022 Personaliza fuentes, colores por elemento, gráficos en la barra de tareas y el espacio de Widgets en Windows 11.\r\n"
-                   L"\u2022 Minimizar (-) envía Opciones a la barra de tareas; el botón Cerrar (×) se configura en Ventana principal \u2192 Otras funciones.\r\n"
-                   L"\u2022 Guardar en la carpeta del programa es el modo portátil predeterminado, con guardado atómico (.bak) y restablecimiento con copia en config-backup\\.\r\n"
-                   L"\u2022 Haz clic en un elemento de Textos de métricas o Métricas mostradas para resaltar su fila de color; un solo clic abre el selector.\r\n"
-                   L"\u2022 Usa Ventana principal \u2192 Otras funciones \u2192 Copia de seguridad... para programar copias completas (backup.env) con restauración selectiva.\r\n"
-                   L"\u2022 Los sensores usan LibreHardwareMonitor 0.9.6.0 (sin controladores antiguos bloqueados por Defender); PawnIO opcional para CPU/placa base.\r\n"
-                   L"\u2022 Elige adaptadores en Seleccionar conexiones de red y añade temas (.ini / .xml) en la carpeta skins\\.";
+            return L"\u2022 Clic derecho en el widget o la bandeja para abrir Opciones, Temas, Historial y Detalles.\r\n"
+                   L"\u2022 Todos los ajustes y 21 idiomas se guardan y aplican en tiempo real, sin reiniciar.\r\n"
+                   L"\u2022 Arrastra el widget libremente o activa Bloquear posición e Ignorar clics del ratón.\r\n"
+                   L"\u2022 Ajusta la opacidad (10%–100%) y restaura la esquina desde la pestaña Widget.\r\n"
+                   L"\u2022 Activa Mostrar más información y Abreviar nombres directamente en la pestaña Widget.\r\n"
+                   L"\u2022 Elige Esquina predeterminada y Margen (0,5–2,5 cm; 1,5 cm por defecto) en Otras funciones del Widget.\r\n"
+                   L"\u2022 Selector de fuentes oscuro nativo: hasta 50 en Widget (escala auto) y hasta 15 en Barra de tareas.\r\n"
+                   L"\u2022 Doble clic en el nombre dentro de Textos de métricas para renombrarlo a tu gusto.\r\n"
+                   L"\u2022 Marca Abreviar junto a Restaurar en Textos de métricas para acortar nombres largos.\r\n"
+                   L"\u2022 Clic en un elemento de Textos, Métricas o Colores hace parpadear la fila en las otras ventanas.\r\n"
+                   L"\u2022 En Configuración de color, un solo clic abre el selector; Restaurar vuelve al blanco.\r\n"
+                   L"\u2022 Pasa el cursor por controles, widget o icono de bandeja para ver tooltips oscuros en vivo.\r\n"
+                   L"\u2022 En Cambiar tema, activa el cambio automático según el tema claro u oscuro de Windows.\r\n"
+                   L"\u2022 Añade temas personalizados (.ini / .xml) dentro de la carpeta skins\\.\r\n"
+                   L"\u2022 El selector Idiomas: está arriba en Configuración general → Configuración de la aplicación.\r\n"
+                   L"\u2022 Minimizar (-) envía Opciones a la barra; el botón Cerrar (×) se configura en Otras opciones.\r\n"
+                   L"\u2022 Pestañas y listas usan barras de desplazamiento finas azules para mayor claridad.\r\n"
+                   L"\u2022 Mensajes de notificación están justo encima de Otras opciones en Configuración general.\r\n"
+                   L"\u2022 Modo portátil predeterminado con escritura atómica y recuperación automática (.bak).\r\n"
+                   L"\u2022 Copia de seguridad (7 días, 12:00, máx. 10) usa backup.env selectivo y copia previa al restablecer.\r\n"
+                   L"\u2022 El actualizador descarga desde GitHub con barra azul %, verifica SHA-256 y reemplaza los archivos.\r\n"
+                   L"\u2022 Incluso actualizado, marca Forzar actualización para reinstalar conservando tus datos.\r\n"
+                   L"\u2022 Usa Seleccionar conexiones de red para vigilar solo el adaptador activo (Wi-Fi o cable).\r\n"
+                   L"\u2022 Configura el doble clic en widget o barra (Detalles, Historial o aplicación propia).\r\n"
+                   L"\u2022 En Métricas de barra activa Disposición horizontal, Alinear valores o Gráfico de uso.\r\n"
+                   L"\u2022 Direct2D requiere Fondo transparente activo y color automático de fondo desactivado.\r\n"
+                   L"\u2022 Consulta consumo diario/mensual en Historial e IPs/tasas en Detalles de conexión.\r\n"
+                   L"\u2022 Alterna Byte/bit, Modo compacto y espacio valor/unidad en Configuración de unidad.\r\n"
+                   L"\u2022 Añade plugins (.dll) en plugins\\; sus ajustes se incluyen automáticamente en el respaldo.\r\n"
+                   L"\u2022 Sensores con LibreHardwareMonitor 0.9.6.0; controlador firmado opcional PawnIO para CPU/placa base.";
         if (bcp.rfind(L"fr", 0) == 0)
-            return L"\u2022 Clic droit sur la fenêtre flottante ou l'icône système pour ouvrir Options, Thèmes, Historique et Détails (même avec d'autres fenêtres ouvertes).\r\n"
-                   L"\u2022 Tous les paramètres et les 21 langues s'appliquent en temps réel sans redémarrage.\r\n"
-                   L"\u2022 Déplacez librement la fenêtre ; activez Verrouiller la position, Ignorer les clics ou réglez l'opacité.\r\n"
-                   L"\u2022 Personnalisez polices, couleurs par élément, graphiques de la barre des tâches et espacement des Widgets Windows 11.\r\n"
-                   L"\u2022 Réduire (-) envoie Options dans la barre des tâches ; le bouton Fermer (×) se règle dans Fenêtre principale \u2192 Autres fonctions.\r\n"
-                   L"\u2022 Le dossier du programme est le stockage portable par défaut avec sauvegarde atomique (.bak) et réinitialisation dans config-backup\\.\r\n"
-                   L"\u2022 Cliquez sur un élément dans Textes ou Métriques affichées pour faire clignoter sa couleur ; un seul clic ouvre le sélecteur.\r\n"
-                   L"\u2022 Utilisez Fenêtre principale \u2192 Autres fonctions \u2192 Sauvegarde... pour planifier des sauvegardes complètes (backup.env) sélectives.\r\n"
-                   L"\u2022 Les capteurs utilisent LibreHardwareMonitor 0.9.6.0 (sans pilotes bloqués par Defender) ; PawnIO optionnel pour CPU/carte mère.\r\n"
-                   L"\u2022 Sélectionnez les adaptateurs réseau et placez vos thèmes (.ini / .xml) dans le dossier skins\\.";
+            return L"\u2022 Clic droit sur le widget ou la zone de notification pour Options, Thèmes, Historique et Détails.\r\n"
+                   L"\u2022 Tous les réglages et 21 langues s'appliquent en temps réel sans redémarrage.\r\n"
+                   L"\u2022 Déplacez librement le widget ou activez Verrouiller la position et Ignorer les clics.\r\n"
+                   L"\u2022 Réglez l'opacité (10%–100%) et replacez le widget dans le coin depuis l'onglet Widget.\r\n"
+                   L"\u2022 Activez Plus d'infos et Abréger les noms directement dans l'onglet Widget.\r\n"
+                   L"\u2022 Choisissez Coin par défaut et Marge (0,5–2,5 cm ; 1,5 cm par défaut) dans Autres fonctions du Widget.\r\n"
+                   L"\u2022 Sélecteur de polices sombre natif : jusqu'à 50 (Widget, échelle auto) et 15 (Barre des tâches).\r\n"
+                   L"\u2022 Double-cliquez sur un nom dans Textes des métriques pour le renommer librement.\r\n"
+                   L"\u2022 Cochez Abréger près de Réinitialiser dans Textes des métriques pour raccourcir les libellés.\r\n"
+                   L"\u2022 Cliquez une ligne dans Textes, Métriques ou Couleurs pour faire clignoter les autres fenêtres.\r\n"
+                   L"\u2022 Dans Couleurs, un clic ouvre le sélecteur ; Réinitialiser remet le blanc.\r\n"
+                   L"\u2022 Survolez options, widget ou icône système pour des infobulles sombres en direct.\r\n"
+                   L"\u2022 Dans Changer de thème, activez l'adaptation auto clair/sombre de Windows.\r\n"
+                   L"\u2022 Ajoutez vos thèmes personnalisés (.ini / .xml) dans le dossier skins\\.\r\n"
+                   L"\u2022 Le sélecteur Langues : est en haut de Paramètres généraux → Paramètres de l'application.\r\n"
+                   L"\u2022 Réduire (-) place Options dans la barre ; Fermer (×) se règle dans Autres options.\r\n"
+                   L"\u2022 Onglets et listes utilisent des barres de défilement fines bleues.\r\n"
+                   L"\u2022 Messages de notification placés au-dessus d'Autres options dans Paramètres généraux.\r\n"
+                   L"\u2022 Mode portable par défaut avec écriture atomique et récupération (.bak).\r\n"
+                   L"\u2022 Sauvegarde (7 j, 12:00, max. 10) en backup.env sélectif avec copie avant réinitialisation.\r\n"
+                   L"\u2022 Mise à jour directe GitHub avec barre bleue %, SHA-256 et remplacement automatique.\r\n"
+                   L"\u2022 Même à jour, cochez Forcer la mise à jour pour réinstaller en gardant vos données.\r\n"
+                   L"\u2022 Utilisez Sélectionner les connexions pour suivre uniquement la carte réseau active.\r\n"
+                   L"\u2022 Réglez le double-clic (Détails, Historique, Gestionnaire ou application dédiée).\r\n"
+                   L"\u2022 Barre des tâches : activez Disposition horizontale, Aligner à droite ou Graphique d'usage.\r\n"
+                   L"\u2022 Direct2D exige Fond transparent activé et couleur de fond automatique désactivée.\r\n"
+                   L"\u2022 Consultez la conso dans Historique du trafic et les IP dans Détails de connexion.\r\n"
+                   L"\u2022 Alternez Octet/bit, Mode compact et espace valeur/unité dans Paramètres d'unité.\r\n"
+                   L"\u2022 Placez vos plugins (.dll) dans plugins\\ ; leurs réglages sont sauvegardés automatiquement.\r\n"
+                   L"\u2022 Capteurs LibreHardwareMonitor 0.9.6.0 ; pilote signé PawnIO optionnel pour CPU/carte mère.";
         if (bcp.rfind(L"de", 0) == 0)
-            return L"\u2022 Rechtsklicken Sie auf das schwebende Fenster oder Tray-Symbol für Optionen, Designs, Verlauf und Details (auch bei offenen Fenstern).\r\n"
-                   L"\u2022 Alle Einstellungen und 21 Sprachen werden sofort ohne Neustart gespeichert und übernommen.\r\n"
-                   L"\u2022 Verschieben Sie das Fenster frei; nutzen Sie Position sperren, Mausklicks durchlassen oder Transparenz.\r\n"
-                   L"\u2022 Passen Sie Schriftarten, Einzelfarben, Taskleistendiagramme und Windows-11-Widget-Abstände an.\r\n"
-                   L"\u2022 Minimieren (-) legt Optionen in der Taskleiste ab; Schließen (×) ist unter Hauptfenster \u2192 Weitere Funktionen konfigurierbar.\r\n"
-                   L"\u2022 Programmordner-Speicherung ist Standard (portabel) mit atomaren (.bak)-Sicherungen und Reset nach config-backup\\.\r\n"
-                   L"\u2022 Ein Klick in Texte oder Angezeigte Metriken lässt die passende Farbzeile aufblinken; ein Klick öffnet den Farbwähler.\r\n"
-                   L"\u2022 Über Hauptfenster \u2192 Weitere Funktionen \u2192 Sicherung... planen Sie vollständige Sicherungen (backup.env) mit Auswahlwiederherstellung.\r\n"
-                   L"\u2022 Sensoren nutzen LibreHardwareMonitor 0.9.6.0 (ohne von Defender blockierte Alttreiber); optionales PawnIO für CPU/Mainboard.\r\n"
-                   L"\u2022 Wählen Sie Netzwerkadapter gezielt aus und legen Sie eigene Designs (.ini / .xml) in skins\\ ab.";
+            return L"\u2022 Rechtsklick auf Widget oder Tray-Symbol für Optionen, Designs, Verlauf und Details.\r\n"
+                   L"\u2022 Alle Einstellungen und 21 Sprachen wirken sofort ohne Neustart.\r\n"
+                   L"\u2022 Widget frei verschieben oder Position sperren und Mausklicks durchlassen nutzen.\r\n"
+                   L"\u2022 Deckkraft (10%–100%) regeln und Eckposition im Reiter Widget wiederherstellen.\r\n"
+                   L"\u2022 Mehr Infos und Namen abkürzen direkt im Reiter Widget umschalten.\r\n"
+                   L"\u2022 Standardecke und Abstand (0,5–2,5 cm; Standard 1,5 cm) unter Widget → Weitere Funktionen wählen.\r\n"
+                   L"\u2022 Dunkler Schriftwähler: bis 50 im Widget (Autoskalierung) und bis 15 in der Taskleiste.\r\n"
+                   L"\u2022 Doppelklick auf einen Namen in Metriktexte zum freien Umbenennen.\r\n"
+                   L"\u2022 Abkürzen neben Standard in Metriktexte verkürzt lange Bezeichnungen sofort.\r\n"
+                   L"\u2022 Klick in Texte, Metriken oder Farben lässt die Zeile in den anderen Fenstern blinken.\r\n"
+                   L"\u2022 In Farbeinstellungen öffnet ein Klick den Farbwähler; Standard setzt Weiß.\r\n"
+                   L"\u2022 Dunkle Live-Tooltips erscheinen über Optionen, Widget und Tray-Symbol.\r\n"
+                   L"\u2022 Unter Design wechseln automatischen Hell-/Dunkel-Wechsel aktivieren.\r\n"
+                   L"\u2022 Eigene Designs (.ini / .xml) einfach in den Ordner skins\\ legen.\r\n"
+                   L"\u2022 Die Auswahl Sprachen: steht ganz oben unter Allgemeine Einstellungen.\r\n"
+                   L"\u2022 Minimieren (-) legt Optionen in der Taskleiste ab; Schließen (×) unter Weitere Optionen.\r\n"
+                   L"\u2022 Reiter und Listen nutzen schmale blaue Bildlaufleisten.\r\n"
+                   L"\u2022 Benachrichtigungen stehen über Weitere Optionen in Allgemeine Einstellungen.\r\n"
+                   L"\u2022 Portabler Standard mit atomarem Schreiben und automatischer .bak-Wiederherstellung.\r\n"
+                   L"\u2022 Sicherung (7 Tage, 12:00, max. 10) per backup.env mit Auswahlwiederherstellung.\r\n"
+                   L"\u2022 Direkter GitHub-Updater mit blauem %-Balken, SHA-256 und automatischem Austausch.\r\n"
+                   L"\u2022 Auch aktuell per Aktualisierung erzwingen inkl. Datenerhalt neu installierbar.\r\n"
+                   L"\u2022 Über Netzwerkverbindungen wählen nur den aktiven Adapter (WLAN/LAN) überwachen.\r\n"
+                   L"\u2022 Doppelklick-Aktion festlegen (Details, Verlauf, Task-Manager oder eigene App).\r\n"
+                   L"\u2022 Taskleiste: Horizontale Anordnung, Rechtsbündig oder Auslastungsdiagramm nutzen.\r\n"
+                   L"\u2022 Direct2D benötigt Transparenter Hintergrund ohne automatische Hintergrundfarbe.\r\n"
+                   L"\u2022 Tages-/Monatsverbrauch im Verlauf und IP-Daten in Verbindungsdetails prüfen.\r\n"
+                   L"\u2022 Byte/bit, Kompaktmodus und Leerzeichen zwischen Wert/Einheit frei umschalten.\r\n"
+                   L"\u2022 Plugins (.dll) in plugins\\ ablegen; Konfigurationen werden automatisch mitgesichert.\r\n"
+                   L"\u2022 Sensoren über LibreHardwareMonitor 0.9.6.0; optionales signiertes PawnIO verfügbar.";
         if (bcp.rfind(L"it", 0) == 0)
-            return L"\u2022 Clic destro sulla finestra mobile o sull'icona nella barra per Opzioni, Temi, Cronologia e Dettagli (anche con altre finestre aperte).\r\n"
-                   L"\u2022 Tutte le impostazioni e le 21 lingue si salvano e si applicano in tempo reale senza riavviare.\r\n"
-                   L"\u2022 Trascina la finestra ovunque; attiva Blocca posizione, Ignora clic del mouse o regola l'opacità.\r\n"
-                   L"\u2022 Personalizza caratteri, colori per elemento, grafici nella barra delle applicazioni e spazio Widget di Windows 11.\r\n"
-                   L"\u2022 Riduci a icona (-) minimizza Opzioni nella barra; Chiudi (×) è configurabile in Finestra principale \u2192 Altre funzioni.\r\n"
-                   L"\u2022 La cartella del programma è predefinita (portatile) con salvataggio atomico (.bak) e ripristino con backup in config-backup\\.\r\n"
-                   L"\u2022 Clicca una riga in Testi o Metriche visualizzate per far lampeggiare il colore corrispondente; un clic apre il selettore.\r\n"
-                   L"\u2022 Usa Finestra principale \u2192 Altre funzioni \u2192 Backup... per pianificare backup completi (backup.env) con ripristino selettivo.\r\n"
-                   L"\u2022 I sensori usano LibreHardwareMonitor 0.9.6.0 (nessun driver bloccato da Defender); PawnIO opzionale per CPU/scheda madre.\r\n"
-                   L"\u2022 Seleziona gli adattatori di rete e aggiungi temi (.ini / .xml) nella cartella skins\\.";
+            return L"\u2022 Clic destro sul widget o nell'area di notifica per Opzioni, Temi, Cronologia e Dettagli.\r\n"
+                   L"\u2022 Tutte le impostazioni e le 21 lingue si applicano in tempo reale senza riavviare.\r\n"
+                   L"\u2022 Trascina liberamente il widget o attiva Blocca posizione e Ignora clic del mouse.\r\n"
+                   L"\u2022 Regola opacità (10%–100%) e ripristina l'angolo predefinito nella scheda Widget.\r\n"
+                   L"\u2022 Attiva Mostra più info e Abbrevia nomi direttamente nella scheda Widget.\r\n"
+                   L"\u2022 Scegli Angolo predefinito e Margine (0,5–2,5 cm; 1,5 cm predefinito) nel Widget.\r\n"
+                   L"\u2022 Selettore caratteri scuro nativo: fino a 50 (Widget auto-scala) e 15 (Barra).\r\n"
+                   L"\u2022 Doppio clic sul nome in Testi delle metriche per rinominarlo liberamente.\r\n"
+                   L"\u2022 Spunta Abbrevia accanto a Ripristina in Testi per compattare i nomi lunghi.\r\n"
+                   L"\u2022 Clic in Testi, Metriche o Colori fa lampeggiare la riga nelle altre finestre.\r\n"
+                   L"\u2022 In Colori, un clic apre il selettore; Ripristina reimposta il bianco.\r\n"
+                   L"\u2022 Passa il mouse su controlli, widget o icona di notifica per tooltip scuri live.\r\n"
+                   L"\u2022 In Cambia tema attiva il cambio automatico chiaro/scuro di Windows.\r\n"
+                   L"\u2022 Aggiungi temi personalizzati (.ini / .xml) nella cartella skins\\.\r\n"
+                   L"\u2022 Il menu Lingue: si trova in cima a Impostazioni generali → Applicazione.\r\n"
+                   L"\u2022 Riduci (-) manda Opzioni nella barra; Chiudi (×) si regola in Altre opzioni.\r\n"
+                   L"\u2022 Schede ed elenchi usano barre di scorrimento sottili blu.\r\n"
+                   L"\u2022 Messaggi di notifica si trovano sopra Altre opzioni in Impostazioni generali.\r\n"
+                   L"\u2022 Modalità portatile predefinita con scrittura atomica e recupero (.bak).\r\n"
+                   L"\u2022 Backup (7 giorni, 12:00, max 10) in backup.env selettivo con copia pre-reset.\r\n"
+                   L"\u2022 Aggiornamento diretto GitHub con barra blu %, SHA-256 e sostituzione file.\r\n"
+                   L"\u2022 Anche aggiornato, attiva Forza aggiornamento per reinstallare salvando i dati.\r\n"
+                   L"\u2022 Usa Seleziona connessioni di rete per monitorare solo la scheda attiva.\r\n"
+                   L"\u2022 Personalizza il doppio clic (Dettagli, Cronologia o app specifica).\r\n"
+                   L"\u2022 Barra delle applicazioni: attiva Disposizione orizzontale, Allinea valori o Grafico.\r\n"
+                   L"\u2022 Direct2D richiede Sfondo trasparente attivo e colore automatico disattivato.\r\n"
+                   L"\u2022 Controlla il traffico in Cronologia e gli IP in Dettagli connessione.\r\n"
+                   L"\u2022 Cambia Byte/bit, Modalità compatta e spazio valore/unità nelle impostazioni unità.\r\n"
+                   L"\u2022 Aggiungi plugin (.dll) in plugins\\; le relative impostazioni entrano nel backup.\r\n"
+                   L"\u2022 Sensori LibreHardwareMonitor 0.9.6.0; driver firmato opzionale PawnIO per CPU/mobo.";
         if (bcp.rfind(L"nl", 0) == 0)
-            return L"\u2022 Klik met rechts op het zwevende venster of systeemvakpictogram voor Opties, Thema's, Geschiedenis en Details.\r\n"
-                   L"\u2022 Alle instellingen en 21 talen worden direct opgeslagen en toegepast zonder herstart.\r\n"
-                   L"\u2022 Sleep het venster vrij; gebruik Positie vergrendelen, Muisklikken negeren of stel de doorzichtigheid in.\r\n"
-                   L"\u2022 Pas lettertypen, kleuren per item, taakbalkgrafieken en Windows 11 Widget-ruimte aan.\r\n"
-                   L"\u2022 Minimaliseren (-) zet Opties op de taakbalk; Sluitknop (×) is instelbaar bij Hoofdvenster \u2192 Overige functies.\r\n"
-                   L"\u2022 Opslaan in programmamap is standaard (draagbaar) met atomaire (.bak)-opslag en herstel via config-backup\\.\r\n"
-                   L"\u2022 Klik een rij in Teksten of Weergegeven metrieken om de bijbehorende kleurrij te laten knipperen; één klik opent de kleurkiezer.\r\n"
-                   L"\u2022 Gebruik Hoofdvenster \u2192 Overige functies \u2192 Back-up... voor automatische volledige back-ups (backup.env) met selectief herstel.\r\n"
-                   L"\u2022 Sensoren gebruiken LibreHardwareMonitor 0.9.6.0 (zonder oude drivers); optionele PawnIO voor CPU/moederbord.\r\n"
-                   L"\u2022 Kies specifieke netwerkadapters en plaats eigen thema's (.ini / .xml) in skins\\.";
+            return L"\u2022 Rechtsklik op de widget of het systeemvak voor Opties, Thema's, Geschiedenis en Details.\r\n"
+                   L"\u2022 Alle instellingen en 21 talen gelden direct zonder herstart.\r\n"
+                   L"\u2022 Sleep de widget vrij of gebruik Positie vergrendelen en Muisklikken negeren.\r\n"
+                   L"\u2022 Stel dekking (10%–100%) in en herstel de hoekpositie op het tabblad Widget.\r\n"
+                   L"\u2022 Schakel Meer info tonen en Namen afkorten direct op het tabblad Widget in.\r\n"
+                   L"\u2022 Kies Standaardhoek en Marge (0,5–2,5 cm; standaard 1,5 cm) bij Widget → Overige functies.\r\n"
+                   L"\u2022 Donkere lettertypekiezer: tot 50 (Widget autoschaal) en tot 15 (Taakbalk).\r\n"
+                   L"\u2022 Dubbelklik op een naam in Metriekteksten om deze vrij te hernoemen.\r\n"
+                   L"\u2022 Vink Afkorten naast Standaard aan in Metriekteksten voor compacte namen.\r\n"
+                   L"\u2022 Klik in Teksten, Metrieken of Kleuren om de rij in de andere vensters te laten knipperen.\r\n"
+                   L"\u2022 In Kleurinstellingen opent één klik de kiezer; Standaard herstelt wit.\r\n"
+                   L"\u2022 Donkere live tooltips verschijnen boven opties, widget en systeemvak.\r\n"
+                   L"\u2022 In Thema wijzigen schakel je automatisch licht/donker voor Windows in.\r\n"
+                   L"\u2022 Plaats eigen thema's (.ini / .xml) in de map skins\\.\r\n"
+                   L"\u2022 Het keuzemenu Talen: staat bovenaan in Algemene instellingen.\r\n"
+                   L"\u2022 Minimaliseren (-) zet Opties op de taakbalk; Sluiten (×) staat bij Overige opties.\r\n"
+                   L"\u2022 Tabbladen en lijsten gebruiken slanke blauwe schuifbalken.\r\n"
+                   L"\u2022 Meldingsberichten staan boven Overige opties bij Algemene instellingen.\r\n"
+                   L"\u2022 Draagbaar standaard met atomaire opslag en automatisch (.bak)-herstel.\r\n"
+                   L"\u2022 Back-up (7 dagen, 12:00, max. 10) gebruikt selectieve backup.env met pre-reset kopie.\r\n"
+                   L"\u2022 Directe GitHub-updater met blauwe %-balk, SHA-256 en automatisch vervangen.\r\n"
+                   L"\u2022 Ook up-to-date forceerbaar om met behoud van gegevens opnieuw te installeren.\r\n"
+                   L"\u2022 Kies Netwerkverbindingen selecteren om alleen de actieve adapter te volgen.\r\n"
+                   L"\u2022 Stel dubbelklikken in (Details, Geschiedenis, Taakbeheer of eigen app).\r\n"
+                   L"\u2022 Taakbalk: schakel Horizontale indeling, Rechts uitlijnen of Gebruiksgrafiek in.\r\n"
+                   L"\u2022 Direct2D vereist Transparante achtergrond aan en automatische achtergrond uit.\r\n"
+                   L"\u2022 Bekijk dag-/maandverbruik in Geschiedenis en IP's in Verbindingsdetails.\r\n"
+                   L"\u2022 Wissel tussen Byte/bit, Compacte modus en spatie bij waarde/eenheid.\r\n"
+                   L"\u2022 Plaats plug-ins (.dll) in plugins\\; instellingen worden automatisch geback-upt.\r\n"
+                   L"\u2022 Sensoren via LibreHardwareMonitor 0.9.6.0; optionele PawnIO voor CPU/moederbord.";
         if (bcp.rfind(L"ru", 0) == 0)
-            return L"\u2022 Нажмите ПКМ по окну или значку в трее для доступа к Параметрам, Скинам, Истории и Деталям (даже при открытых окнах).\r\n"
-                   L"\u2022 Все настройки и 21 язык сохраняются и применяются мгновенно без перезапуска.\r\n"
-                   L"\u2022 Перетаскивайте окно свободно; используйте Закрепить положение, Пропускать клики и настройку прозрачности.\r\n"
-                   L"\u2022 Настраивайте шрифты, цвета каждого элемента, графики на панели задач и отступ для виджетов Windows 11.\r\n"
-                   L"\u2022 Свернуть (-) убирает Параметры на панель задач; кнопка Закрыть (×) настраивается в Главное окно \u2192 Другие функции.\r\n"
-                   L"\u2022 Папка программы используется по умолчанию с атомарным (.bak) сохранением и сбросом с копией в config-backup\\.\r\n"
-                   L"\u2022 Кликните строку в Тексты метрик или Отображаемые метрики, чтобы подсветить её цвет; выбор цвета — одним кликом.\r\n"
-                   L"\u2022 В разделе Главное окно \u2192 Другие функции \u2192 Резервная копия... доступно автокопирование (backup.env) и выборочное восстановление.\r\n"
-                   L"\u2022 Датчики используют LibreHardwareMonitor 0.9.6.0 (без драйверов, блокируемых Defender); PawnIO — по желанию.\r\n"
-                   L"\u2022 Выбирайте сетевые адаптеры и добавляйте скины (.ini / .xml) в папку skins\\.";
+            return L"\u2022 ПКМ по виджету или трею: Параметры, Скины, История и Детали.\r\n"
+                   L"\u2022 Все настройки и 21 язык сохраняются и применяются без перезапуска.\r\n"
+                   L"\u2022 Перетаскивайте виджет или включите Закрепить положение и Пропускать клики.\r\n"
+                   L"\u2022 Регулируйте непрозрачность (10%–100%) и возвращайте виджет в угол на вкладке Виджет.\r\n"
+                   L"\u2022 Включайте Подробнее и Сокращать имена прямо на вкладке Виджет.\r\n"
+                   L"\u2022 Выбирайте Угол по умолчанию и Отступ (0,5–2,5 см; по умолчанию 1,5 см) на вкладке Виджет.\r\n"
+                   L"\u2022 Тёмный выбор шрифта: до 50 (Виджет с автомасштабом) и до 15 (Панель задач).\r\n"
+                   L"\u2022 Дважды кликните имя в окне Тексты метрик, чтобы переименовать его.\r\n"
+                   L"\u2022 Отметьте Сокращать рядом со Сбросом в Текстах метрик для кратких подписей.\r\n"
+                   L"\u2022 Клик в Текстах, Метриках или Цветах подсвечивает строку в остальных окнах.\r\n"
+                   L"\u2022 В настройках цвета один клик открывает палитру; Сброс возвращает белый.\r\n"
+                   L"\u2022 Тёмные подсказки появляются при наведении на опции, виджет и значок в трее.\r\n"
+                   L"\u2022 В Смене скина включите автопереключение по светлой/тёмной теме Windows.\r\n"
+                   L"\u2022 Добавляйте свои темы (.ini / .xml) в папку skins\\.\r\n"
+                   L"\u2022 Список Языки: находится вверху раздела Общие настройки → Приложение.\r\n"
+                   L"\u2022 Свернуть (-) убирает окно на панель задач; Закрыть (×) — в Другие параметры.\r\n"
+                   L"\u2022 Вкладки и списки оснащены тонкими синими полосами прокрутки.\r\n"
+                   L"\u2022 Уведомления расположены над разделом Другие параметры в Общих настройках.\r\n"
+                   L"\u2022 Портативный режим по умолчанию с атомарной записью и защитой .bak.\r\n"
+                   L"\u2022 Резервные копии (7 дн., 12:00, макс. 10) в backup.env с выборочным восстановлением.\r\n"
+                   L"\u2022 Обновление с GitHub: синяя полоса %, проверка SHA-256 и автозамена файлов.\r\n"
+                   L"\u2022 Доступно Принудительное обновление поверх текущей папки с сохранением настроек.\r\n"
+                   L"\u2022 В Выборе подключений можно следить только за активным адаптером (Wi-Fi/LAN).\r\n"
+                   L"\u2022 Настройте двойной клик (Детали, История, Диспетчер задач или своё приложение).\r\n"
+                   L"\u2022 На панели задач доступны горизонтальный режим, выравнивание и график нагрузки.\r\n"
+                   L"\u2022 Direct2D требует включённого прозрачного фона и отключённого автоцвета.\r\n"
+                   L"\u2022 Смотрите расход трафика в Истории и IP-адреса в Деталях подключения.\r\n"
+                   L"\u2022 Переключайте байты/биты, компактный режим и пробел между значением и единицей.\r\n"
+                   L"\u2022 Плагины (.dll) кладутся в plugins\\; их конфиги автоматически входят в бэкап.\r\n"
+                   L"\u2022 Датчики LibreHardwareMonitor 0.9.6.0; опциональный PawnIO для CPU/платы.";
         if (bcp.rfind(L"uk", 0) == 0)
-            return L"\u2022 Клацніть ПКМ по вікну або значку в треї, щоб відкрити Параметри, Скіни, Історію та Деталі (навіть з відкритими вікнами).\r\n"
-                   L"\u2022 Усі налаштування та 21 мова зберігаються й застосовуються миттєво без перезапуску.\r\n"
-                   L"\u2022 Перетягуйте вікно вільно; використовуйте Зафіксувати позицію, Ігнорувати кліки та прозорість.\r\n"
-                   L"\u2022 Налаштовуйте шрифти, кольори для кожного пункту, графіки на панелі завдань і відступ для віджетів Windows 11.\r\n"
-                   L"\u2022 Згорнути (-) ховає Параметри на панель завдань; кнопка Закрити (×) налаштовується в Головне вікно \u2192 Інші функції.\r\n"
-                   L"\u2022 Тека програми — стандартний портативний режим з атомарним (.bak) збереженням та скиданням у config-backup\\.\r\n"
-                   L"\u2022 Клацніть рядок у Тексти метрик або Показані метрики, щоб підсвітити її колір; палітра відкривається одним кліком.\r\n"
-                   L"\u2022 У розділі Головне вікно \u2192 Інші функції \u2192 Резервна копія... доступне автокопіювання (backup.env) і вибіркове відновлення.\r\n"
-                   L"\u2022 Датчики використовують LibreHardwareMonitor 0.9.6.0 (без заблокованих Defender драйверів); PawnIO — за потреби.\r\n"
-                   L"\u2022 Обирайте мережеві адаптери та додавайте власні скіни (.ini / .xml) у теку skins\\.";
+            return L"\u2022 ПКМ по віджету або трею: Параметри, Скіни, Історія та Деталі.\r\n"
+                   L"\u2022 Усі налаштування та 21 мова застосовуються миттєво без перезапуску.\r\n"
+                   L"\u2022 Перетягуйте віджет або увімкніть Зафіксувати позицію та Ігнорувати кліки.\r\n"
+                   L"\u2022 Регулюйте непрозорість (10%–100%) і скидайте позицію у кут на вкладці Віджет.\r\n"
+                   L"\u2022 Вмикайте Більше даних і Скорочувати назви прямо на вкладці Віджет.\r\n"
+                   L"\u2022 Обирайте Кут і Відступ (0,5–2,5 см; за замовч. 1,5 см) у Віджет → Інші функції.\r\n"
+                   L"\u2022 Темний вибір шрифту: до 50 (Віджет із масштабом) і до 15 (Панель завдань).\r\n"
+                   L"\u2022 Двічі клацніть назву у вікні Тексти метрик для перейменування.\r\n"
+                   L"\u2022 Позначте Скорочувати біля Скидання у Текстах метрик для компактних назв.\r\n"
+                   L"\u2022 Клік у Текстах, Метриках або Кольорах підсвічує рядок в інших вікнах.\r\n"
+                   L"\u2022 У кольорах один клік відкриває палітру; Скинути повертає білий.\r\n"
+                   L"\u2022 Темні підказки показуються над опціями, віджетом та значком у треї.\r\n"
+                   L"\u2022 У Зміні скіна увімкніть автоперемикання за темою Windows.\r\n"
+                   L"\u2022 Додавайте власні теми (.ini / .xml) у теку skins\\.\r\n"
+                   L"\u2022 Список Мови: розташовано вгорі Загальних налаштувань → Додаток.\r\n"
+                   L"\u2022 Згорнути (-) ховає вікно на панель завдань; Закрити (×) — в Інші параметри.\r\n"
+                   L"\u2022 Вкладки та списки мають тонкі сині смуги прокручування.\r\n"
+                   L"\u2022 Сповіщення розміщено над Іншими параметрами у Загальних налаштуваннях.\r\n"
+                   L"\u2022 Портативний режим з атомарним записом і відновленням (.bak).\r\n"
+                   L"\u2022 Резервні копії (7 дн., 12:00, макс. 10) у backup.env з вибірковим відновленням.\r\n"
+                   L"\u2022 Оновлення з GitHub: синя смуга %, перевірка SHA-256 і автозаміна файлів.\r\n"
+                   L"\u2022 Можна увімкнути Примусове оновлення поверх поточної теки зі збереженням даних.\r\n"
+                   L"\u2022 У Виборі мереж можна відстежувати лише активний адаптер (Wi-Fi чи кабель).\r\n"
+                   L"\u2022 Налаштуйте подвійний клік (Деталі, Історія або власна програма).\r\n"
+                   L"\u2022 Панель завдань: горизонтальний режим, вирівнювання значень і графік.\r\n"
+                   L"\u2022 Direct2D потребує прозорого фону без автоматичного кольору фону.\r\n"
+                   L"\u2022 Переглядайте витрати трафіку в Історії та IP у Деталях з'єднання.\r\n"
+                   L"\u2022 Перемикайте байти/біти, компактний режим і пробіл між значенням і одиницею.\r\n"
+                   L"\u2022 Додавайте плагіни (.dll) у plugins\\; їх конфіги копіюються в бекап автоматично.\r\n"
+                   L"\u2022 Датчики LibreHardwareMonitor 0.9.6.0; опційний підписаний драйвер PawnIO.";
         if (bcp.rfind(L"pl", 0) == 0)
-            return L"\u2022 Kliknij prawym przyciskiem okno lub ikonę w zasobniku: Opcje, Motywy, Historia i Szczegóły (także przy otwartych oknach).\r\n"
-                   L"\u2022 Wszystkie ustawienia i 21 języków zapisują się i działają od razu, bez restartu.\r\n"
-                   L"\u2022 Przeciągaj okno swobodnie; włącz Zablokuj pozycję, Przenikanie myszy lub ustaw przezroczystość.\r\n"
-                   L"\u2022 Dostosuj czcionki, kolory elementów, wykresy na pasku zadań oraz odstęp od widżetów Windows 11.\r\n"
-                   L"\u2022 Minimalizuj (-) chowa Opcje na pasek zadań; przycisk Zamknij (×) ustawisz w Okno główne \u2192 Inne funkcje.\r\n"
-                   L"\u2022 Folder programu jest domyślnym trybem przenośnym z atomowym zapisem (.bak) i resetem do config-backup\\.\r\n"
-                   L"\u2022 Kliknij wiersz w Teksty metryk lub Wyświetlane metryki, aby zamigał odpowiedni kolor; jedno kliknięcie otwiera paletę.\r\n"
-                   L"\u2022 W Okno główne \u2192 Inne funkcje \u2192 Kopia zapasowa... zaplanujesz pełne kopie (backup.env) z wybiórczym przywracaniem.\r\n"
-                   L"\u2022 Czujniki używają LibreHardwareMonitor 0.9.6.0 (bez sterowników blokowanych przez Defender); opcjonalny PawnIO.\r\n"
-                   L"\u2022 Wybieraj karty sieciowe i umieszczaj własne motywy (.ini / .xml) w folderze skins\\.";
+            return L"\u2022 Prawy klik na widżet lub zasobnik: Opcje, Motywy, Historia i Szczegóły.\r\n"
+                   L"\u2022 Wszystkie ustawienia i 21 języków działają od razu bez restartu.\r\n"
+                   L"\u2022 Przeciągaj widżet lub włącz Zablokuj pozycję i Przenikanie myszy.\r\n"
+                   L"\u2022 Ustaw krycie (10%–100%) i przywróć narożnik w zakładce Widżet.\r\n"
+                   L"\u2022 Przełączaj Więcej informacji i Skracanie nazw w zakładce Widżet.\r\n"
+                   L"\u2022 Wybierz Domyślny róg i Margines (0,5–2,5 cm; domyślnie 1,5 cm) w zakładce Widżet.\r\n"
+                   L"\u2022 Ciemny wybór czcionki: do 50 (Widżet autoskala) i do 15 (Pasek zadań).\r\n"
+                   L"\u2022 Kliknij dwukrotnie nazwę w Teksty metryk, aby ją zmienić.\r\n"
+                   L"\u2022 Zaznacz Skróć obok Przywróć w Tekstach metryk dla krótszych etykiet.\r\n"
+                   L"\u2022 Kliknięcie w Tekstach, Metrykach lub Kolorach miga wierszem w pozostałych oknach.\r\n"
+                   L"\u2022 W kolorach jedno kliknięcie otwiera paletę; Domyślny przywraca biel.\r\n"
+                   L"\u2022 Ciemne podpowiedzi pojawiają się nad opcjami, widżetem i zasobnikiem.\r\n"
+                   L"\u2022 W Zmień motyw włącz automatyczne przełączanie jasny/ciemny Windows.\r\n"
+                   L"\u2022 Dodawaj własne motywy (.ini / .xml) w folderze skins\\.\r\n"
+                   L"\u2022 Lista Języki: znajduje się u góry Ustawień ogólnych → Aplikacja.\r\n"
+                   L"\u2022 Minimalizuj (-) chowa Opcje; przycisk Zamknij (×) jest w Inne opcje.\r\n"
+                   L"\u2022 Zakładki i listy mają cienkie niebieskie paski przewijania.\r\n"
+                   L"\u2022 Powiadomienia znajdują się nad Innymi opcjami w Ustawieniach ogólnych.\r\n"
+                   L"\u2022 Tryb przenośny z atomowym zapisem i automatycznym odzyskiwaniem (.bak).\r\n"
+                   L"\u2022 Kopia zapasowa (7 dni, 12:00, maks. 10) w backup.env z wybiórczym przywracaniem.\r\n"
+                   L"\u2022 Aktualizator pobiera z GitHub z niebieskim paskiem %, SHA-256 i podmianą plików.\r\n"
+                   L"\u2022 Nawet po aktualizacji możesz użyć Wymuś aktualizację z zachowaniem danych.\r\n"
+                   L"\u2022 W Wybierz połączenia sieciowe monitorujesz tylko aktywny adapter (Wi-Fi/LAN).\r\n"
+                   L"\u2022 Ustaw podwójne kliknięcie (Szczegóły, Historia lub własna aplikacja).\r\n"
+                   L"\u2022 Pasek zadań: włącz układ poziomy, wyrównanie wartości lub wykres użycia.\r\n"
+                   L"\u2022 Direct2D wymaga przezroczystego tła i wyłączonego autokoloru tła.\r\n"
+                   L"\u2022 Sprawdzaj zużycie w Historii ruchu i IP w Szczegółach połączenia.\r\n"
+                   L"\u2022 Przełączaj Bajty/bity, tryb kompaktowy i odstęp między wartością a jednostką.\r\n"
+                   L"\u2022 Wtyczki (.dll) umieść w plugins\\; ich konfiguracja trafia do kopii zapasowej.\r\n"
+                   L"\u2022 Czujniki LibreHardwareMonitor 0.9.6.0; opcjonalny podpisany sterownik PawnIO.";
         if (bcp.rfind(L"tr", 0) == 0)
-            return L"\u2022 Seçenekler, Temalar, Geçmiş ve Ayrıntılar için pencereye veya tepsi simgesine sağ tıklayın.\r\n"
-                   L"\u2022 Tüm ayarlar ve 21 dil yeniden başlatmadan anında kaydedilir ve uygulanır.\r\n"
-                   L"\u2022 Pencereyi serbestçe sürükleyin; Konumu Kilitle, Fare Geçirgenliği ve opaklık ayarlarını kullanın.\r\n"
-                   L"\u2022 Yazı tiplerini, öğe renklerini, görev çubuğu grafiklerini ve Windows 11 widget boşluğunu özelleştirin.\r\n"
-                   L"\u2022 Simge durumuna küçült (-) görev çubuğuna indirir; Kapat (×) Ana Pencere \u2192 Diğer İşlevler altında seçilir.\r\n"
-                   L"\u2022 Program klasörü varsayılan taşınabilir moddur; atomik (.bak) kayıt ve config-backup\\ yedeği ile sıfırlama sunar.\r\n"
-                   L"\u2022 İlgili renk satırını yanıp söndürmek için metin veya metrik listesinden tıklayın; tek tık renk seçiciyi açar.\r\n"
-                   L"\u2022 Ana Pencere \u2192 Diğer İşlevler \u2192 Yedekleme... ile zamanlanmış tam yedek (backup.env) ve seçmeli geri yükleme yapabilirsiniz.\r\n"
-                   L"\u2022 Sensörler LibreHardwareMonitor 0.9.6.0 kullanır (Defender engeli yoktur); CPU/anakart için isteğe bağlı PawnIO.\r\n"
-                   L"\u2022 Ağ bağdaştırıcılarını seçin ve temalarınızı (.ini / .xml) skins\\ klasörüne ekleyin.";
+            return L"\u2022 Seçenekler, Temalar, Geçmiş ve Ayrıntılar için widget'a veya tepsiye sağ tıklayın.\r\n"
+                   L"\u2022 Tüm ayarlar ve 21 dil yeniden başlatmadan anında uygulanır.\r\n"
+                   L"\u2022 Widget'ı serbestçe sürükleyin veya Konumu Kilitle ve Fare Geçirgenliği kullanın.\r\n"
+                   L"\u2022 Widget sekmesinden opaklığı (%10–%100) ayarlayın ve köşe konumunu sıfırlayın.\r\n"
+                   L"\u2022 Widget sekmesinde Daha Fazla Bilgi ve Kısa İsimler seçeneklerini kullanın.\r\n"
+                   L"\u2022 Widget sekmesinde Varsayılan Köşe ve Boşluk (0,5–2,5 cm; varsayılan 1,5 cm) seçin.\r\n"
+                   L"\u2022 Koyu yazı tipi seçici: Widget için en fazla 50 (oto ölçek), Görev Çubuğu için 15.\r\n"
+                   L"\u2022 Metrik Metinleri penceresinde ada çift tıklayarak yeniden adlandırın.\r\n"
+                   L"\u2022 Uzun adları kısaltmak için Metrik Metinleri'nde Kısalt kutusunu işaretleyin.\r\n"
+                   L"\u2022 Metin, Metrik veya Renk listesindeki tıklama diğer pencerelerdeki satırı yakar.\r\n"
+                   L"\u2022 Renklerde tek tık paleti açar; Varsayılan beyaza döndürür.\r\n"
+                   L"\u2022 Seçenekler, widget ve tepsi üzerinde koyu canlı ipuçları gösterilir.\r\n"
+                   L"\u2022 Tema Değiştir'de Windows açık/koyu otomatik geçişini açın.\r\n"
+                   L"\u2022 Özel temalarınızı (.ini / .xml) skins\\ klasörüne ekleyin.\r\n"
+                   L"\u2022 Diller: seçicisi Genel Ayarlar → Uygulama bölümünün en üstündedir.\r\n"
+                   L"\u2022 Küçült (-) görev çubuğuna indirir; Kapat (×) Diğer Seçenekler'de ayarlanır.\r\n"
+                   L"\u2022 Sekmeler ve listeler ince mavi kaydırma çubukları kullanır.\r\n"
+                   L"\u2022 Bildirim Mesajları Genel Ayarlar'da Diğer Seçenekler'in hemen üstündedir.\r\n"
+                   L"\u2022 Atomik kayıt ve otomatik (.bak) kurtarma ile taşınabilir mod varsayılandır.\r\n"
+                   L"\u2022 Yedekleme (7 gün, 12:00, maks. 10) seçmeli backup.env ve sıfırlama öncesi kopya sunar.\r\n"
+                   L"\u2022 GitHub güncelleyici mavi % çubuğu, SHA-256 doğrulama ve otomatik dosya değişimi içerir.\r\n"
+                   L"\u2022 Güncelken bile verileri koruyarak Zorla Güncelle ile yeniden kurulum yapabilirsiniz.\r\n"
+                   L"\u2022 Ağ Bağlantılarını Seç ile yalnızca etkin bağdaştırıcıyı (Wi-Fi/kablo) izleyin.\r\n"
+                   L"\u2022 Çift tıklama eylemini özelleştirin (Ayrıntılar, Geçmiş veya özel uygulama).\r\n"
+                   L"\u2022 Görev Çubuğu'nda yatay düzen, değer hizalama ve kullanım grafiği vardır.\r\n"
+                   L"\u2022 Direct2D için Şeffaf Arka Plan açık ve otomatik arka plan kapalı olmalıdır.\r\n"
+                   L"\u2022 Trafik Geçmişi'nde günlük tüketimi, Ayrıntılar'da IP ve hızları inceleyin.\r\n"
+                   L"\u2022 Bayt/bit, kısa mod ve değer/birim boşluğunu Birim Ayarları'ndan değiştirin.\r\n"
+                   L"\u2022 Eklentileri (.dll) plugins\\ içine koyun; ayarları otomatik yedeklenir.\r\n"
+                   L"\u2022 Sensörler LibreHardwareMonitor 0.9.6.0 kullanır; isteğe bağlı PawnIO desteklenir.";
         if (bcp.rfind(L"hu", 0) == 0)
-            return L"\u2022 Jobb kattintással a lebegő ablakon vagy tálcaikonon elérhetők a Beállítások, Témák, Előzmények és Részletek.\r\n"
-                   L"\u2022 Minden beállítás és mind a 21 nyelv azonnal, újraindítás nélkül mentésre és alkalmazásra kerül.\r\n"
-                   L"\u2022 Húzza szabadon az ablakot; használja a Pozíció zárolását, az Átkattinthatóságot vagy az áttetszőséget.\r\n"
-                   L"\u2022 Személyre szabhatja a betűtípusokat, egyedi színeket, tálcagrafikonokat és a Windows 11 widget-távolságot.\r\n"
-                   L"\u2022 A Kis méret (-) a tálcára teszi az ablakot; a Bezárás (×) a Főablak \u2192 Egyéb funkciók részben állítható.\r\n"
-                   L"\u2022 A program mappa az alapértelmezett hordozható tárolás, atomi (.bak) mentéssel és config-backup\\ visszaállítással.\r\n"
-                   L"\u2022 A Szövegek vagy Megjelenített metrikák soraira kattintva felvillan a hozzájuk tartozó színsor; egy kattintás megnyitja a színválasztót.\r\n"
-                   L"\u2022 A Főablak \u2192 Egyéb funkciók \u2192 Biztonsági mentés... alatt ütemezett teljes mentés (backup.env) és szelektív visszaállítás érhető el.\r\n"
-                   L"\u2022 A szenzorok a LibreHardwareMonitor 0.9.6.0 könyvtárat használják; CPU/alaplap esetén opcionális PawnIO.\r\n"
-                   L"\u2022 Válassza ki a hálózati kártyákat és helyezze a témákat (.ini / .xml) a skins\\ mappába.";
+            return L"\u2022 Jobb kattintás a widgeten vagy tálcaikonon: Beállítások, Témák, Előzmények, Részletek.\r\n"
+                   L"\u2022 Minden beállítás és 21 nyelv újraindítás nélkül azonnal érvényesül.\r\n"
+                   L"\u2022 Húzza szabadon a widgetet, vagy használja a Pozíció zárolását és Átkattinthatóságot.\r\n"
+                   L"\u2022 Állítsa az áttetszőséget (10%–100%) és a sarokpozíciót a Widget fülön.\r\n"
+                   L"\u2022 A Több adat és Nevek rövidítése opciók közvetlenül a Widget fülön elérhetők.\r\n"
+                   L"\u2022 Alap sarok és Margó (0,5–2,5 cm; alap 1,5 cm) a Widget → Egyéb funkciók alatt.\r\n"
+                   L"\u2022 Sötét betűválasztó: Widget legfeljebb 50 (automéretezés), Tálca legfeljebb 15.\r\n"
+                   L"\u2022 Dupla kattintással átnevezheti a neveket a Metrikaszövegek ablakban.\r\n"
+                   L"\u2022 A Rövidítés jelölőnégyzettel tömöríthetők a hosszú nevek.\r\n"
+                   L"\u2022 Kattintás a Szövegek, Metrikák vagy Színek listában villantja a többi ablakot.\r\n"
+                   L"\u2022 Színeknél egy kattintás nyitja a választót; Alaphelyzet fehérre állít.\r\n"
+                   L"\u2022 Sötét tippek jelennek meg a vezérlők, widget és tálcaikon felett.\r\n"
+                   L"\u2022 Témaváltáskor bekapcsolható az automatikus világos/sötét váltás.\r\n"
+                   L"\u2022 Saját témákat (.ini / .xml) a skins\\ mappába másolhat.\r\n"
+                   L"\u2022 A Nyelvek: lista az Általános beállítások tetején található.\r\n"
+                   L"\u2022 Kis méret (-) a tálcára tesz; Bezárás (×) az Egyéb beállítások alatt.\r\n"
+                   L"\u2022 A fülek és listák vékony kék görgetősávokat használnak.\r\n"
+                   L"\u2022 Az Értesítések az Egyéb beállítások felett találhatók az Általános fülön.\r\n"
+                   L"\u2022 Hordozható alapértelmezés atomi mentéssel és (.bak) helyreállítással.\r\n"
+                   L"\u2022 Mentés (7 nap, 12:00, max. 10): szelektív backup.env és visszaállítás előtti mentés.\r\n"
+                   L"\u2022 GitHub frissítő kék %-sávval, SHA-256 ellenőrzéssel és automatikus cserével.\r\n"
+                   L"\u2022 Naprakészen is választható a Kényszerített frissítés az adatok megtartásával.\r\n"
+                   L"\u2022 Hálózati kapcsolatok kiválasztásával csak az aktív adapter figyelhető.\r\n"
+                   L"\u2022 Dupla kattintás testreszabható (Részletek, Előzmények vagy saját program).\r\n"
+                   L"\u2022 Tálca: vízszintes elrendezés, jobbra igazítás és kihasználtsági grafikon.\r\n"
+                   L"\u2022 A Direct2D átlátszó hátteret igényel automatikus háttérszín nélkül.\r\n"
+                   L"\u2022 Forgalmi előzmények a napi/havi adatokhoz, Részletek az IP-címekhez.\r\n"
+                   L"\u2022 Bájt/bit, rövid mód és szóköz az érték/egység között az Egységbeállításoknál.\r\n"
+                   L"\u2022 Bővítmények (.dll) a plugins\\ mappába; beállításaik automatikusan mentődnek.\r\n"
+                   L"\u2022 Szenzorok: LibreHardwareMonitor 0.9.6.0; opcionális aláírt PawnIO driver.";
         if (bcp.rfind(L"sl", 0) == 0)
-            return L"\u2022 Desno kliknite okno ali ikono v vrstici za Možnosti, Preobleke, Zgodovino in Podrobnosti.\r\n"
-                   L"\u2022 Vse nastavitve in vseh 21 jezikov se shranijo ter uporabijo v realnem času brez ponovnega zagona.\r\n"
-                   L"\u2022 Okno prosto povlecite; vklopite Zakleni položaj, Prepusti klike miške ali prilagodite prosojnost.\r\n"
-                   L"\u2022 Prilagodite pisave, barve postavk, grafe v opravilni vrstici in razmik pripomočkov Windows 11.\r\n"
-                   L"\u2022 Minimiraj (-) pošlje Možnosti v opravilno vrstico; gumb Zapri (×) je nastavljiv v Glavno okno \u2192 Druge funkcije.\r\n"
-                   L"\u2022 Mapa programa je privzeti prenosni način z atomskim (.bak) shranjevanjem in ponastavitvijo v config-backup\\.\r\n"
-                   L"\u2022 Kliknite vrstico v Besedila ali Prikazane meritve, da utripne ustrezna barvna vrstica; en klik odpre izbirnik barv.\r\n"
-                   L"\u2022 V Glavno okno \u2192 Druge funkcije \u2192 Varnostna kopija... lahko načrtujete popolne kopije (backup.env) in izbirno obnovitev.\r\n"
-                   L"\u2022 Senzorji uporabljajo LibreHardwareMonitor 0.9.6.0; za CPU/matično ploščo je na voljo izbirni PawnIO.\r\n"
-                   L"\u2022 Izberite omrežne vmesnike in dodajte teme (.ini / .xml) v mapo skins\\.";
+            return L"\u2022 Desni klik na gradnik ali ikono: Možnosti, Preobleke, Zgodovina in Podrobnosti.\r\n"
+                   L"\u2022 Vse nastavitve in 21 jezikov se uporabijo takoj brez ponovnega zagona.\r\n"
+                   L"\u2022 Prost premik gradnika ali Zakleni položaj in Prepusti klike miške.\r\n"
+                   L"\u2022 Prilagodite prosojnost (10%–100%) in ponastavite kot v zavihku Gradnik.\r\n"
+                   L"\u2022 Več informacij in Krajšanje imen sta na voljo v zavihku Gradnik.\r\n"
+                   L"\u2022 Izberite Privzeti kot in Odmik (0,5–2,5 cm; privzeto 1,5 cm) v zavihku Gradnik.\r\n"
+                   L"\u2022 Temni izbirnik pisav: do 50 (Gradnik samodejno) in do 15 (Opravilna vrstica).\r\n"
+                   L"\u2022 Dvokliknite ime v Besedila meritev za prosto preimenovanje.\r\n"
+                   L"\u2022 Polje Skrajšaj poleg Ponastavi v Besedilih meritev skrajša dolga imena.\r\n"
+                   L"\u2022 Klik v Besedilih, Meritvah ali Barvah utripne vrstico v drugih oknih.\r\n"
+                   L"\u2022 Pri barvah en klik odpre izbirnik; Privzeto obnovi belo.\r\n"
+                   L"\u2022 Temni namigi se prikažejo nad možnostmi, gradnikom in ikono.\r\n"
+                   L"\u2022 V Spremeni preobleko vklopite samodejno svetlo/temno menjavo Windows.\r\n"
+                   L"\u2022 Lastne teme (.ini / .xml) dodajte v mapo skins\\.\r\n"
+                   L"\u2022 Seznam Jeziki: je na vrhu Splošnih nastavitev → Aplikacija.\r\n"
+                   L"\u2022 Minimiraj (-) pošlje v vrstico; Zapri (×) nastavite v Druge možnosti.\r\n"
+                   L"\u2022 Zavihki in seznami uporabljajo tanke modre drsnike.\r\n"
+                   L"\u2022 Obvestila so nad Drugimi možnostmi v Splošnih nastavitvah.\r\n"
+                   L"\u2022 Prenosni način z atomskim pisanjem in samodejnim (.bak) obnavljanjem.\r\n"
+                   L"\u2022 Kopije (7 dni, 12:00, maks. 10) uporabljajo backup.env z izbirno obnovitvijo.\r\n"
+                   L"\u2022 Posodobilnik prenaša z GitHuba z modro %-vrstico in SHA-256 preverjanjem.\r\n"
+                   L"\u2022 Tudi ob zadnji različici je možna Prisilna posodobitev z ohranitvijo podatkov.\r\n"
+                   L"\u2022 Z Izberi omrežne povezave spremljate samo dejavni vmesnik.\r\n"
+                   L"\u2022 Nastavite dvoklik (Podrobnosti, Zgodovina ali lasten program).\r\n"
+                   L"\u2022 Opravilna vrstica: vodoravna postavitev, poravnava vrednosti in graf.\r\n"
+                   L"\u2022 Direct2D zahteva prozorno ozadje brez samodejne barve ozadja.\r\n"
+                   L"\u2022 Porabo preverite v Zgodovini, IP-naslove pa v Podrobnostih povezave.\r\n"
+                   L"\u2022 Preklapljajte Bajt/bit, kompaktni način in presledek med vrednostjo/enoto.\r\n"
+                   L"\u2022 Vtičnike (.dll) dodajte v plugins\\; njihove nastavitve se varnostno kopirajo.\r\n"
+                   L"\u2022 Senzorji LibreHardwareMonitor 0.9.6.0; izbirni podpisani PawnIO.";
         if (bcp.rfind(L"he", 0) == 0)
-            return L"\u2022 לחץ לחיצה ימנית על החלון או על סמל המגש עבור אפשרויות, ערכות עיצוב, היסטוריה ופרטים.\r\n"
-                   L"\u2022 כל ההגדרות וכל 21 השפות נשמרות ומוחלות בזמן אמת ללא הפעלה מחדש.\r\n"
-                   L"\u2022 גרור את החלון לכל מקום; הפעל נעילת מיקום, מעבר לחיצות עכבר או שקיפות.\r\n"
-                   L"\u2022 התאם גופנים, צבעים לכל פריט, גרפים בשורת המשימות וריווח מווידג'טים ב-Windows 11.\r\n"
-                   L"\u2022 מזער (-) מעביר לשורת המשימות; לחצן סגירה (×) מוגדר תחת חלון ראשי \u2192 פונקציות נוספות.\r\n"
-                   L"\u2022 שמירה בתיקיית התוכנה היא ברירת המחדל הניידת עם גיבוי אטומי (.bak) ואיפוס ל-config-backup\\.\r\n"
-                   L"\u2022 לחיצה על פריט בטקסטים או מדדים מוצגים מהבהבת את שורת הצבע המתאימה; לחיצה אחת פותחת את בורר הצבעים.\r\n"
-                   L"\u2022 תחת חלון ראשי \u2192 פונקציות נוספות \u2192 גיבוי... ניתן לתזמן גיבוי מלא (backup.env) ושחזור סלקטיבי.\r\n"
-                   L"\u2022 החיישנים משתמשים ב-LibreHardwareMonitor 0.9.6.0; ניתן להתקין PawnIO אופציונלי למעבד/לוח אם.\r\n"
-                   L"\u2022 בחר מתאמי רשת והוסף ערכות עיצוב (.ini / .xml) בתיקיית skins\\.";
+            return L"\u2022 לחיצה ימנית על הווידג'ט או המגש: אפשרויות, עיצובים, היסטוריה ופרטים.\r\n"
+                   L"\u2022 כל ההגדרות ו-21 השפות מוחלות מיד ללא הפעלה מחדש.\r\n"
+                   L"\u2022 גרור את הווידג'ט או הפעל נעילת מיקום ומעבר לחיצות עכבר.\r\n"
+                   L"\u2022 התאם שקיפות (10%–100%) ואפס מיקום לפינה בלשונית ווידג'ט.\r\n"
+                   L"\u2022 הפעל הצגת מידע נוסף וקיצור שמות ישירות בלשונית ווידג'ט.\r\n"
+                   L"\u2022 בחר פינה ברירת מחדל ושוליים (0.5–2.5 ס\"מ; ברירת מחדל 1.5 ס\"מ) בלשונית ווידג'ט.\r\n"
+                   L"\u2022 בורר גופנים כהה: עד 50 (ווידג'ט עם שינוי גודל) ועד 15 (שורת המשימות).\r\n"
+                   L"\u2022 לחיצה כפולה על שם בטקסטים של מדדים מאפשרת שינוי שם.\r\n"
+                   L"\u2022 סמן קצר ליד איפוס בטקסטים של מדדים לקיצור שמות ארוכים.\r\n"
+                   L"\u2022 לחיצה בטקסטים, מדדים או צבעים מהבהבת את השורה בחלונות האחרים.\r\n"
+                   L"\u2022 בצבעים לחיצה אחת פותחת בורר; ברירת מחדל מחזירה לבן.\r\n"
+                   L"\u2022 חלוניות הסבר כהות מוצגות מעל אפשרויות, הווידג'ט והמגש.\r\n"
+                   L"\u2022 בהחלפת עיצוב הפעל התאמה אוטומטית למצב בהיר/כהה ב-Windows.\r\n"
+                   L"\u2022 הוסף עיצובים מותאמים (.ini / .xml) לתיקיית skins\\.\r\n"
+                   L"\u2022 בורר שפות: ממוקם בראש הגדרות כלליות ← הגדרות יישום.\r\n"
+                   L"\u2022 מזער (-) מעביר לשורת המשימות; סגירה (×) באפשרויות נוספות.\r\n"
+                   L"\u2022 לשוניות ורשימות משתמשות בפסי גלילה כחולים ודקים.\r\n"
+                   L"\u2022 הודעות התראה נמצאות מעל אפשרויות נוספות בהגדרות כלליות.\r\n"
+                   L"\u2022 מצב נייד כברירת מחדל עם כתיבה אטומית ושחזור (.bak).\r\n"
+                   L"\u2022 גיבוי (7 ימים, 12:00, עד 10) ב-backup.env כולל שחזור סלקטיבי.\r\n"
+                   L"\u2022 מעדכן ישיר מ-GitHub עם פס כחול %, SHA-256 והחלפה אוטומטית.\r\n"
+                   L"\u2022 ניתן לסמן כפיית עדכון כדי להתקין מחדש בלי לאבד הגדרות.\r\n"
+                   L"\u2022 בחירת חיבורי רשת מאפשרת לנטר רק את המתאם הפעיל.\r\n"
+                   L"\u2022 התאם לחיצה כפולה (פרטים, היסטוריה או יישום מותאם).\r\n"
+                   L"\u2022 בשורת המשימות: פריסה אופקית, יישור ערכים וגרף שימוש.\r\n"
+                   L"\u2022 Direct2D דורש רקע שקוף פעיל ללא צבע רקע אוטומטי.\r\n"
+                   L"\u2022 עקוב אחר צריכת תעבורה בהיסטוריה וכתובות IP בפרטי החיבור.\r\n"
+                   L"\u2022 החלף Byte/bit, מצב קומפקטי ורווח בין ערך ליחידה.\r\n"
+                   L"\u2022 תוספים (.dll) בתיקיית plugins\\ נכללים אוטומטית בגיבוי.\r\n"
+                   L"\u2022 חיישנים מבוססי LibreHardwareMonitor 0.9.6.0; PawnIO אופציונלי.";
         if (bcp.rfind(L"vi", 0) == 0)
-            return L"\u2022 Nhấp chuột phải vào cửa sổ nổi hoặc biểu tượng khay để mở Cài đặt, Giao diện, Lịch sử và Chi tiết.\r\n"
-                   L"\u2022 Mọi tùy chỉnh và 21 ngôn ngữ đều được lưu và áp dụng ngay lập tức mà không cần khởi động lại.\r\n"
-                   L"\u2022 Kéo thả cửa sổ tự do; bật Khóa vị trí, Xuyên chuột hoặc điều chỉnh độ mờ.\r\n"
-                   L"\u2022 Tùy chỉnh phông chữ, màu từng mục, biểu đồ thanh tác vụ và khoảng cách Widget Windows 11.\r\n"
-                   L"\u2022 Thu nhỏ (-) đưa cửa sổ xuống thanh tác vụ; nút Đóng (×) tùy chọn ở Cửa sổ chính \u2192 Chức năng khác.\r\n"
-                   L"\u2022 Lưu trong thư mục chương trình là mặc định (di động) với sao lưu nguyên tử (.bak) và khôi phục vào config-backup\\.\r\n"
-                   L"\u2022 Nhấp vào mục trong Văn bản hoặc Chỉ số hiển thị để làm nhấp nháy dòng màu tương ứng; một cú nhấp mở bảng màu.\r\n"
-                   L"\u2022 Dùng Cửa sổ chính \u2192 Chức năng khác \u2192 Sao lưu... để lên lịch sao lưu đầy đủ (backup.env) và khôi phục tùy chọn.\r\n"
-                   L"\u2022 Cảm biến dùng LibreHardwareMonitor 0.9.6.0 (không bị Defender chặn); hỗ trợ PawnIO tùy chọn cho CPU/bo mạch.\r\n"
-                   L"\u2022 Chọn bộ điều hợp mạng và thêm giao diện (.ini / .xml) vào thư mục skins\\.";
+            return L"\u2022 Nhấp phải vào widget hoặc khay: Cài đặt, Giao diện, Lịch sử và Chi tiết.\r\n"
+                   L"\u2022 Mọi cài đặt và 21 ngôn ngữ áp dụng ngay không cần khởi động lại.\r\n"
+                   L"\u2022 Kéo thả tự do hoặc bật Khóa vị trí và Xuyên chuột.\r\n"
+                   L"\u2022 Chỉnh độ mờ (10%–100%) và đặt lại góc trong thẻ Widget.\r\n"
+                   L"\u2022 Bật Hiện thêm thông tin và Viết tắt tên ngay trong thẻ Widget.\r\n"
+                   L"\u2022 Chọn Góc mặc định và Lề (0,5–2,5 cm; mặc định 1,5 cm) trong thẻ Widget.\r\n"
+                   L"\u2022 Bộ chọn phông tối: tối đa 50 (Widget tự giãn) và 15 (Thanh tác vụ).\r\n"
+                   L"\u2022 Nhấp đúp vào tên trong Văn bản chỉ số để đổi tên tùy ý.\r\n"
+                   L"\u2022 Chọn Viết tắt cạnh Đặt lại trong Văn bản chỉ số để rút gọn nhãn.\r\n"
+                   L"\u2022 Nhấp dòng trong Văn bản, Chỉ số hoặc Màu để nháy ở các cửa sổ còn lại.\r\n"
+                   L"\u2022 Trong màu sắc, một cú nhấp mở bảng màu; Mặc định về màu trắng.\r\n"
+                   L"\u2022 Chú thích tối hiển thị trực tiếp trên tùy chọn, widget và khay.\r\n"
+                   L"\u2022 Trong Đổi giao diện, bật tự đổi theo chế độ sáng/tối Windows.\r\n"
+                   L"\u2022 Thêm giao diện tùy chỉnh (.ini / .xml) vào thư mục skins\\.\r\n"
+                   L"\u2022 Mục Ngôn ngữ: nằm trên cùng trong Cài đặt chung → Ứng dụng.\r\n"
+                   L"\u2022 Thu nhỏ (-) đưa xuống thanh tác vụ; Đóng (×) trong Tùy chọn khác.\r\n"
+                   L"\u2022 Thẻ và danh sách dùng thanh cuộn xanh mảnh gọn gàng.\r\n"
+                   L"\u2022 Thông báo nằm ngay trên Tùy chọn khác ở Cài đặt chung.\r\n"
+                   L"\u2022 Chế độ di động mặc định với ghi nguyên tử và khôi phục (.bak).\r\n"
+                   L"\u2022 Sao lưu (7 ngày, 12:00, tối đa 10) dùng backup.env có khôi phục chọn lọc.\r\n"
+                   L"\u2022 Trình cập nhật tải từ GitHub với thanh xanh %, SHA-256 và tự thay tệp.\r\n"
+                   L"\u2022 Vẫn có thể chọn Bắt buộc cập nhật để cài lại mà giữ nguyên dữ liệu.\r\n"
+                   L"\u2022 Dùng Chọn kết nối mạng để chỉ theo dõi bộ điều hợp đang hoạt động.\r\n"
+                   L"\u2022 Tùy chỉnh nhấp đúp (Chi tiết, Lịch sử hoặc ứng dụng riêng).\r\n"
+                   L"\u2022 Thanh tác vụ hỗ trợ sắp xếp ngang, căn phải giá trị và biểu đồ sử dụng.\r\n"
+                   L"\u2022 Direct2D yêu cầu bật nền trong suốt và tắt màu nền tự động.\r\n"
+                   L"\u2022 Xem lưu lượng ở Lịch sử và địa chỉ IP trong Chi tiết kết nối.\r\n"
+                   L"\u2022 Chuyển Byte/bit, chế độ rút gọn và khoảng cách giữa giá trị/đơn vị.\r\n"
+                   L"\u2022 Thêm plugin (.dll) vào plugins\\; cấu hình sẽ tự động được sao lưu.\r\n"
+                   L"\u2022 Cảm biến LibreHardwareMonitor 0.9.6.0; hỗ trợ PawnIO tùy chọn.";
         if (bcp.rfind(L"ja", 0) == 0)
-            return L"\u2022 ウィンドウまたはトレイアイコンを右クリックして設定、スキン、履歴、詳細を開けます。\r\n"
-                   L"\u2022 すべての設定と21言語の切り替えは再起動なしでリアルタイムに保存・反映されます。\r\n"
-                   L"\u2022 ウィンドウを自由にドラッグし、位置のロック・マウス透過・不透明度を調整できます。\r\n"
-                   L"\u2022 フォント、項目別カラー、タスクバーグラフ、Windows 11 ウィジェット間隔を調整可能です。\r\n"
-                   L"\u2022 最小化 (-) はタスクバーへ、閉じる (×) はメインウィンドウ \u2192 その他の機能で設定できます。\r\n"
-                   L"\u2022 プログラムフォルダ保存が標準のポータブルモードです（アトミック保存と config-backup\\ 復元対応）。\r\n"
-                   L"\u2022 項目テキストや表示項目をクリックすると対応する色設定行が点滅し、シングルクリックで色を選択できます。\r\n"
-                   L"\u2022 メインウィンドウ \u2192 その他の機能 \u2192 バックアップ... で自動完全バックアップ (backup.env) と選択復元が可能です。\r\n"
-                   L"\u2022 センサーは LibreHardwareMonitor 0.9.6.0 を使用し、CPU/マザーボードには任意の PawnIO を利用できます。\r\n"
-                   L"\u2022 ネットワーク接続アダプターを選択し、skins\\ フォルダに .ini / .xml スキンを追加できます。";
+            return L"\u2022 右クリック（ウィジェット／トレイ）で設定・スキン・履歴・詳細を開けます。\r\n"
+                   L"\u2022 全設定と21言語の切り替えは再起動なしで即時反映されます。\r\n"
+                   L"\u2022 自由ドラッグに加え、位置ロックとマウス透過が利用できます。\r\n"
+                   L"\u2022 ウィジェットタブで不透明度（10%–100%）と角位置リセットを行えます。\r\n"
+                   L"\u2022 詳細表示と項目名の略称切替もウィジェットタブから操作できます。\r\n"
+                   L"\u2022 既定の隅と余白（0.5〜2.5 cm・既定 1.5 cm）をウィジェットタブで指定できます。\r\n"
+                   L"\u2022 ダークフォント選択：ウィジェット最大50（自動拡大）・タスクバー最大15。\r\n"
+                   L"\u2022 項目テキストの名前をダブルクリックすると自由に変更できます。\r\n"
+                   L"\u2022 項目テキストの「略称」チェックで長い名前をまとめて短縮できます。\r\n"
+                   L"\u2022 テキスト・表示項目・色の行クリックで他ウィンドウの該当行が点滅します。\r\n"
+                   L"\u2022 色設定はシングルクリックで開き、初期値で白に戻せます。\r\n"
+                   L"\u2022 設定項目・ウィジェット・トレイでダークツールチップが表示されます。\r\n"
+                   L"\u2022 スキン変更でWindowsのライト／ダーク自動切替を有効化できます。\r\n"
+                   L"\u2022 カスタムスキン（.ini / .xml）は skins\\ フォルダに配置します。\r\n"
+                   L"\u2022 言語選択は一般設定 → アプリ設定の最上部に配置されています。\r\n"
+                   L"\u2022 最小化 (-) はタスクバーへ、閉じる (×) はその他のオプションで設定。\r\n"
+                   L"\u2022 タブと一覧には細い青色のスクロールバーを採用しています。\r\n"
+                   L"\u2022 通知メッセージは一般設定のその他のオプション上に配置されています。\r\n"
+                   L"\u2022 ポータブル保存が標準で、アトミック書込と .bak 復旧に対応。\r\n"
+                   L"\u2022 バックアップ（7日・12:00・最大10件）は backup.env 選択復元対応。\r\n"
+                   L"\u2022 GitHub直接更新：青色%バー・SHA-256検証・自動置換・再起動。\r\n"
+                   L"\u2022 最新版でも「強制更新」で設定を保ったまま上書き再インストール可能。\r\n"
+                   L"\u2022 ネットワーク接続選択で監視対象アダプタを絞り込めます。\r\n"
+                   L"\u2022 ダブルクリック動作（詳細・履歴・指定アプリ）を設定できます。\r\n"
+                   L"\u2022 タスクバーでは横並び配置・数値右揃え・使用率グラフが使えます。\r\n"
+                   L"\u2022 Direct2D は背景透過を有効にし、背景色の自動設定をオフにします。\r\n"
+                   L"\u2022 通信量はトラフィック履歴、IP等は接続詳細で確認できます。\r\n"
+                   L"\u2022 単位設定で Byte/bit・短縮表示・値と単位の空白を切替できます。\r\n"
+                   L"\u2022 plugins\\ 内のプラグイン設定も自動でバックアップ対象になります。\r\n"
+                   L"\u2022 センサーは LibreHardwareMonitor 0.9.6.0（任意で PawnIO 対応）。";
         if (bcp.rfind(L"ko", 0) == 0)
-            return L"\u2022 플로팅 창이나 트레이 아이콘을 우클릭해 옵션, 스킨, 기록, 연결 정보를 열 수 있습니다.\r\n"
-                   L"\u2022 모든 설정과 21개 언어 전환이 재시작 없이 실시간으로 저장 및 적용됩니다.\r\n"
-                   L"\u2022 창을 자유롭게 이동하고 위치 잠금, 마우스 통과, 투명도를 설정할 수 있습니다.\r\n"
-                   L"\u2022 글꼴, 항목별 색상, 작업 표시줄 그래프, Windows 11 위젯 여백을 맞춤 설정할 수 있습니다.\r\n"
-                   L"\u2022 최소화 (-)는 작업 표시줄로 이동하며 닫기 (×) 동작은 메인 창 \u2192 기타 기능에서 선택합니다.\r\n"
-                   L"\u2022 프로그램 폴더 저장이 기본 포터블 모드이며 원자적 (.bak) 복구와 config-backup\\ 초기화를 지원합니다.\r\n"
-                   L"\u2022 텍스트 또는 표시 항목을 클릭하면 해당 색상 행이 깜박이며, 한 번 클릭으로 색상을 변경할 수 있습니다.\r\n"
-                   L"\u2022 메인 창 \u2192 기타 기능 \u2192 백업... 에서 자동 전체 백업(backup.env)과 선택 복원을 설정할 수 있습니다.\r\n"
-                   L"\u2022 센서는 LibreHardwareMonitor 0.9.6.0을 사용하며 CPU/메인보드는 선택적 PawnIO를 지원합니다.\r\n"
-                   L"\u2022 네트워크 어댑터를 선택하고 skins\\ 폴더에 .ini / .xml 스킨을 추가할 수 있습니다.";
+            return L"\u2022 위젯/트레이 우클릭으로 옵션, 스킨, 기록, 연결 정보를 열 수 있습니다.\r\n"
+                   L"\u2022 모든 설정과 21개 언어가 재시작 없이 즉시 저장·적용됩니다.\r\n"
+                   L"\u2022 위젯을 자유 이동하거나 위치 잠금·마우스 통과를 켜세요.\r\n"
+                   L"\u2022 위젯 탭에서 투명도(10%–100%)와 모서리 위치 복원을 조절할 수 있습니다.\r\n"
+                   L"\u2022 위젯 탭에서 추가 정보 표시와 이름 약어 옵션을 바로 전환하세요.\r\n"
+                   L"\u2022 위젯 탭에서 기본 모서리와 여백(0.5–2.5 cm, 기본 1.5 cm)을 고를 수 있습니다.\r\n"
+                   L"\u2022 다크 글꼴 선택기: 위젯 최대 50(자동 확대), 작업 표시줄 최대 15.\r\n"
+                   L"\u2022 항목 텍스트 이름을 더블 클릭하여 자유롭게 변경할 수 있습니다.\r\n"
+                   L"\u2022 항목 텍스트의 약어 옵션을 체크해 긴 이름을 한 번에 줄이세요.\r\n"
+                   L"\u2022 텍스트·표시 항목·색상 행 클릭 시 다른 열린 창의 같은 행이 깜박입니다.\r\n"
+                   L"\u2022 색상은 한 번 클릭으로 선택하며 기본값으로 흰색 복원됩니다.\r\n"
+                   L"\u2022 옵션, 위젯, 트레이 아이콘에서 다크 툴팁이 표시됩니다.\r\n"
+                   L"\u2022 스킨 변경에서 Windows 라이트/다크 자동 전환을 설정하세요.\r\n"
+                   L"\u2022 사용자 스킨(.ini / .xml)은 skins\\ 폴더에 추가하세요.\r\n"
+                   L"\u2022 언어 선택 메뉴는 일반 설정 → 앱 설정 맨 위에 있습니다.\r\n"
+                   L"\u2022 최소화(-)는 작업 표시줄, 닫기(×)는 기타 옵션에서 설정합니다.\r\n"
+                   L"\u2022 탭과 목록에 얇은 파란색 스크롤바가 적용되었습니다.\r\n"
+                   L"\u2022 알림 메시지는 일반 설정의 기타 옵션 바로 위에 있습니다.\r\n"
+                   L"\u2022 포터블 저장이 기본이며 원자적 기록과 .bak 복구를 지원합니다.\r\n"
+                   L"\u2022 백업(7일, 12:00, 최대 10개)은 backup.env 선택 복원을 지원합니다.\r\n"
+                   L"\u2022 GitHub 직접 업데이트: 파란 % 바, SHA-256 검증, 자동 파일 교체.\r\n"
+                   L"\u2022 최신 상태에서도 강제 업데이트로 데이터를 유지하며 재설치 가능합니다.\r\n"
+                   L"\u2022 네트워크 연결 선택으로 활성 어댑터만 모니터링하세요.\r\n"
+                   L"\u2022 더블 클릭 동작(상세, 기록, 지정 앱 등)을 자유롭게 지정하세요.\r\n"
+                   L"\u2022 작업 표시줄에서 가로 배치, 값 오른쪽 정렬, 그래프를 켤 수 있습니다.\r\n"
+                   L"\u2022 Direct2D는 투명 배경 켜기 및 자동 배경색 끄기가 필요합니다.\r\n"
+                   L"\u2022 일일/월간 사용량은 트래픽 기록, IP는 연결 정보에서 확인하세요.\r\n"
+                   L"\u2022 단위 설정에서 Byte/bit, 축약 모드, 값/단위 공백을 전환하세요.\r\n"
+                   L"\u2022 plugins\\ 폴더의 플러그인 설정도 백업에 자동 포함됩니다.\r\n"
+                   L"\u2022 센서는 LibreHardwareMonitor 0.9.6.0(선택적 PawnIO 지원)을 사용합니다.";
         if (bcp == L"zh-CN")
-            return L"\u2022 右键点击悬浮窗或托盘图标即可打开选项、皮肤、历史流量和连接详情（打开其他窗口时同样可用）。\r\n"
-                   L"\u2022 所有设置与 21 种语言切换均会实时保存并生效，无需重启程序。\r\n"
-                   L"\u2022 可自由拖动悬浮窗，并启用锁定位置、鼠标穿透或调整透明度。\r\n"
-                   L"\u2022 支持自定义字体、单项颜色、任务栏图表（柱状/折线）以及 Windows 11 小组件间距。\r\n"
-                   L"\u2022 最小化 (-) 收至任务栏；关闭按钮 (×) 可在主窗口 \u2192 其他功能中选择最小化到托盘或退出程序。\r\n"
-                   L"\u2022 默认保存到程序目录（便携模式），支持原子写入 (.bak) 自动恢复与 config-backup\\ 出厂重置备份。\r\n"
-                   L"\u2022 点击指标文本或显示项目中的任意行，对应颜色行会闪烁提示，单击色块即可修改颜色。\r\n"
-                   L"\u2022 通过主窗口 \u2192 其他功能 \u2192 备份... 可计划完整备份 (backup.env) 并按范围选择性恢复。\r\n"
-                   L"\u2022 硬件传感器使用 LibreHardwareMonitor 0.9.6.0（无旧版驱动误报），CPU/主板温度可选安装 PawnIO。\r\n"
-                   L"\u2022 可在选择网络连接中指定网卡，并在 skins\\ 文件夹中添加 .ini / .xml 皮肤。";
+            return L"\u2022 右键点击小组件或托盘图标即可打开选项、皮肤、历史记录与详情。\r\n"
+                   L"\u2022 所有设置与 21 种语言均实时保存生效，无需重启。\r\n"
+                   L"\u2022 可自由拖动小组件，或启用锁定位置与鼠标穿透。\r\n"
+                   L"\u2022 在小组件标签页直接调整不透明度（10%–100%）与还原角落位置。\r\n"
+                   L"\u2022 在小组件标签页切换显示更多信息与缩写指标名称。\r\n"
+                   L"\u2022 在小组件其他功能中选择默认角落与边距（0.5–2.5 cm，默认 1.5 cm）。\r\n"
+                   L"\u2022 内置深色字体选择器：小组件最大 50（自动缩放），任务栏最大 15。\r\n"
+                   L"\u2022 在指标文本窗口中双击名称即可自由重命名。\r\n"
+                   L"\u2022 勾选指标文本中的“缩写”可一键精简长指标名称。\r\n"
+                   L"\u2022 点击文本、显示项目或颜色行，其余打开窗口的对应行会同步闪烁。\r\n"
+                   L"\u2022 颜色设置单击色块即可编辑，恢复默认可重置为白色。\r\n"
+                   L"\u2022 悬停于选项、小组件或托盘图标均可查看深色实时提示。\r\n"
+                   L"\u2022 在更换皮肤中可开启随 Windows 浅色/深色主题自动切换。\r\n"
+                   L"\u2022 将自定义皮肤（.ini / .xml）放入 skins\\ 文件夹即可使用。\r\n"
+                   L"\u2022 语言下拉框位于常规设置 → 应用程序设置顶部。\r\n"
+                   L"\u2022 最小化 (-) 收至任务栏；关闭按钮 (×) 在其他选项中设置。\r\n"
+                   L"\u2022 主标签页与列表均使用纤细的蓝色滚动条。\r\n"
+                   L"\u2022 通知消息位于常规设置中的其他选项上方。\r\n"
+                   L"\u2022 默认便携模式保存到程序目录，支持原子写入与 .bak 自动恢复。\r\n"
+                   L"\u2022 备份（默认 7 天、12:00、最多 10 份）使用 backup.env 支持按范围还原。\r\n"
+                   L"\u2022 更新器直连 GitHub，带蓝色 % 进度条、SHA-256 校验与自动替换。\r\n"
+                   L"\u2022 即使已是最新也可勾选强制更新，保留数据覆盖重装。\r\n"
+                   L"\u2022 通过“选择网络连接”仅监控当前活跃网卡。\r\n"
+                   L"\u2022 可自定义双击动作（连接详情、流量历史或指定程序）。\r\n"
+                   L"\u2022 任务栏支持横向排列、数值右对齐与资源占用图。\r\n"
+                   L"\u2022 Direct2D 需开启透明背景并关闭自动匹配任务栏背景色。\r\n"
+                   L"\u2022 在流量历史查看日/月统计，在连接详情查看 IP 与速率。\r\n"
+                   L"\u2022 在单位设置中切换 Byte/bit、短模式及数值/单位空格。\r\n"
+                   L"\u2022 plugins\\ 中的插件配置也会递归纳入备份与还原。\r\n"
+                   L"\u2022 传感器采用 LibreHardwareMonitor 0.9.6.0，可选安装签名版 PawnIO。";
         if (bcp == L"zh-TW")
-            return L"\u2022 右鍵點擊浮動視窗或系統匣圖示即可開啟選項、面板、歷史流量與連線詳細資料。\r\n"
-                   L"\u2022 所有設定與 21 種語言切換都會即時儲存並套用，無需重新啟動程式。\r\n"
-                   L"\u2022 可自由拖曳浮動視窗，並開啟鎖定位置、滑鼠穿透或調整透明度。\r\n"
-                   L"\u2022 支援自訂字型、單項色彩、工作列圖表（長條/連續）及 Windows 11 小工具間距。\r\n"
-                   L"\u2022 最小化 (-) 收至工作列；關閉按鈕 (×) 可在主視窗 \u2192 其他功能中選擇最小化至系統匣或結束程式。\r\n"
-                   L"\u2022 預設儲存至程式資料夾（可攜模式），支援原子寫入 (.bak) 自動復原與 config-backup\\ 還原備份。\r\n"
-                   L"\u2022 點擊指標文字或顯示項目的任一列，對應色彩列會閃爍提示，單擊色塊即可更改色彩。\r\n"
-                   L"\u2022 透過主視窗 \u2192 其他功能 \u2192 備份... 可排程完整備份 (backup.env) 並依範圍選擇還原。\r\n"
-                   L"\u2022 硬體感測器使用 LibreHardwareMonitor 0.9.6.0（無舊版驅動程式誤判），CPU/主機板溫度可選裝 PawnIO。\r\n"
-                   L"\u2022 可在選擇網路連線中指定介面卡，並在 skins\\ 資料夾新增 .ini / .xml 面板。";
-        return L"\u2022 Right-click the floating window or tray icon to open Options, Skins, Traffic History, and Connection Details (even with other dialogs open).\r\n"
-               L"\u2022 All settings and switches across all 21 languages save and apply in real time without restarting.\r\n"
-               L"\u2022 Drag the floating window freely; enable Lock Window Position, Mouse Penetrate, or adjust opacity.\r\n"
-               L"\u2022 Customize fonts, per-item colors, taskbar usage graphs (Bars or Continuous), and Windows 11 Widgets spacing.\r\n"
-               L"\u2022 Minimize (-) sends Options to the taskbar; Close (×) is configurable in Main Window \u2192 Other Functions (tray by default or exit).\r\n"
-               L"\u2022 Save to program directory is the portable default with atomic (.bak) recovery and factory reset backups in config-backup\\.\r\n"
-               L"\u2022 Click any row in Metric Texts or Displayed Metrics to flash its matching row in Color Settings; single-click any swatch to edit it.\r\n"
-               L"\u2022 Use Main Window \u2192 Other Functions \u2192 Backup... to schedule full-app backups (backup.env) with selective per-window restore.\r\n"
-               L"\u2022 Hardware sensors use LibreHardwareMonitor 0.9.6.0 (no legacy drivers flagged by Defender); optional signed PawnIO for CPU/motherboard.\r\n"
-               L"\u2022 Pick specific adapters under Select Network Connections and place custom .ini / .xml skins inside skins\\.";
+            return L"\u2022 右鍵點擊小工具或系統匣圖示即可開啟選項、面板、歷史與詳細資料。\r\n"
+                   L"\u2022 所有設定與 21 種語言皆即時儲存套用，無需重新啟動。\r\n"
+                   L"\u2022 可自由拖曳小工具，或啟用鎖定位置與滑鼠穿透。\r\n"
+                   L"\u2022 在小工具分頁直接調整不透明度（10%–100%）與還原角落位置。\r\n"
+                   L"\u2022 在小工具分頁切換顯示更多資訊與縮寫指標名稱。\r\n"
+                   L"\u2022 在小工具其他功能中選擇預設角落與邊距（0.5–2.5 cm，預設 1.5 cm）。\r\n"
+                   L"\u2022 內建深色字型選擇器：小工具最大 50（自動縮放），工作列最大 15。\r\n"
+                   L"\u2022 在指標文字視窗中按兩下名稱即可自由重新命名。\r\n"
+                   L"\u2022 勾選指標文字中的「縮寫」可一鍵精簡長指標名稱。\r\n"
+                   L"\u2022 點擊文字、顯示項目或色彩列，其他已開啟視窗的對應列會同步閃爍。\r\n"
+                   L"\u2022 色彩設定單擊色塊即可編輯，還原預設可重設為白色。\r\n"
+                   L"\u2022 滑鼠懸停於選項、小工具或系統匣圖示皆顯示深色即時提示。\r\n"
+                   L"\u2022 在更換面板中可開啟隨 Windows 淺色/深色主題自動切換。\r\n"
+                   L"\u2022 將自訂面板（.ini / .xml）放入 skins\\ 資料夾即可使用。\r\n"
+                   L"\u2022 語言下拉選單位於一般設定 → 應用程式設定頂端。\r\n"
+                   L"\u2022 最小化 (-) 收至工作列；關閉按鈕 (×) 在其他選項中設定。\r\n"
+                   L"\u2022 主分頁與清單皆採用纖細的藍色捲動條。\r\n"
+                   L"\u2022 通知訊息位於一般設定中的其他選項上方。\r\n"
+                   L"\u2022 預設可攜模式儲存至程式資料夾，支援原子寫入與 .bak 自動復原。\r\n"
+                   L"\u2022 備份（預設 7 天、12:00、最多 10 份）使用 backup.env 支援選擇還原。\r\n"
+                   L"\u2022 更新器直連 GitHub，含藍色 % 進度列、SHA-256 驗證與自動取代。\r\n"
+                   L"\u2022 即使已是最新也可勾選強制更新，保留資料覆蓋重裝。\r\n"
+                   L"\u2022 透過「選擇網路連線」僅監控目前作用中的網卡。\r\n"
+                   L"\u2022 可自訂連按兩下動作（連線詳細資料、流量歷史或指定程式）。\r\n"
+                   L"\u2022 工作列支援橫向排列、數值靠右對齊與資源使用圖。\r\n"
+                   L"\u2022 Direct2D 需開啟透明背景並關閉自動符合工作列背景色。\r\n"
+                   L"\u2022 在流量歷史檢視日／月統計，在連線詳細資料檢視 IP 與速率。\r\n"
+                   L"\u2022 在單位設定中切換 Byte/bit、精簡模式及數值／單位空格。\r\n"
+                   L"\u2022 plugins\\ 中的外掛設定亦會遞迴納入備份與還原。\r\n"
+                   L"\u2022 感測器採用 LibreHardwareMonitor 0.9.6.0，可選裝簽章版 PawnIO。";
+        return L"\u2022 Right-click the widget or tray icon to open Options, Skins, Traffic History, and Details.\r\n"
+               L"\u2022 All settings and switches across 21 languages save and apply live without restarting.\r\n"
+               L"\u2022 Drag the widget freely or enable Lock Widget Position and Mouse Penetrate.\r\n"
+               L"\u2022 Adjust opacity (10%–100%) and reset corner position in the Desktop Widget tab.\r\n"
+               L"\u2022 Toggle Show more info and Abbreviate metric names right in the Desktop Widget tab.\r\n"
+               L"\u2022 Pick Default corner and Margin (0.5–2.5 cm; default 1.5 cm) under Widget → Other Functions.\r\n"
+               L"\u2022 Built-in dark font picker: up to 50 on Widget (auto-scaling) and up to 15 on Taskbar.\r\n"
+               L"\u2022 Double-click any name inside Metric Texts to rename it however you like.\r\n"
+               L"\u2022 Check Abbreviate next to Restore Default in Metric Texts to shorten long labels.\r\n"
+               L"\u2022 Click a row in Metric Texts, Displayed Metrics, or Colors to flash it in sibling dialogs.\r\n"
+               L"\u2022 Single-click any color swatch to edit it; Restore Default resets colors to white.\r\n"
+               L"\u2022 Dark hover tooltips appear live over options, the widget, and the system tray icon.\r\n"
+               L"\u2022 Enable automatic Windows light/dark theme switching inside Change Skin.\r\n"
+               L"\u2022 Place custom themes (.ini / .xml) inside the skins\\ folder to load them.\r\n"
+               L"\u2022 The Languages: selector sits at the top of General Settings → Application Settings.\r\n"
+               L"\u2022 Minimize (-) sends Options to the taskbar; configure Close (×) under Other Options.\r\n"
+               L"\u2022 Main tabs and lists use slim blue scrollbars for a cleaner workspace.\r\n"
+               L"\u2022 Notification Messages sit directly above Other Options in General Settings.\r\n"
+               L"\u2022 Save to program folder is the portable default with atomic (.bak) auto-recovery.\r\n"
+               L"\u2022 Backups (7 days, 12:00, max 10) use backup.env with selective restore and pre-reset copy.\r\n"
+               L"\u2022 Direct GitHub updater features a blue % bar, SHA-256 check, and auto file replacement.\r\n"
+               L"\u2022 Even when up to date, Force update reinstalls cleanly while preserving your settings.\r\n"
+               L"\u2022 Use Select Network Connections to monitor only your active adapter (Wi-Fi or Ethernet).\r\n"
+               L"\u2022 Customize double-click actions (Details, History, Task Manager, or a specific app).\r\n"
+               L"\u2022 Enable horizontal layout, right-aligned values, or usage graphs in Taskbar Metrics.\r\n"
+               L"\u2022 Direct2D rendering requires Transparent background on and auto taskbar color off.\r\n"
+               L"\u2022 Check daily/monthly usage in Traffic History and IPs/rates in Connection Details.\r\n"
+               L"\u2022 Switch Byte/bit, compact speed mode, and value/unit spacing in Unit Settings.\r\n"
+               L"\u2022 Drop plugins (.dll) into plugins\\; nested plugin configs are backed up automatically.\r\n"
+               L"\u2022 Sensors use LibreHardwareMonitor 0.9.6.0; optional signed PawnIO extends CPU/mobo readings.";
     }
 
     inline void GetResetFactoryTexts(CString& btnText, CString& confirmText, CString& doneText)
@@ -611,32 +1011,288 @@ namespace LocalizedExtras
             if (bcp == L"zh-TW") return L"主機板: ";
             return L"MBD: ";
         }
+        if (item == TDI_TODAY_TRAFFIC)
+        {
+            if (bcp == L"pt-BR" || bcp == L"pt-PT" || bcp.rfind(L"es", 0) == 0) return L"TRÁF: ";
+            if (bcp.rfind(L"fr", 0) == 0 || bcp.rfind(L"it", 0) == 0) return L"TRAF: ";
+            if (bcp.rfind(L"de", 0) == 0 || bcp == L"nl") return L"VERK: ";
+            if (bcp.rfind(L"ru", 0) == 0 || bcp.rfind(L"uk", 0) == 0) return L"ТРАФ: ";
+            if (bcp.rfind(L"pl", 0) == 0) return L"RUCH: ";
+            if (bcp.rfind(L"tr", 0) == 0) return L"TRF: ";
+            if (bcp.rfind(L"hu", 0) == 0) return L"FORG: ";
+            if (bcp.rfind(L"sl", 0) == 0) return L"PROM: ";
+            if (bcp.rfind(L"he", 0) == 0) return L"תעבורה: ";
+            if (bcp.rfind(L"vi", 0) == 0) return L"L.LƯỢNG: ";
+            if (bcp.rfind(L"ja", 0) == 0) return L"通信量: ";
+            if (bcp.rfind(L"ko", 0) == 0) return L"트래픽: ";
+            if (bcp == L"zh-CN" || bcp == L"zh-TW") return L"流量: ";
+            return L"TRAF: ";
+        }
+        if (item == TDI_CPU_FREQ)
+        {
+            if (bcp == L"pt-BR" || bcp == L"pt-PT" || bcp.rfind(L"it", 0) == 0) return L"FREQ. CPU: ";
+            if (bcp.rfind(L"es", 0) == 0) return L"FREC. CPU: ";
+            if (bcp.rfind(L"fr", 0) == 0) return L"FRÉQ. CPU: ";
+            if (bcp.rfind(L"de", 0) == 0) return L"CPU-TAKT: ";
+            if (bcp == L"nl") return L"CPU-FRQ: ";
+            if (bcp.rfind(L"ru", 0) == 0 || bcp.rfind(L"uk", 0) == 0) return L"CPU ЧАСТ: ";
+            if (bcp.rfind(L"pl", 0) == 0) return L"CZĘST. CPU: ";
+            if (bcp.rfind(L"tr", 0) == 0) return L"CPU FREK: ";
+            if (bcp.rfind(L"hu", 0) == 0) return L"CPU ÓRA: ";
+            if (bcp.rfind(L"sl", 0) == 0) return L"FREK. CPU: ";
+            if (bcp.rfind(L"he", 0) == 0) return L"תדר CPU: ";
+            if (bcp.rfind(L"vi", 0) == 0) return L"XUNG CPU: ";
+            if (bcp.rfind(L"ja", 0) == 0) return L"CPU周波数: ";
+            if (bcp.rfind(L"ko", 0) == 0) return L"CPU 클럭: ";
+            if (bcp == L"zh-CN") return L"CPU频率: ";
+            if (bcp == L"zh-TW") return L"CPU頻率: ";
+            return L"CPU FRQ: ";
+        }
         return CommonDisplayItem(item).DefaultString(true);
+    }
+
+    inline const wchar_t* GetAbbreviateShortLabel()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR" || bcp == L"pt-PT") return L"Abreviar";
+        if (bcp.rfind(L"es", 0) == 0) return L"Abreviar";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Abréger";
+        if (bcp.rfind(L"de", 0) == 0) return L"Abkürzen";
+        if (bcp.rfind(L"it", 0) == 0) return L"Abbrevia";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Afkorten";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Сократить";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Скоротити";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Skróć";
+        if (bcp.rfind(L"tr", 0) == 0) return L"Kısalt";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Rövidítés";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Skrajšaj";
+        if (bcp.rfind(L"he", 0) == 0) return L"קצר";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Viết tắt";
+        if (bcp.rfind(L"ja", 0) == 0) return L"略称";
+        if (bcp.rfind(L"ko", 0) == 0) return L"약어";
+        if (bcp == L"zh-CN") return L"缩写";
+        if (bcp == L"zh-TW") return L"縮寫";
+        return L"Abbreviate";
+    }
+
+    inline CString GetDisplayedMetricsTitle(bool is_desktop)
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR" || bcp == L"pt-PT")
+            return is_desktop ? L"Métricas Exibidas \"Área de Trabalho\"" : L"Métricas Exibidas \"Barra de Tarefas\"";
+        if (bcp.rfind(L"es", 0) == 0)
+            return is_desktop ? L"Métricas Mostradas \"Escritorio\"" : L"Métricas Mostradas \"Barra de Tareas\"";
+        if (bcp.rfind(L"fr", 0) == 0)
+            return is_desktop ? L"Métriques Affichées \"Bureau\"" : L"Métriques Affichées \"Barre des Tâches\"";
+        if (bcp.rfind(L"de", 0) == 0)
+            return is_desktop ? L"Angezeigte Metriken \"Desktop\"" : L"Angezeigte Metriken \"Taskleiste\"";
+        if (bcp.rfind(L"it", 0) == 0)
+            return is_desktop ? L"Metriche Visualizzate \"Desktop\"" : L"Metriche Visualizzate \"Barra Applicazioni\"";
+        if (bcp.rfind(L"nl", 0) == 0)
+            return is_desktop ? L"Weergegeven Metrieken \"Bureaublad\"" : L"Weergegeven Metrieken \"Taakbalk\"";
+        if (bcp.rfind(L"ru", 0) == 0)
+            return is_desktop ? L"Отображаемые Метрики \"Рабочий Стол\"" : L"Отображаемые Метрики \"Панель Задач\"";
+        if (bcp.rfind(L"uk", 0) == 0)
+            return is_desktop ? L"Відображувані Метрики \"Робочий Стіл\"" : L"Відображувані Метрики \"Панель Завдань\"";
+        if (bcp.rfind(L"pl", 0) == 0)
+            return is_desktop ? L"Wyświetlane Metryki \"Pulpit\"" : L"Wyświetlane Metryki \"Pasek Zadań\"";
+        if (bcp.rfind(L"tr", 0) == 0)
+            return is_desktop ? L"Gösterilen Metrikler \"Masaüstü\"" : L"Gösterilen Metrikler \"Görev Çubuğu\"";
+        if (bcp.rfind(L"hu", 0) == 0)
+            return is_desktop ? L"Megjelenített Metrikák \"Asztal\"" : L"Megjelenített Metrikák \"Tálca\"";
+        if (bcp.rfind(L"sl", 0) == 0)
+            return is_desktop ? L"Prikazane Meritve \"Namizje\"" : L"Prikazane Meritve \"Opravilna Vrstica\"";
+        if (bcp.rfind(L"he", 0) == 0)
+            return is_desktop ? L"מדדים מוצגים \"שולחן עבודה\"" : L"מדדים מוצגים \"שורת המשימות\"";
+        if (bcp.rfind(L"vi", 0) == 0)
+            return is_desktop ? L"Chỉ Số Hiển Thị \"Màn Hình Nền\"" : L"Chỉ Số Hiển Thị \"Thanh Tác Vụ\"";
+        if (bcp.rfind(L"ja", 0) == 0)
+            return is_desktop ? L"表示項目 \"デスクトップ\"" : L"表示項目 \"タスクバー\"";
+        if (bcp.rfind(L"ko", 0) == 0)
+            return is_desktop ? L"표시할 지표 \"바탕 화면\"" : L"표시할 지표 \"작업 표시줄\"";
+        if (bcp == L"zh-CN")
+            return is_desktop ? L"显示项目 \"桌面\"" : L"显示项目 \"任务栏\"";
+        if (bcp == L"zh-TW")
+            return is_desktop ? L"顯示項目 \"桌面\"" : L"顯示項目 \"工作列\"";
+        return is_desktop ? L"Displayed Metrics \"Desktop\"" : L"Displayed Metrics \"Taskbar\"";
+    }
+
+    inline CString GetMetricTextsTitle(bool is_desktop)
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR" || bcp == L"pt-PT")
+            return is_desktop ? L"Textos das Métricas \"Área de Trabalho\"" : L"Textos das Métricas \"Barra de Tarefas\"";
+        if (bcp.rfind(L"es", 0) == 0)
+            return is_desktop ? L"Textos de Métricas \"Escritorio\"" : L"Textos de Métricas \"Barra de Tareas\"";
+        if (bcp.rfind(L"fr", 0) == 0)
+            return is_desktop ? L"Textes des Métriques \"Bureau\"" : L"Textes des Métriques \"Barre des Tâches\"";
+        if (bcp.rfind(L"de", 0) == 0)
+            return is_desktop ? L"Messwerttexte \"Desktop\"" : L"Messwerttexte \"Taskleiste\"";
+        if (bcp.rfind(L"it", 0) == 0)
+            return is_desktop ? L"Testi delle Metriche \"Desktop\"" : L"Testi delle Metriche \"Barra Applicazioni\"";
+        if (bcp.rfind(L"nl", 0) == 0)
+            return is_desktop ? L"Metriekteksten \"Bureaublad\"" : L"Metriekteksten \"Taakbalk\"";
+        if (bcp.rfind(L"ru", 0) == 0)
+            return is_desktop ? L"Тексты Метрик \"Рабочий Стол\"" : L"Тексты Метрик \"Панель Задач\"";
+        if (bcp.rfind(L"uk", 0) == 0)
+            return is_desktop ? L"Тексти Метрик \"Робочий Стіл\"" : L"Тексти Метрик \"Панель Завдань\"";
+        if (bcp.rfind(L"pl", 0) == 0)
+            return is_desktop ? L"Teksty Metryk \"Pulpit\"" : L"Teksty Metryk \"Pasek Zadań\"";
+        if (bcp.rfind(L"tr", 0) == 0)
+            return is_desktop ? L"Metrik Metinleri \"Masaüstü\"" : L"Metrik Metinleri \"Görev Çubuğu\"";
+        if (bcp.rfind(L"hu", 0) == 0)
+            return is_desktop ? L"Metrikaszövegek \"Asztal\"" : L"Metrikaszövegek \"Tálca\"";
+        if (bcp.rfind(L"sl", 0) == 0)
+            return is_desktop ? L"Besedila Meritev \"Namizje\"" : L"Besedila Meritev \"Opravilna Vrstica\"";
+        if (bcp.rfind(L"he", 0) == 0)
+            return is_desktop ? L"טקסטי מדדים \"שולחן עבודה\"" : L"טקסטי מדדים \"שורת המשימות\"";
+        if (bcp.rfind(L"vi", 0) == 0)
+            return is_desktop ? L"Văn Bản Chỉ Số \"Màn Hình Nền\"" : L"Văn Bản Chỉ Số \"Thanh Tác Vụ\"";
+        if (bcp.rfind(L"ja", 0) == 0)
+            return is_desktop ? L"指標テキスト \"デスクトップ\"" : L"指標テキスト \"タスクバー\"";
+        if (bcp.rfind(L"ko", 0) == 0)
+            return is_desktop ? L"지표 텍스트 \"바탕 화면\"" : L"지표 텍스트 \"작업 표시줄\"";
+        if (bcp == L"zh-CN")
+            return is_desktop ? L"指标文本 \"桌面\"" : L"指标文本 \"任务栏\"";
+        if (bcp == L"zh-TW")
+            return is_desktop ? L"指標文字 \"桌面\"" : L"指標文字 \"工作列\"";
+        return is_desktop ? L"Metric Texts \"Desktop\"" : L"Metric Texts \"Taskbar\"";
+    }
+
+    inline CString GetMetricColorsTitle(bool is_desktop)
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR")
+            return is_desktop ? L"Configurações de Cor das Métricas \"Área de Trabalho\"" : L"Configurações de Cor das Métricas \"Barra de Tarefas\"";
+        if (bcp == L"pt-PT")
+            return is_desktop ? L"Definições de Cor das Métricas \"Área de Trabalho\"" : L"Definições de Cor das Métricas \"Barra de Tarefas\"";
+        if (bcp.rfind(L"es", 0) == 0)
+            return is_desktop ? L"Configuración de Color de Métricas \"Escritorio\"" : L"Configuración de Color de Métricas \"Barra de Tareas\"";
+        if (bcp.rfind(L"fr", 0) == 0)
+            return is_desktop ? L"Couleurs des Métriques \"Bureau\"" : L"Couleurs des Métriques \"Barre des Tâches\"";
+        if (bcp.rfind(L"de", 0) == 0)
+            return is_desktop ? L"Metrik-Farbeinstellungen \"Desktop\"" : L"Metrik-Farbeinstellungen \"Taskleiste\"";
+        if (bcp.rfind(L"it", 0) == 0)
+            return is_desktop ? L"Impostazioni Colore Metriche \"Desktop\"" : L"Impostazioni Colore Metriche \"Barra Applicazioni\"";
+        if (bcp.rfind(L"nl", 0) == 0)
+            return is_desktop ? L"Metriekkleurinstellingen \"Bureaublad\"" : L"Metriekkleurinstellingen \"Taakbalk\"";
+        if (bcp.rfind(L"ru", 0) == 0)
+            return is_desktop ? L"Настройки Цвета Метрик \"Рабочий Стол\"" : L"Настройки Цвета Метрик \"Панель Задач\"";
+        if (bcp.rfind(L"uk", 0) == 0)
+            return is_desktop ? L"Налаштування Кольору Метрик \"Робочий Стіл\"" : L"Налаштування Кольору Метрик \"Панель Завдань\"";
+        if (bcp.rfind(L"pl", 0) == 0)
+            return is_desktop ? L"Ustawienia Koloru Metryk \"Pulpit\"" : L"Ustawienia Koloru Metryk \"Pasek Zadań\"";
+        if (bcp.rfind(L"tr", 0) == 0)
+            return is_desktop ? L"Metrik Renk Ayarları \"Masaüstü\"" : L"Metrik Renk Ayarları \"Görev Çubuğu\"";
+        if (bcp.rfind(L"hu", 0) == 0)
+            return is_desktop ? L"Metrika Színbeállításai \"Asztal\"" : L"Metrika Színbeállításai \"Tálca\"";
+        if (bcp.rfind(L"sl", 0) == 0)
+            return is_desktop ? L"Nastavitve Barve Meritev \"Namizje\"" : L"Nastavitve Barve Meritev \"Opravilna Vrstica\"";
+        if (bcp.rfind(L"he", 0) == 0)
+            return is_desktop ? L"הגדרות צבע מדדים \"שולחן עבודה\"" : L"הגדרות צבע מדדים \"שורת המשימות\"";
+        if (bcp.rfind(L"vi", 0) == 0)
+            return is_desktop ? L"Cài Đặt Màu Chỉ Số \"Màn Hình Nền\"" : L"Cài Đặt Màu Chỉ Số \"Thanh Tác Vụ\"";
+        if (bcp == L"zh-CN")
+            return is_desktop ? L"指标颜色设置 \"桌面\"" : L"指标颜色设置 \"任务栏\"";
+        if (bcp == L"zh-TW")
+            return is_desktop ? L"指標色彩設定 \"桌面\"" : L"指標色彩設定 \"工作列\"";
+        if (bcp.rfind(L"ja", 0) == 0)
+            return is_desktop ? L"項目色の設定 \"デスクトップ\"" : L"項目色の設定 \"タスクバー\"";
+        if (bcp.rfind(L"ko", 0) == 0)
+            return is_desktop ? L"지표 색상 설정 \"바탕 화면\"" : L"지표 색상 설정 \"작업 표시줄\"";
+        return is_desktop ? L"Metric Color Settings \"Desktop\"" : L"Metric Color Settings \"Taskbar\"";
+    }
+
+    inline CString GetMetricOptionsMenuLabel(bool is_desktop)
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR" || bcp == L"pt-PT")
+            return is_desktop ? L"Opções de Métricas \"Área de Trabalho\"" : L"Opções de Métricas \"Barra de Tarefas\"";
+        if (bcp.rfind(L"es", 0) == 0)
+            return is_desktop ? L"Opciones de Métricas \"Escritorio\"" : L"Opciones de Métricas \"Barra de Tareas\"";
+        if (bcp.rfind(L"fr", 0) == 0)
+            return is_desktop ? L"Options de Métriques \"Bureau\"" : L"Options de Métriques \"Barre des Tâches\"";
+        if (bcp.rfind(L"de", 0) == 0)
+            return is_desktop ? L"Metrik-Optionen \"Desktop\"" : L"Metrik-Optionen \"Taskleiste\"";
+        if (bcp.rfind(L"it", 0) == 0)
+            return is_desktop ? L"Opzioni Metriche \"Desktop\"" : L"Opzioni Metriche \"Barra Applicazioni\"";
+        if (bcp.rfind(L"nl", 0) == 0)
+            return is_desktop ? L"Metriekopties \"Bureaublad\"" : L"Metriekopties \"Taakbalk\"";
+        if (bcp.rfind(L"ru", 0) == 0)
+            return is_desktop ? L"Параметры Метрик \"Рабочий Стол\"" : L"Параметры Метрик \"Панель Задач\"";
+        if (bcp.rfind(L"uk", 0) == 0)
+            return is_desktop ? L"Параметри Метрик \"Робочий Стіл\"" : L"Параметри Метрик \"Панель Завдань\"";
+        if (bcp.rfind(L"pl", 0) == 0)
+            return is_desktop ? L"Opcje Metryk \"Pulpit\"" : L"Opcje Metryk \"Pasek Zadań\"";
+        if (bcp.rfind(L"tr", 0) == 0)
+            return is_desktop ? L"Metrik Seçenekleri \"Masaüstü\"" : L"Metrik Seçenekleri \"Görev Çubuğu\"";
+        if (bcp.rfind(L"hu", 0) == 0)
+            return is_desktop ? L"Metrikabeállítások \"Asztal\"" : L"Metrikabeállítások \"Tálca\"";
+        if (bcp.rfind(L"sl", 0) == 0)
+            return is_desktop ? L"Možnosti Meritev \"Namizje\"" : L"Možnosti Meritev \"Opravilna Vrstica\"";
+        if (bcp.rfind(L"he", 0) == 0)
+            return is_desktop ? L"אפשרויות מדדים \"שולחן עבודה\"" : L"אפשרויות מדדים \"שורת המשימות\"";
+        if (bcp.rfind(L"vi", 0) == 0)
+            return is_desktop ? L"Tùy Chọn Chỉ Số \"Màn Hình Nền\"" : L"Tùy Chọn Chỉ Số \"Thanh Tác Vụ\"";
+        if (bcp == L"zh-CN")
+            return is_desktop ? L"指标选项 \"桌面\"" : L"指标选项 \"任务栏\"";
+        if (bcp == L"zh-TW")
+            return is_desktop ? L"指標選項 \"桌面\"" : L"指標選項 \"工作列\"";
+        if (bcp.rfind(L"ja", 0) == 0)
+            return is_desktop ? L"項目オプション \"デスクトップ\"" : L"項目オプション \"タスクバー\"";
+        if (bcp.rfind(L"ko", 0) == 0)
+            return is_desktop ? L"지표 옵션 \"바탕 화면\"" : L"지표 옵션 \"작업 표시줄\"";
+        return is_desktop ? L"Metric Options \"Desktop\"" : L"Metric Options \"Taskbar\"";
+    }
+
+    inline CString StripQuotedScope(const CString& s)
+    {
+        int q = s.Find(L'"');
+        if (q > 0)
+        {
+            CString out = s.Left(q);
+            out.TrimRight();
+            return out;
+        }
+        return s;
+    }
+
+    inline std::wstring GetScopeName(bool is_desktop)
+    {
+        CString lbl = GetMetricOptionsMenuLabel(is_desktop);
+        int q1 = lbl.Find(L'"');
+        if (q1 >= 0)
+        {
+            int q2 = lbl.Find(L'"', q1 + 1);
+            if (q2 > q1)
+                return std::wstring(lbl.Mid(q1 + 1, q2 - q1 - 1).GetString());
+        }
+        return is_desktop ? L"Desktop" : L"Taskbar";
     }
 
     inline const wchar_t* GetWindowColorMenuLabel()
     {
         const std::wstring bcp = CurrentBcp47();
-        if (bcp == L"pt-BR") return L"Configurações de Cor da Janela...";
-        if (bcp == L"pt-PT") return L"Definições de Cor da Janela...";
-        if (bcp.rfind(L"es", 0) == 0) return L"Configuración de Color de Ventana...";
-        if (bcp.rfind(L"fr", 0) == 0) return L"Couleurs de la Fenêtre...";
-        if (bcp.rfind(L"de", 0) == 0) return L"Fensterfarbeinstellungen...";
-        if (bcp.rfind(L"it", 0) == 0) return L"Impostazioni Colore Finestra...";
-        if (bcp.rfind(L"nl", 0) == 0) return L"Vensterkleurinstellingen...";
-        if (bcp.rfind(L"ru", 0) == 0) return L"Настройки Цвета Окна...";
-        if (bcp.rfind(L"uk", 0) == 0) return L"Налаштування Кольору Вікна...";
-        if (bcp.rfind(L"pl", 0) == 0) return L"Ustawienia Koloru Okna...";
-        if (bcp.rfind(L"tr", 0) == 0) return L"Pencere Renk Ayarları...";
-        if (bcp.rfind(L"hu", 0) == 0) return L"Ablak Színbeállításai...";
-        if (bcp.rfind(L"sl", 0) == 0) return L"Nastavitve Barve Okna...";
-        if (bcp.rfind(L"he", 0) == 0) return L"הגדרות צבע חלון...";
-        if (bcp.rfind(L"vi", 0) == 0) return L"Cài Đặt Màu Cửa Sổ...";
-        if (bcp == L"zh-CN") return L"窗口颜色设置...";
-        if (bcp == L"zh-TW") return L"視窗色彩設定...";
-        if (bcp.rfind(L"ja", 0) == 0) return L"ウィンドウ色の設定...";
-        if (bcp.rfind(L"ko", 0) == 0) return L"창 색상 설정...";
-        return L"Window Color Settings...";
+        if (bcp == L"pt-BR") return L"Configurações de Cor das Métricas...";
+        if (bcp == L"pt-PT") return L"Definições de Cor das Métricas...";
+        if (bcp.rfind(L"es", 0) == 0) return L"Configuración de Color de Métricas...";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Couleurs des Métriques...";
+        if (bcp.rfind(L"de", 0) == 0) return L"Metrik-Farbeinstellungen...";
+        if (bcp.rfind(L"it", 0) == 0) return L"Impostazioni Colore Metriche...";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Metriekkleurinstellingen...";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Настройки Цвета Метрик...";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Налаштування Кольору Метрик...";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Ustawienia Koloru Metryk...";
+        if (bcp.rfind(L"tr", 0) == 0) return L"Metrik Renk Ayarları...";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Metrika Színbeállításai...";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Nastavitve Barve Meritev...";
+        if (bcp.rfind(L"he", 0) == 0) return L"הגדרות צבע מדדים...";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Cài Đặt Màu Chỉ Số...";
+        if (bcp == L"zh-CN") return L"指标颜色设置...";
+        if (bcp == L"zh-TW") return L"指標色彩設定...";
+        if (bcp.rfind(L"ja", 0) == 0) return L"項目色の設定...";
+        if (bcp.rfind(L"ko", 0) == 0) return L"지표 색상 설정...";
+        return L"Metric Color Settings...";
     }
 
     struct BackupTexts
@@ -681,7 +1337,7 @@ namespace LocalizedExtras
         if (bcp == L"pt-BR") return {
             L"Backup...", L"Configurações de Backup", L"Agendamento Automático",
             L"Ativar backup automático", L"Frequência (dias):", L"Horário (HH:MM):", L"Máximo de backups:",
-            L"Escopo do Backup (janelas e dados)", L"Janela Principal", L"Barra de Tarefas",
+            L"Escopo do Backup (janelas e dados)", L"Widget Área de Trabalho", L"Métricas Barra de Tarefas",
             L"Configurações Gerais e Idioma", L"Histórico de Tráfego",
             L"Data / Hora", L"Escopo", L"Tamanho",
             L"Criar Backup Agora", L"Restaurar Selecionado", L"Abrir Pasta", L"Excluir", L"Fechar",
@@ -697,7 +1353,7 @@ namespace LocalizedExtras
         if (bcp == L"pt-PT") return {
             L"Cópia de segurança...", L"Definições de Cópia de Segurança", L"Agendamento Automático",
             L"Ativar cópia de segurança automática", L"Frequência (dias):", L"Hora (HH:MM):", L"Máximo de cópias:",
-            L"Âmbito da Cópia (janelas e dados)", L"Janela Principal", L"Barra de Tarefas",
+            L"Âmbito da Cópia (janelas e dados)", L"Widget Ambiente de Trabalho", L"Métricas Barra de Tarefas",
             L"Definições Gerais e Idioma", L"Histórico de Tráfego",
             L"Data / Hora", L"Âmbito", L"Tamanho",
             L"Criar Cópia Agora", L"Restaurar Selecionada", L"Abrir Pasta", L"Eliminar", L"Fechar",
@@ -985,7 +1641,7 @@ namespace LocalizedExtras
         return {
             L"Backup...", L"Backup Settings", L"Automatic Schedule",
             L"Enable automatic backup", L"Frequency (days):", L"Time (HH:MM):", L"Max backups:",
-            L"Backup Scope (windows & data)", L"Main Window", L"Taskbar",
+            L"Backup Scope (windows & data)", L"Desktop Widget", L"Taskbar Metrics",
             L"General Settings & Language", L"Traffic History",
             L"Date / Time", L"Scope", L"Size",
             L"Create Backup Now", L"Restore Selected", L"Open Folder", L"Delete", L"Close",
@@ -1046,43 +1702,1789 @@ namespace LocalizedExtras
     {
         std::wstring bcp = theApp.m_str_table.GetLanguageInfo().bcp_47;
         if (bcp == L"pt-PT")
-            return shown ? L"Ocultar Widgets do Ambiente de Trabalho" : L"Mostrar Widgets no Ambiente de Trabalho";
+            return shown ? L"Ocultar Widget do Ambiente de Trabalho" : L"Mostrar Widget no Ambiente de Trabalho";
         if (bcp == L"pt-BR" || bcp.rfind(L"pt", 0) == 0)
-            return shown ? L"Ocultar Widgets da Área de Trabalho" : L"Mostrar Widgets na Área de Trabalho";
+            return shown ? L"Ocultar Widget da Área de Trabalho" : L"Mostrar Widget na Área de Trabalho";
         if (bcp.rfind(L"zh-TW", 0) == 0 || bcp.rfind(L"zh-HK", 0) == 0 || bcp.rfind(L"zh-Hant", 0) == 0)
             return shown ? L"隱藏桌面小工具" : L"顯示桌面小工具";
         if (bcp.rfind(L"zh", 0) == 0)
             return shown ? L"隐藏桌面小组件" : L"显示桌面小组件";
         if (bcp.rfind(L"es", 0) == 0)
-            return shown ? L"Ocultar Widgets del Escritorio" : L"Mostrar Widgets en el Escritorio";
+            return shown ? L"Ocultar Widget del Escritorio" : L"Mostrar Widget en el Escritorio";
         if (bcp.rfind(L"fr", 0) == 0)
-            return shown ? L"Masquer les Widgets du Bureau" : L"Afficher les Widgets sur le Bureau";
+            return shown ? L"Masquer le Widget du Bureau" : L"Afficher le Widget sur le Bureau";
         if (bcp.rfind(L"de", 0) == 0)
-            return shown ? L"Desktop-Widgets ausblenden" : L"Desktop-Widgets anzeigen";
+            return shown ? L"Desktop-Widget ausblenden" : L"Desktop-Widget anzeigen";
         if (bcp.rfind(L"it", 0) == 0)
             return shown ? L"Nascondi Widget dal Desktop" : L"Mostra Widget sul Desktop";
         if (bcp.rfind(L"nl", 0) == 0)
-            return shown ? L"Bureaubladwidgets verbergen" : L"Bureaubladwidgets tonen";
+            return shown ? L"Bureaubladwidget verbergen" : L"Bureaubladwidget tonen";
         if (bcp.rfind(L"ru", 0) == 0)
-            return shown ? L"Скрыть виджеты с рабочего стола" : L"Показать виджеты на рабочем столе";
+            return shown ? L"Скрыть виджет с рабочего стола" : L"Показать виджет на рабочем столе";
         if (bcp.rfind(L"uk", 0) == 0)
-            return shown ? L"Приховати віджети з робочого столу" : L"Показати віджети на робочому столі";
+            return shown ? L"Приховати віджет з робочого столу" : L"Показати віджет на робочому столі";
         if (bcp.rfind(L"pl", 0) == 0)
-            return shown ? L"Ukryj widżety z pulpitu" : L"Pokaż widżety na pulpicie";
+            return shown ? L"Ukryj widżet z pulpitu" : L"Pokaż widżet na pulpicie";
         if (bcp.rfind(L"tr", 0) == 0)
-            return shown ? L"Masaüstü Widget'larını Gizle" : L"Masaüstü Widget'larını Göster";
+            return shown ? L"Masaüstü Widget'ını Gizle" : L"Masaüstü Widget'ını Göster";
         if (bcp.rfind(L"hu", 0) == 0)
-            return shown ? L"Asztali widgetek elrejtése" : L"Asztali widgetek megjelenítése";
+            return shown ? L"Asztali widget elrejtése" : L"Asztali widget megjelenítése";
         if (bcp.rfind(L"sl", 0) == 0)
-            return shown ? L"Skrij gradnike z namizja" : L"Prikaži gradnike na namizju";
+            return shown ? L"Skrij gradnik z namizja" : L"Prikaži gradnik na namizju";
         if (bcp.rfind(L"he", 0) == 0)
-            return shown ? L"הסתר ווידג'טים משולחן העבודה" : L"הצג ווידג'טים בשולחן העבודה";
+            return shown ? L"הסתר ווידג'ט משולחן העבודה" : L"הצג ווידג'ט בשולחן העבודה";
         if (bcp.rfind(L"vi", 0) == 0)
             return shown ? L"Ẩn tiện ích khỏi màn hình nền" : L"Hiện tiện ích trên màn hình nền";
         if (bcp.rfind(L"ja", 0) == 0)
             return shown ? L"デスクトップウィジェットを非表示" : L"デスクトップウィジェットを表示";
         if (bcp.rfind(L"ko", 0) == 0)
             return shown ? L"바탕 화면 위젯 숨기기" : L"바탕 화면 위젯 표시";
-        return shown ? L"Hide Desktop Widgets" : L"Show Desktop Widgets";
+        return shown ? L"Hide Desktop Widget" : L"Show Desktop Widget";
+    }
+
+    inline const wchar_t* GetOtherOptionsTitle()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR" || bcp == L"pt-PT" || bcp.rfind(L"pt", 0) == 0) return L"Outras Opções";
+        if (bcp.rfind(L"es", 0) == 0) return L"Otras Opciones";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Autres Options";
+        if (bcp.rfind(L"de", 0) == 0) return L"Weitere Optionen";
+        if (bcp.rfind(L"it", 0) == 0) return L"Altre Opzioni";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Overige Opties";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Inne Opcje";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Другие Параметры";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Інші Параметри";
+        if (bcp.rfind(L"tr", 0) == 0) return L"Diğer Seçenekler";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Egyéb Beállítások";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Druge Možnosti";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Tùy Chọn Khác";
+        if (bcp.rfind(L"he", 0) == 0) return L"אפשרויות נוספות";
+        if (bcp.rfind(L"ja", 0) == 0) return L"その他のオプション";
+        if (bcp.rfind(L"ko", 0) == 0) return L"기타 옵션";
+        if (bcp.rfind(L"zh-TW", 0) == 0 || bcp.rfind(L"zh-HK", 0) == 0 || bcp.rfind(L"zh-Hant", 0) == 0) return L"其他選項";
+        if (bcp.rfind(L"zh", 0) == 0) return L"其他选项";
+        return L"Other Options";
+    }
+
+    struct UiTips
+    {
+        const wchar_t* skin;
+        const wchar_t* icon;
+        const wchar_t* history;
+        const wchar_t* plugins;
+        const wchar_t* reset_factory;
+        const wchar_t* backup;
+        const wchar_t* close_action;
+        const wchar_t* widget_font;
+        const wchar_t* widget_font_sz;
+        const wchar_t* widget_reset_skin;
+        const wchar_t* widget_each_color;
+        const wchar_t* widget_ontop;
+        const wchar_t* widget_penetrate;
+        const wchar_t* widget_lock;
+        const wchar_t* widget_outborder;
+        const wchar_t* widget_fullscreen;
+        const wchar_t* tb_font;
+        const wchar_t* tb_font_sz;
+        const wchar_t* tb_items;
+        const wchar_t* tb_texts;
+        const wchar_t* tb_win11;
+        const wchar_t* tb_horiz;
+        const wchar_t* gen_check_upd;
+        const wchar_t* gen_open_cfg;
+        const wchar_t* gen_select_conn;
+        const wchar_t* gen_lang;
+        const wchar_t* gen_hw_sensor;
+    };
+
+    inline UiTips GetUiTips()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return {
+            L"Trocar o tema visual (skin) do widget flutuante.",
+            L"Trocar o ícone exibido na bandeja do sistema (barra de tarefas).",
+            L"Abrir o histórico diário de tráfego de rede em lista e calendário.",
+            L"Gerenciar e configurar plugins instalados na pasta plugins\\.",
+            L"Restaurar todas as configurações para o padrão de fábrica (salva backup antes em config-backup\\).",
+            L"Abrir o gerenciador de backups automáticos e manuais (backup.env).",
+            L"Definir se o botão Fechar (×) minimiza para a bandeja ou encerra o programa.",
+            L"Escolher a fonte do widget (tamanho até 50, com redimensionamento automático).",
+            L"Tamanho da fonte do widget (5 a 50; o widget cresce proporcionalmente).",
+            L"Restaurar a fonte e as cores originais da skin atual.",
+            L"Permitir definir uma cor individual para cada métrica do widget.",
+            L"Manter o widget sempre visível acima das demais janelas.",
+            L"Ignorar cliques do mouse no widget (desative pelo ícone da bandeja).",
+            L"Impedir mover o widget acidentalmente na área de trabalho.",
+            L"Permitir posicionar o widget parcialmente fora das bordas da tela.",
+            L"Ocultar o widget automaticamente em jogos ou vídeos em tela cheia.",
+            L"Escolher a fonte das métricas na barra de tarefas (máximo 15).",
+            L"Tamanho da fonte na barra de tarefas (5 a 15).",
+            L"Escolher e reordenar quais métricas aparecem na barra de tarefas.",
+            L"Personalizar o texto exibido antes de cada métrica na barra de tarefas (dê dois cliques no nome para renomear).",
+            L"Ajustar alinhamento e espaço para Widgets na barra de tarefas do Windows 11.",
+            L"Exibir todas as métricas lado a lado em uma única linha horizontal.",
+            L"Verificar agora se existe uma nova versão disponível no GitHub.",
+            L"Abrir a pasta onde os arquivos de configuração estão salvos.",
+            L"Escolher quais adaptadores de rede serão monitorados.",
+            L"Alterar o idioma da interface em tempo real (21 idiomas).",
+            L"Ativar leitura de temperatura/uso deste componente via LibreHardwareMonitor."
+        };
+        if (bcp == L"pt-PT") return {
+            L"Mudar o tema visual (skin) do widget flutuante.",
+            L"Mudar o ícone apresentado na área de notificação (barra de tarefas).",
+            L"Abrir o histórico diário de tráfego de rede em lista e calendário.",
+            L"Gerir e configurar plugins instalados na pasta plugins\\.",
+            L"Repor todas as definições para os valores de fábrica (guarda cópia em config-backup\\).",
+            L"Abrir o gestor de cópias de segurança automáticas e manuais (backup.env).",
+            L"Definir se o botão Fechar (×) minimiza para a área de notificação ou sai.",
+            L"Escolher o tipo de letra do widget (até 50, com escala automática).",
+            L"Tamanho da letra do widget (5 a 50; o widget cresce proporcionalmente).",
+            L"Repor o tipo de letra e cores originais da skin atual.",
+            L"Definir uma cor individual para cada métrica do widget.",
+            L"Manter o widget sempre visível acima das outras janelas.",
+            L"Ignorar cliques do rato no widget (desative pela área de notificação).",
+            L"Impedir mover o widget acidentalmente no ambiente de trabalho.",
+            L"Permitir posicionar o widget parcialmente fora das bordas do ecrã.",
+            L"Ocultar o widget automaticamente em aplicações em ecrã inteiro.",
+            L"Escolher o tipo de letra na barra de tarefas (máximo 15).",
+            L"Tamanho da letra na barra de tarefas (5 a 15).",
+            L"Escolher e reordenar as métricas apresentadas na barra de tarefas.",
+            L"Personalizar o texto apresentado em cada métrica da barra de tarefas (dê dois cliques no nome para renomear).",
+            L"Ajustar o alinhamento e espaço para Widgets no Windows 11.",
+            L"Apresentar todas as métricas lado a lado numa única linha.",
+            L"Procurar agora novas versões disponíveis no GitHub.",
+            L"Abrir a pasta onde os ficheiros de configuração são guardados.",
+            L"Escolher os adaptadores de rede a monitorizar.",
+            L"Alterar o idioma da interface em tempo real (21 idiomas).",
+            L"Ativar leitura deste sensor através do LibreHardwareMonitor."
+        };
+        if (bcp.rfind(L"es", 0) == 0) return {
+            L"Cambiar el tema visual (skin) del widget flotante.",
+            L"Cambiar el icono mostrado en la bandeja del sistema.",
+            L"Abrir el historial diario de tráfico de red.",
+            L"Administrar y configurar los plugins instalados en plugins\\.",
+            L"Restablecer todos los ajustes de fábrica (crea copia previa en config-backup\\).",
+            L"Abrir el administrador de copias automáticas y manuales (backup.env).",
+            L"Elegir si Cerrar (×) minimiza a la bandeja o cierra el programa.",
+            L"Elegir la fuente del widget (hasta 50, con escala automática).",
+            L"Tamaño de fuente del widget (5 a 50; el widget crece proporcionalmente).",
+            L"Restaurar la fuente y colores originales del tema actual.",
+            L"Asignar un color individual a cada métrica del widget.",
+            L"Mantener el widget siempre encima de las demás ventanas.",
+            L"Ignorar clics del ratón en el widget (desactivar desde la bandeja).",
+            L"Evitar mover accidentalmente el widget en el escritorio.",
+            L"Permitir colocar el widget fuera de los bordes de la pantalla.",
+            L"Ocultar el widget automáticamente en pantalla completa.",
+            L"Elegir la fuente de la barra de tareas (máximo 15).",
+            L"Tamaño de fuente de la barra de tareas (5 a 15).",
+            L"Elegir y ordenar las métricas mostradas en la barra de tareas.",
+            L"Personalizar el texto de cada métrica en la barra de tareas.",
+            L"Ajustar el espacio de Widgets y alineación en Windows 11.",
+            L"Mostrar todas las métricas en una sola línea horizontal.",
+            L"Comprobar ahora si hay una nueva versión en GitHub.",
+            L"Abrir la carpeta donde se guardan las configuraciones.",
+            L"Elegir los adaptadores de red que se monitorearán.",
+            L"Cambiar el idioma de la interfaz en tiempo real (21 idiomas).",
+            L"Activar el monitoreo de este componente con LibreHardwareMonitor."
+        };
+        if (bcp.rfind(L"fr", 0) == 0) return {
+            L"Changer le thème visuel (skin) du widget flottant.",
+            L"Changer l'icône affichée dans la zone de notification.",
+            L"Ouvrir l'historique quotidien du trafic réseau.",
+            L"Gérer et configurer les extensions du dossier plugins\\.",
+            L"Réinitialiser tous les paramètres (sauvegarde préalable dans config-backup\\).",
+            L"Ouvrir le gestionnaire de sauvegardes automatiques et manuelles (backup.env).",
+            L"Définir si Fermer (×) réduit dans la zone de notification ou quitte.",
+            L"Choisir la police du widget (jusqu'à 50, mise à l'échelle automatique).",
+            L"Taille de police du widget (5 à 50 ; redimensionnement proportionnel).",
+            L"Restaurer la police et les couleurs d'origine du thème.",
+            L"Définir une couleur distincte pour chaque mesure du widget.",
+            L"Garder le widget toujours au-dessus des autres fenêtres.",
+            L"Ignorer les clics sur le widget (désactivable via l'icône système).",
+            L"Empêcher le déplacement accidentel du widget.",
+            L"Autoriser le widget à dépasser les bords de l'écran.",
+            L"Masquer le widget automatiquement en plein écran.",
+            L"Choisir la police de la barre des tâches (maximum 15).",
+            L"Taille de police de la barre des tâches (5 à 15).",
+            L"Choisir et réorganiser les mesures affichées dans la barre des tâches.",
+            L"Personnaliser le texte de chaque mesure dans la barre des tâches.",
+            L"Ajuster l'alignement et l'espace Widgets sous Windows 11.",
+            L"Afficher toutes les mesures sur une seule ligne horizontale.",
+            L"Vérifier maintenant les mises à jour sur GitHub.",
+            L"Ouvrir le dossier contenant les fichiers de configuration.",
+            L"Choisir les cartes réseau à surveiller.",
+            L"Changer la langue de l'interface en temps réel (21 langues).",
+            L"Activer le capteur de ce composant via LibreHardwareMonitor."
+        };
+        if (bcp.rfind(L"de", 0) == 0) return {
+            L"Design (Skin) des schwebenden Widgets wechseln.",
+            L"Symbol im Infobereich (Taskleiste) ändern.",
+            L"Täglichen Netzwerkverkehrsverlauf öffnen.",
+            L"Plugins im Ordner plugins\\ verwalten und konfigurieren.",
+            L"Alle Einstellungen auf Werkseinstellungen zurücksetzen (Backup in config-backup\\).",
+            L"Automatische und manuelle Sicherungen verwalten (backup.env).",
+            L"Festlegen, ob Schließen (×) in den Infobereich minimiert oder beendet.",
+            L"Widget-Schriftart wählen (bis 50, automatische Skalierung).",
+            L"Widget-Schriftgröße (5 bis 50; Widget skaliert proportional).",
+            L"Originalschrift und -farben des aktuellen Designs wiederherstellen.",
+            L"Für jede Widget-Metrik eine eigene Farbe festlegen.",
+            L"Widget immer über anderen Fenstern anzeigen.",
+            L"Mausklicks durch das Widget lassen (über Tray-Symbol deaktivierbar).",
+            L"Versehentliches Verschieben des Widgets verhindern.",
+            L"Positionierung teilweise außerhalb des Bildschirms erlauben.",
+            L"Widget in Vollbildanwendungen automatisch ausblenden.",
+            L"Schriftart der Taskleisten-Metriken wählen (max. 15).",
+            L"Schriftgröße in der Taskleiste (5 bis 15).",
+            L"Angezeigte Taskleisten-Metriken wählen und sortieren.",
+            L"Beschriftung jeder Taskleisten-Metrik anpassen.",
+            L"Ausrichtung und Widget-Abstand unter Windows 11 anpassen.",
+            L"Alle Metriken nebeneinander in einer Zeile anzeigen.",
+            L"Jetzt auf GitHub nach einer neuen Version suchen.",
+            L"Ordner mit den Konfigurationsdateien öffnen.",
+            L"Zu überwachende Netzwerkadapter auswählen.",
+            L"Sprache sofort ohne Neustart wechseln (21 Sprachen).",
+            L"Überwachung dieser Komponente via LibreHardwareMonitor aktivieren."
+        };
+        if (bcp.rfind(L"it", 0) == 0) return {
+            L"Cambia il tema visivo (skin) del widget mobile.",
+            L"Cambia l'icona nell'area di notifica (barra delle applicazioni).",
+            L"Apri la cronologia giornaliera del traffico di rete.",
+            L"Gestisci e configura i plugin nella cartella plugins\\.",
+            L"Ripristina le impostazioni di fabbrica (backup in config-backup\\).",
+            L"Apri il gestore di backup automatici e manuali (backup.env).",
+            L"Scegli se Chiudi (×) riduce a icona nella barra o esce.",
+            L"Scegli il carattere del widget (fino a 50 con scala automatica).",
+            L"Dimensione carattere widget (5-50; scala proporzionale).",
+            L"Ripristina carattere e colori originali della skin.",
+            L"Assegna un colore distinto a ogni metrica del widget.",
+            L"Mantieni il widget sempre sopra le altre finestre.",
+            L"Ignora i clic sul widget (disattivabile dall'icona di sistema).",
+            L"Impedisci di spostare accidentalmente il widget.",
+            L"Consenti al widget di uscire dai bordi dello schermo.",
+            L"Nascondi automaticamente il widget a schermo intero.",
+            L"Scegli il carattere della barra delle applicazioni (max 15).",
+            L"Dimensione carattere barra delle applicazioni (5-15).",
+            L"Scegli e ordina le metriche nella barra delle applicazioni.",
+            L"Personalizza il testo di ogni metrica nella barra.",
+            L"Regola spazio Widget e allineamento in Windows 11.",
+            L"Mostra tutte le metriche su un'unica riga orizzontale.",
+            L"Controlla ora nuove versioni su GitHub.",
+            L"Apri la cartella dei file di configurazione.",
+            L"Seleziona gli adattatori di rete da monitorare.",
+            L"Cambia la lingua dell'interfaccia in tempo reale (21 lingue).",
+            L"Abilita questo sensore tramite LibreHardwareMonitor."
+        };
+        if (bcp.rfind(L"nl", 0) == 0) return {
+            L"Visueel thema (skin) van de zwevende widget wijzigen.",
+            L"Pictogram in het systeemvak wijzigen.",
+            L"Dagelijkse netwerkverkeersgeschiedenis openen.",
+            L"Plug-ins in de map plugins\\ beheren en instellen.",
+            L"Alle instellingen terugzetten naar fabrieksinstellingen (back-up in config-backup\\).",
+            L"Automatische en handmatige back-ups beheren (backup.env).",
+            L"Kies of Sluiten (×) naar het systeemvak minimaliseert of afsluit.",
+            L"Widget-lettertype kiezen (tot 50, automatische schaal).",
+            L"Widget-lettergrootte (5 tot 50; schaalt proportioneel mee).",
+            L"Origineel lettertype en kleuren van de skin herstellen.",
+            L"Voor elke widget-metriek een eigen kleur instellen.",
+            L"Widget altijd boven andere vensters houden.",
+            L"Muisklikken door de widget heen laten (via systeemvak uitzetten).",
+            L"Voorkom per ongeluk verplaatsen van de widget.",
+            L"Toestaan dat de widget buiten de schermranden komt.",
+            L"Widget automatisch verbergen in volledig scherm.",
+            L"Lettertype op de taakbalk kiezen (max. 15).",
+            L"Lettergrootte op de taakbalk (5 tot 15).",
+            L"Taakbalkmetrieken kiezen en sorteren.",
+            L"Tekst van elke taakbalkmetriek aanpassen.",
+            L"Uitlijning en Widget-ruimte voor Windows 11 aanpassen.",
+            L"Alle metrieken naast elkaar op één regel tonen.",
+            L"Nu controleren op updates op GitHub.",
+            L"Map met configuratiebestanden openen.",
+            L"Selecteer welke netwerkadapters worden gevolgd.",
+            L"Interface-taal direct wisselen (21 talen).",
+            L"Sensor voor dit onderdeel inschakelen via LibreHardwareMonitor."
+        };
+        if (bcp.rfind(L"ru", 0) == 0) return {
+            L"Сменить тему оформления (скин) плавающего виджета.",
+            L"Сменить значок в системном трее.",
+            L"Открыть историю сетевого трафика по дням.",
+            L"Управление и настройка плагинов в папке plugins\\.",
+            L"Сбросить все настройки (копия сохранится в config-backup\\).",
+            L"Открыть менеджер автоматических и ручных резервных копий (backup.env).",
+            L"Действие кнопки Закрыть (×): свернуть в трей или выйти.",
+            L"Выбрать шрифт виджета (до 50, с автомасштабированием).",
+            L"Размер шрифта виджета (5–50; виджет растёт пропорционально).",
+            L"Вернуть исходный шрифт и цвета текущего скина.",
+            L"Задать отдельный цвет для каждого показателя виджета.",
+            L"Держать виджет поверх всех остальных окон.",
+            L"Пропускать клики мыши сквозь виджет.",
+            L"Запретить случайное перетаскивание виджета.",
+            L"Разрешить размещение виджета за пределами экрана.",
+            L"Скрывать виджет в полноэкранных приложениях.",
+            L"Выбрать шрифт панели задач (макс. 15).",
+            L"Размер шрифта панели задач (5–15).",
+            L"Выбрать и упорядочить показатели панели задач.",
+            L"Изменить подписи показателей панели задач.",
+            L"Настроить отступ для виджетов в Windows 11.",
+            L"Отображать показатели в одну горизонтальную строку.",
+            L"Проверить наличие обновлений на GitHub.",
+            L"Открыть папку с файлами конфигурации.",
+            L"Выбрать отслеживаемые сетевые адаптеры.",
+            L"Мгновенно сменить язык интерфейса (21 язык).",
+            L"Включить датчик через LibreHardwareMonitor."
+        };
+        if (bcp.rfind(L"uk", 0) == 0) return {
+            L"Змінити тему (скін) плаваючого віджета.",
+            L"Змінити значок у системному треї.",
+            L"Відкрити щоденну історію мережевого трафіку.",
+            L"Керування плагінами в теці plugins\\.",
+            L"Скинути всі налаштування (копія збережеться в config-backup\\).",
+            L"Відкрити менеджер резервних копій (backup.env).",
+            L"Дія кнопки Закрити (×): згорнути в трей або вийти.",
+            L"Вибрати шрифт віджета (до 50, автомасштабування).",
+            L"Розмір шрифту віджета (5–50; віджет масштабується).",
+            L"Повернути початкові шрифт і кольори скіна.",
+            L"Задати окремий колір для кожного показника.",
+            L"Тримати віджет поверх інших вікон.",
+            L"Пропускати кліки миші крізь віджет.",
+            L"Заборонити випадкове переміщення віджета.",
+            L"Дозволити віджету виходити за межі екрана.",
+            L"Приховувати віджет у повноекранному режимі.",
+            L"Вибрати шрифт панелі завдань (макс. 15).",
+            L"Розмір шрифту панелі завдань (5–15).",
+            L"Вибрати та впорядкувати показники панелі завдань.",
+            L"Змінити підписи показників панелі завдань.",
+            L"Налаштувати відступ віджетів у Windows 11.",
+            L"Показувати всі показники в один рядок.",
+            L"Перевірити оновлення на GitHub.",
+            L"Відкрити теку з конфігурацією.",
+            L"Вибрати мережеві адаптери для моніторингу.",
+            L"Змінити мову інтерфейсу миттєво (21 мова).",
+            L"Увімкнути датчик через LibreHardwareMonitor."
+        };
+        if (bcp.rfind(L"pl", 0) == 0) return {
+            L"Zmień motyw graficzny (skórkę) widżetu.",
+            L"Zmień ikonę w zasobniku systemowym.",
+            L"Otwórz dzienną historię ruchu sieciowego.",
+            L"Zarządzaj wtyczkami w folderze plugins\\.",
+            L"Przywróć ustawienia fabryczne (kopia w config-backup\\).",
+            L"Otwórz menedżer kopii zapasowych (backup.env).",
+            L"Wybierz, czy Zamknij (×) minimalizuje do zasobnika, czy zamyka program.",
+            L"Wybierz czcionkę widżetu (do 50, automatyczne skalowanie).",
+            L"Rozmiar czcionki widżetu (5–50; skalowanie proporcjonalne).",
+            L"Przywróć domyślną czcionkę i kolory skórki.",
+            L"Ustaw osobny kolor dla każdej metryki widżetu.",
+            L"Utrzymuj widżet zawsze na wierzchu.",
+            L"Przepuszczaj kliknięcia myszy przez widżet.",
+            L"Zablokuj przypadkowe przesuwanie widżetu.",
+            L"Pozwól umieścić widżet poza krawędzią ekranu.",
+            L"Ukryj widżet automatycznie na pełnym ekranie.",
+            L"Wybierz czcionkę paska zadań (maks. 15).",
+            L"Rozmiar czcionki paska zadań (5–15).",
+            L"Wybierz i ułóż metryki na pasku zadań.",
+            L"Dostosuj etykiety metryk na pasku zadań.",
+            L"Dostosuj odstęp widżetów w Windows 11.",
+            L"Wyświetlaj metryki w jednym poziomym wierszu.",
+            L"Sprawdź aktualizacje w serwisie GitHub.",
+            L"Otwórz folder z plikami konfiguracji.",
+            L"Wybierz monitorowane karty sieciowe.",
+            L"Zmień język interfejsu na żywo (21 języków).",
+            L"Włącz odczyt czujnika przez LibreHardwareMonitor."
+        };
+        if (bcp.rfind(L"tr", 0) == 0) return {
+            L"Yüzen widget'ın görsel temasını (skin) değiştir.",
+            L"Sistem tepsisindeki simgeyi değiştir.",
+            L"Günlük ağ trafiği geçmişini aç.",
+            L"plugins\\ klasöründeki eklentileri yönet.",
+            L"Tüm ayarları fabrika değerlerine sıfırla (önce config-backup\\ yedeği alınır).",
+            L"Otomatik ve elle yedekleme yöneticisini aç (backup.env).",
+            L"Kapat (×) düğmesinin tepsiye küçülteceğini veya çıkacağını seç.",
+            L"Widget yazı tipini seç (otomatik ölçeklemeyle en fazla 50).",
+            L"Widget yazı boyutu (5–50; orantılı büyür).",
+            L"Geçerli temanın varsayılan yazı tipini ve renklerini geri yükle.",
+            L"Her widget metriği için ayrı renk belirle.",
+            L"Widget'ı her zaman diğer pencerelerin üstünde tut.",
+            L"Fare tıklamalarının widget'tan geçmesini sağla.",
+            L"Widget'ın yanlışlıkla taşınmasını engelle.",
+            L"Widget'ın ekran kenarlarının dışına çıkmasına izin ver.",
+            L"Tam ekran uygulamalarda widget'ı otomatik gizle.",
+            L"Görev çubuğu yazı tipini seç (maks. 15).",
+            L"Görev çubuğu yazı boyutu (5–15).",
+            L"Görev çubuğunda gösterilecek metrikleri seç ve sırala.",
+            L"Görev çubuğundaki metrik etiketlerini özelleştir.",
+            L"Windows 11 Widget boşluğunu ve hizalamasını ayarla.",
+            L"Tüm metrikleri tek yatay satırda göster.",
+            L"GitHub'da yeni sürüm olup olmadığını kontrol et.",
+            L"Yapılandırma dosyalarının klasörünü aç.",
+            L"İzlenecek ağ bağdaştırıcılarını seç.",
+            L"Arayüz dilini yeniden başlatmadan değiştir (21 dil).",
+            L"LibreHardwareMonitor ile bu sensörü etkinleştir."
+        };
+        if (bcp.rfind(L"hu", 0) == 0) return {
+            L"A lebegő widget vizuális témájának (skin) módosítása.",
+            L"A tálcaértesítési ikon cseréje.",
+            L"Napi hálózati forgalmi előzmények megnyitása.",
+            L"A plugins\\ mappa bővítményeinek kezelése.",
+            L"Gyári beállítások visszaállítása (mentés a config-backup\\ mappába).",
+            L"Automatikus és kézi biztonsági mentés kezelő (backup.env).",
+            L"A Bezárás (×) gomb viselkedése: tálca vagy kilépés.",
+            L"Widget betűtípusa (max. 50, automatikus méretezés).",
+            L"Widget betűmérete (5–50; arányosan méreteződik).",
+            L"Az aktuális téma eredeti betűtípusának és színeinek visszaállítása.",
+            L"Egyedi szín beállítása minden widget-metrikához.",
+            L"A widget mindig más ablakok felett marad.",
+            L"Átkattintás engedélyezése a widgeten.",
+            L"A widget véletlen mozgatásának tiltása.",
+            L"Engedélyezi a widget kilógását a képernyő szélén.",
+            L"Automatikus elrejtés teljes képernyős alkalmazásoknál.",
+            L"Tálca betűtípusa (max. 15).",
+            L"Tálca betűmérete (5–15).",
+            L"Tálcán megjelenített metrikák kiválasztása és rendezése.",
+            L"Tálca metrikacímkék testreszabása.",
+            L"Windows 11 Widget térköz és igazítás beállítása.",
+            L"Összes metrika megjelenítése egy vízszintes sorban.",
+            L"Frissítések ellenőrzése a GitHubon.",
+            L"Konfigurációs fájlok mappájának megnyitása.",
+            L"Figyelni kívánt hálózati adapterek kiválasztása.",
+            L"Nyelv azonnali cseréje (21 nyelv).",
+            L"Érzékelő engedélyezése a LibreHardwareMonitorral."
+        };
+        if (bcp.rfind(L"sl", 0) == 0) return {
+            L"Zamenjaj vizualno temo (preobleko) pripomočka.",
+            L"Zamenjaj ikono v sistemski vrstici.",
+            L"Odpri dnevno zgodovino omrežnega prometa.",
+            L"Upravljaj vtičnike v mapi plugins\\.",
+            L"Ponastavi na tovarniške nastavitve (kopija v config-backup\\).",
+            L"Odpri upravitelja varnostnih kopij (backup.env).",
+            L"Določi, ali gumb Zapri (×) minimira v vrstico ali zapre program.",
+            L"Izberi pisavo pripomočka (do 50, samodejno skaliranje).",
+            L"Velikost pisave pripomočka (5–50; sorazmerno povečanje).",
+            L"Obnovi privzeto pisavo in barve preobleke.",
+            L"Nastavi ločeno barvo za vsako meritev pripomočka.",
+            L"Pripomoček vedno nad drugimi okni.",
+            L"Prepusti klike miške skozi pripomoček.",
+            L"Prepreči nenamerno premikanje pripomočka.",
+            L"Dovoli postavitev pripomočka delno izven zaslona.",
+            L"Samodejno skrij pripomoček v celozaslonskih aplikacijah.",
+            L"Izberi pisavo opravilne vrstice (največ 15).",
+            L"Velikost pisave opravilne vrstice (5–15).",
+            L"Izberi in razvrsti meritve v opravilni vrstici.",
+            L"Prilagodi oznake meritev v opravilni vrstici.",
+            L"Prilagodi razmik pripomočkov v Windows 11.",
+            L"Prikaži vse meritve v eni vodoravni vrstici.",
+            L"Preveri posodobitve na GitHubu.",
+            L"Odpri mapo s konfiguracijskimi datotekami.",
+            L"Izberi nadzorovane omrežne vmesnike.",
+            L"Preklopi jezik takoj (21 jezikov).",
+            L"Omogoči senzor prek LibreHardwareMonitor."
+        };
+        if (bcp.rfind(L"he", 0) == 0) return {
+            L"החלף את ערכת העיצוב של הווידג'ט הצף.",
+            L"החלף את הסמל במגש המערכת.",
+            L"פתח את היסטוריית תעבורת הרשת היומית.",
+            L"נהל והגדר תוספים בתיקיית plugins\\.",
+            L"אפס את כל ההגדרות לברירת המחדל (גיבוי נשמר ב-config-backup\\).",
+            L"פתח את מנהל הגיבויים האוטומטיים והידניים (backup.env).",
+            L"בחר אם סגירה (×) ממזערת למגש או סוגרת את התוכנה.",
+            L"בחר גופן לווידג'ט (עד 50 עם שינוי גודל אוטומטי).",
+            L"גודל גופן לווידג'ט (5–50; גדל באופן יחסי).",
+            L"שחזר גופן וצבעי ברירת מחדל של העיצוב.",
+            L"הגדר צבע נפרד לכל מדד בווידג'ט.",
+            L"השאר את הווידג'ט מעל חלונות אחרים.",
+            L"אפשר ללחיצות עכבר לעבור דרך הווידג'ט.",
+            L"מנע הזזה מקרית של הווידג'ט.",
+            L"אפשר למקם את הווידג'ט מחוץ לגבולות המסך.",
+            L"הסתר את הווידג'ט אוטומטית במסך מלא.",
+            L"בחר גופן לשורת המשימות (מקס' 15).",
+            L"גודל גופן לשורת המשימות (5–15).",
+            L"בחר וסדר את המדדים בשורת המשימות.",
+            L"התאם אישית את תוויות המדדים בשורת המשימות.",
+            L"התאם ריווח ויישור לווידג'טים ב-Windows 11.",
+            L"הצג את כל המדדים בשורה אופקית אחת.",
+            L"בדוק עדכונים חדשים ב-GitHub.",
+            L"פתח את תיקיית קובצי ההגדרות.",
+            L"בחר מתאמי רשת לניטור.",
+            L"החלף שפה בזמן אמת (21 שפות).",
+            L"הפעל חיישן דרך LibreHardwareMonitor."
+        };
+        if (bcp.rfind(L"vi", 0) == 0) return {
+            L"Đổi giao diện (skin) của widget nổi.",
+            L"Đổi biểu tượng hiển thị trên khay hệ thống.",
+            L"Mở lịch sử lưu lượng mạng hằng ngày.",
+            L"Quản lý và cấu hình tiện ích mở rộng trong plugins\\.",
+            L"Khôi phục cài đặt gốc (tự sao lưu vào config-backup\\).",
+            L"Mở trình quản lý sao lưu tự động và thủ công (backup.env).",
+            L"Chọn nút Đóng (×) thu nhỏ xuống khay hay thoát hẳn.",
+            L"Chọn phông chữ widget (tối đa 50, tự phóng to).",
+            L"Cỡ chữ widget (5–50; tự động co giãn theo tỷ lệ).",
+            L"Khôi phục phông chữ và màu gốc của giao diện.",
+            L"Đặt màu riêng cho từng chỉ số trên widget.",
+            L"Giữ widget luôn hiển thị trên các cửa sổ khác.",
+            L"Cho phép nhấp chuột xuyên qua widget.",
+            L"Khóa vị trí, tránh kéo nhầm widget.",
+            L"Cho phép đặt widget vượt mép màn hình.",
+            L"Tự ẩn widget khi chạy ứng dụng toàn màn hình.",
+            L"Chọn phông chữ trên thanh tác vụ (tối đa 15).",
+            L"Cỡ chữ trên thanh tác vụ (5–15).",
+            L"Chọn và sắp xếp chỉ số trên thanh tác vụ.",
+            L"Tùy chỉnh nhãn văn bản trên thanh tác vụ.",
+            L"Chỉnh khoảng cách Widget trên Windows 11.",
+            L"Hiển thị tất cả chỉ số trên một hàng ngang.",
+            L"Kiểm tra phiên bản mới trên GitHub.",
+            L"Mở thư mục chứa tệp cấu hình.",
+            L"Chọn bộ điều hợp mạng cần theo dõi.",
+            L"Đổi ngôn ngữ giao diện ngay lập tức (21 ngôn ngữ).",
+            L"Bật cảm biến qua LibreHardwareMonitor."
+        };
+        if (bcp.rfind(L"ja", 0) == 0) return {
+            L"フローティングウィジェットのテーマ（スキン）を変更します。",
+            L"システムトレイに表示されるアイコンを変更します。",
+            L"日別のネットワーク通信量履歴を開きます。",
+            L"plugins\\ フォルダ内のプラグインを管理・設定します。",
+            L"すべての設定を初期化します（config-backup\\ に自動バックアップ）。",
+            L"自動・手動バックアップ管理を開きます（backup.env）。",
+            L"閉じる (×) をトレイ格納にするか終了にするか設定します。",
+            L"ウィジェットのフォントを選択（最大50、自動拡大対応）。",
+            L"ウィジェットのフォントサイズ（5〜50、サイズも比例拡大）。",
+            L"現在のスキンの元のフォントと色を復元します。",
+            L"ウィジェットの各項目ごとに個別の色を設定します。",
+            L"ウィジェットを常に他のウィンドウより手前に表示します。",
+            L"ウィジェットのマウスクリックを背後に透過します。",
+            L"ウィジェットの誤った移動を防ぎます。",
+            L"ウィジェットを画面端の外に配置できるようにします。",
+            L"全画面アプリ実行時にウィジェットを自動非表示にします。",
+            L"タスクバー表示のフォントを選択（最大15）。",
+            L"タスクバー表示のフォントサイズ（5〜15）。",
+            L"タスクバーに表示する項目を選択・並べ替えます。",
+            L"タスクバー各項目のラベル文字を編集します。",
+            L"Windows 11 ウィジェット領域の余白と配置を調整します。",
+            L"すべての項目を横一列に並べて表示します。",
+            L"GitHub で最新バージョンを確認します。",
+            L"設定ファイルが保存されているフォルダを開きます。",
+            L"監視するネットワークアダプターを選択します。",
+            L"再起動なしで表示言語を切り替えます（21言語）。",
+            L"LibreHardwareMonitor でセンサー計測を有効にします。"
+        };
+        if (bcp.rfind(L"ko", 0) == 0) return {
+            L"플로팅 위젯의 테마(스킨)를 변경합니다.",
+            L"시스템 트레이에 표시되는 아이콘을 변경합니다.",
+            L"일별 네트워크 트래픽 기록을 엽니다.",
+            L"plugins\\ 폴더의 플러그인을 관리 및 설정합니다.",
+            L"모든 설정을 기본값으로 초기화합니다(config-backup\\에 백업).",
+            L"자동 및 수동 백업 관리자를 엽니다(backup.env).",
+            L"닫기 (×) 동작을 트레이 최소화 또는 종료로 선택합니다.",
+            L"위젯 글꼴 선택(최대 50, 자동 크기 조절).",
+            L"위젯 글꼴 크기(5~50, 비율에 맞춰 자동 확대).",
+            L"현재 스킨의 기본 글꼴과 색상을 복원합니다.",
+            L"위젯 항목별로 개별 색상을 지정합니다.",
+            L"위젯을 항상 다른 창 위에 표시합니다.",
+            L"마우스 클릭이 위젯을 통과하도록 합니다.",
+            L"위젯이 실수로 이동되지 않도록 잠급니다.",
+            L"위젯을 화면 경계 밖으로 배치할 수 있습니다.",
+            L"전체 화면 앱 실행 시 위젯을 자동으로 숨깁니다.",
+            L"작업 표시줄 글꼴 선택(최대 15).",
+            L"작업 표시줄 글꼴 크기(5~15).",
+            L"작업 표시줄에 표시할 항목을 선택하고 정렬합니다.",
+            L"작업 표시줄 각 항목의 표시 텍스트를 수정합니다.",
+            L"Windows 11 위젯 여백 및 정렬을 조정합니다.",
+            L"모든 항목을 한 줄에 가로로 표시합니다.",
+            L"GitHub에서 새 버전을 확인합니다.",
+            L"설정 파일이 저장된 폴더를 엽니다.",
+            L"모니터링할 네트워크 어댑터를 선택합니다.",
+            L"재시작 없이 언어를 실시간 변경합니다(21개 언어).",
+            L"LibreHardwareMonitor로 센서를 활성화합니다."
+        };
+        if (bcp == L"zh-CN") return {
+            L"切换悬浮小组件的主题皮肤。",
+            L"更换系统托盘（任务栏通知区域）图标。",
+            L"打开每日网络流量历史记录。",
+            L"管理与配置 plugins\\ 目录中的插件。",
+            L"恢复所有默认设置（重置前自动备份至 config-backup\\）。",
+            L"打开自动与手动备份管理器（backup.env）。",
+            L"设置关闭按钮 (×) 为最小化到托盘或直接退出。",
+            L"选择小组件字体（最大 50，窗口等比自动缩放）。",
+            L"小组件字号（5–50，窗口随字号等比放大）。",
+            L"恢复当前皮肤的默认字体与颜色。",
+            L"为小组件的每个指标单独设置颜色。",
+            L"保持小组件始终置顶于其他窗口之上。",
+            L"允许鼠标点击穿透小组件（可在托盘图标取消）。",
+            L"防止误拖动小组件位置。",
+            L"允许将小组件拖出屏幕边缘。",
+            L"在全屏游戏或视频时自动隐藏小组件。",
+            L"选择任务栏指标字体（最大 15）。",
+            L"任务栏指标字号（5–15）。",
+            L"选择并调整任务栏显示的指标顺序。",
+            L"自定义任务栏各指标的显示名称。",
+            L"调整 Windows 11 小组件间距与对齐方式。",
+            L"将所有指标横向排成一行显示。",
+            L"立即检查 GitHub 是否有新版本。",
+            L"打开配置文件所在文件夹。",
+            L"选择要监控的网络适配器。",
+            L"实时切换界面语言（支持 21 种语言）。",
+            L"通过 LibreHardwareMonitor 启用该硬件传感器。"
+        };
+        if (bcp == L"zh-TW") return {
+            L"切換浮動小工具的面板主題。",
+            L"更換系統匣（工作列通知區域）圖示。",
+            L"開啟每日網路流量歷史記錄。",
+            L"管理與設定 plugins\\ 資料夾中的外掛。",
+            L"還原所有預設設定（重設前自動備份至 config-backup\\）。",
+            L"開啟自動與手動備份管理員（backup.env）。",
+            L"設定關閉按鈕 (×) 為最小化至系統匣或直接結束。",
+            L"選擇小工具字型（最大 50，視窗等比自動縮放）。",
+            L"小工具字級（5–50，視窗隨字級等比放大）。",
+            L"還原目前面板的預設字型與色彩。",
+            L"為小工具的每個指標單獨設定色彩。",
+            L"保持小工具始終置頂於其他視窗上方。",
+            L"允許滑鼠點擊穿透小工具（可由系統匣取消）。",
+            L"防止誤拖曳小工具位置。",
+            L"允許將小工具移出螢幕邊緣。",
+            L"在全螢幕遊戲或影片時自動隱藏小工具。",
+            L"選擇工作列指標字型（最大 15）。",
+            L"工作列指標字級（5–15）。",
+            L"選擇並調整工作列顯示的指標順序。",
+            L"自訂工作列各指標的顯示文字。",
+            L"調整 Windows 11 小工具間距與對齊方式。",
+            L"將所有指標橫向排成單行顯示。",
+            L"立即檢查 GitHub 是否有新版本。",
+            L"開啟設定檔所在資料夾。",
+            L"選擇要監控的網路介面卡。",
+            L"即時切換介面語言（支援 21 種語言）。",
+            L"透過 LibreHardwareMonitor 啟用此硬體感測器。"
+        };
+        return {
+            L"Change the visual theme (skin) of the floating widget.",
+            L"Change the icon shown in the system tray (notification area).",
+            L"Open daily network traffic history in list and calendar views.",
+            L"Manage and configure plugins installed in the plugins\\ folder.",
+            L"Reset all settings to factory defaults (saves a backup to config-backup\\ first).",
+            L"Open the automatic and manual backup manager (backup.env).",
+            L"Choose whether Close (×) minimizes to the system tray or exits the app.",
+            L"Pick the widget font (size up to 50 with automatic scaling).",
+            L"Widget font size (5 to 50; the widget scales proportionally).",
+            L"Restore the original font and colors of the current skin.",
+            L"Assign an individual color to each metric on the widget.",
+            L"Keep the widget always visible above other windows.",
+            L"Let mouse clicks pass through the widget (turn off from the tray icon).",
+            L"Prevent accidentally dragging the widget on the desktop.",
+            L"Allow placing the widget partially outside screen edges.",
+            L"Automatically hide the widget during fullscreen apps or videos.",
+            L"Pick the taskbar metrics font (maximum size 15).",
+            L"Taskbar metrics font size (5 to 15).",
+            L"Choose and reorder which metrics appear on the taskbar.",
+            L"Customize the label displayed for each taskbar metric (double-click a name to rename it).",
+            L"Adjust Widgets spacing and alignment on the Windows 11 taskbar.",
+            L"Display all metrics side by side on a single horizontal row.",
+            L"Check GitHub now for a newer release.",
+            L"Open the folder where configuration files are stored.",
+            L"Select which network adapters should be monitored.",
+            L"Switch interface language live without restarting (21 languages).",
+            L"Enable reading this component via LibreHardwareMonitor."
+        };
+    }
+
+    struct WidgetExtrasTexts
+    {
+        const wchar_t* btn_reset_pos;
+        const wchar_t* chk_more_info;
+        const wchar_t* chk_abbreviate;
+        const wchar_t* lbl_opacity;
+        const wchar_t* lbl_corner;
+        const wchar_t* lbl_margin;
+        const wchar_t* corner_br;
+        const wchar_t* corner_bl;
+        const wchar_t* corner_tr;
+        const wchar_t* corner_tl;
+        const wchar_t* tip_reset_pos;
+        const wchar_t* tip_toggle_vis;
+        const wchar_t* tip_more_info;
+        const wchar_t* tip_abbreviate;
+        const wchar_t* tip_opacity;
+        const wchar_t* tip_texts;
+        const wchar_t* tip_corner;
+        const wchar_t* tip_margin;
+    };
+
+    inline WidgetExtrasTexts GetWidgetExtrasTexts()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return {
+            L"Restaurar Posição",
+            L"Mostrar mais informações (CPU, GPU, memória e temperaturas)",
+            L"Abreviar nomes das métricas no widget",
+            L"Opacidade do widget:",
+            L"Canto padrão:",
+            L"Margem:",
+            L"Inferior direito",
+            L"Inferior esquerdo",
+            L"Superior direito",
+            L"Superior esquerdo",
+            L"Reposiciona o widget no canto e margem padrão configurados.",
+            L"Mostra ou oculta imediatamente o widget na área de trabalho.",
+            L"Expande ou recolhe as informações extras de CPU, GPU, memória e temperaturas no widget.",
+            L"Usa siglas compactas (MEM, HD, PL.M) nos rótulos do widget.",
+            L"Ajusta em tempo real a transparência do widget (10% a 100%).",
+            L"Personaliza os rótulos exibidos nas métricas do widget (clique duplo para renomear).",
+            L"Define o canto padrão usado ao iniciar ou ao clicar em Restaurar Posição.",
+            L"Define o espaçamento padrão entre o widget e as bordas da tela/barra de tarefas (0,5 a 2,5 cm)."
+        };
+        if (bcp == L"pt-PT") return {
+            L"Repor Posição",
+            L"Mostrar mais informações (CPU, GPU, memória e temperaturas)",
+            L"Abreviar nomes das métricas no widget",
+            L"Opacidade do widget:",
+            L"Canto padrão:",
+            L"Margem:",
+            L"Inferior direito",
+            L"Inferior esquerdo",
+            L"Superior direito",
+            L"Superior esquerdo",
+            L"Reposiciona o widget no canto e margem padrão configurados.",
+            L"Mostra ou oculta imediatamente o widget no ambiente de trabalho.",
+            L"Expande ou recolhe informações extras de CPU, GPU, memória e temperaturas.",
+            L"Usa siglas compactas nos rótulos do widget.",
+            L"Ajusta em tempo real a transparência do widget (10% a 100%).",
+            L"Personaliza os rótulos apresentados nas métricas do widget (duplo clique para renomear).",
+            L"Define o canto padrão usado ao iniciar ou ao clicar em Repor Posição.",
+            L"Define o espaçamento padrão entre o widget e os limites do ecrã/barra de tarefas (0,5 a 2,5 cm)."
+        };
+        if (bcp.rfind(L"es", 0) == 0) return {
+            L"Restaurar Posición",
+            L"Mostrar más información (CPU, GPU, memoria y temperaturas)",
+            L"Abreviar nombres de métricas en el widget",
+            L"Opacidad del widget:",
+            L"Esquina predeterminada:",
+            L"Margen:",
+            L"Inferior derecha",
+            L"Inferior izquierda",
+            L"Superior derecha",
+            L"Superior izquierda",
+            L"Vuelve a colocar el widget en la esquina y margen predeterminados.",
+            L"Muestra u oculta al instante el widget en el escritorio.",
+            L"Expande o contrae las métricas extra de CPU, GPU, memoria y temperaturas.",
+            L"Usa abreviaturas compactas en las etiquetas del widget.",
+            L"Ajusta en tiempo real la transparencia del widget (10% a 100%).",
+            L"Personaliza las etiquetas mostradas en el widget (doble clic para renombrar).",
+            L"Elige la esquina predeterminada al iniciar o al pulsar Restaurar Posición.",
+            L"Define el espacio entre el widget y los bordes de la pantalla/barra de tareas (0,5 a 2,5 cm)."
+        };
+        if (bcp.rfind(L"fr", 0) == 0) return {
+            L"Réinitialiser la position",
+            L"Afficher plus d'infos (CPU, GPU, mémoire et températures)",
+            L"Abréger les noms des métriques sur le widget",
+            L"Opacité du widget :",
+            L"Coin par défaut :",
+            L"Marge :",
+            L"Bas droite",
+            L"Bas gauche",
+            L"Haut droite",
+            L"Haut gauche",
+            L"Replace le widget dans le coin et avec la marge par défaut.",
+            L"Affiche ou masque instantanément le widget sur le bureau.",
+            L"Affiche ou réduit les métriques supplémentaires sur le widget.",
+            L"Utilise des libellés courts sur le widget.",
+            L"Règle la transparence du widget en temps réel (10% à 100%).",
+            L"Personnalise les libellés du widget (double-clic pour renommer).",
+            L"Définit le coin par défaut au démarrage ou lors de la réinitialisation.",
+            L"Définit l'espacement entre le widget et les bords de l'écran (0,5 à 2,5 cm)."
+        };
+        if (bcp.rfind(L"de", 0) == 0) return {
+            L"Position zurücksetzen",
+            L"Mehr Informationen anzeigen (CPU, GPU, Speicher & Temperaturen)",
+            L"Metriknamen im Widget abkürzen",
+            L"Widget-Deckkraft:",
+            L"Standardecke:",
+            L"Abstand:",
+            L"Unten rechts",
+            L"Unten links",
+            L"Oben rechts",
+            L"Oben links",
+            L"Setzt das Widget in die gewählte Ecke mit Standardabstand zurück.",
+            L"Blendet das Desktop-Widget sofort ein oder aus.",
+            L"Erweitert oder reduziert zusätzliche CPU-, GPU-, RAM- und Temperaturwerte.",
+            L"Verwendet kurze Beschriftungen im Widget.",
+            L"Passt die Transparenz des Widgets live an (10% bis 100%).",
+            L"Passt die Beschriftungen im Widget an (Doppelklick zum Umbenennen).",
+            L"Legt die Standardecke beim Start oder Zurücksetzen fest.",
+            L"Legt den Abstand zu Bildschirmrand und Taskleiste fest (0,5 bis 2,5 cm)."
+        };
+        if (bcp.rfind(L"it", 0) == 0) return {
+            L"Ripristina posizione",
+            L"Mostra più informazioni (CPU, GPU, memoria e temperature)",
+            L"Abbrevia i nomi delle metriche sul widget",
+            L"Opacità del widget:",
+            L"Angolo predefinito:",
+            L"Margine:",
+            L"In basso a destra",
+            L"In basso a sinistra",
+            L"In alto a destra",
+            L"In alto a sinistra",
+            L"Riposiziona il widget nell'angolo e col margine predefiniti.",
+            L"Mostra o nasconde subito il widget sul desktop.",
+            L"Espande o riduce le metriche aggiuntive sul widget.",
+            L"Usa etichette compatte sul widget.",
+            L"Regola la trasparenza del widget in tempo reale (10%–100%).",
+            L"Personalizza le etichette del widget (doppio clic per rinominare).",
+            L"Imposta l'angolo predefinito all'avvio o al ripristino posizione.",
+            L"Imposta la distanza del widget dai bordi dello schermo (0,5–2,5 cm)."
+        };
+        if (bcp.rfind(L"nl", 0) == 0) return {
+            L"Positie herstellen",
+            L"Meer info tonen (CPU, GPU, geheugen en temperaturen)",
+            L"Metrieknamen op widget afkorten",
+            L"Widgetdekking:",
+            L"Standaardhoek:",
+            L"Marge:",
+            L"Rechtsonder",
+            L"Linksonder",
+            L"Rechtsboven",
+            L"Linksboven",
+            L"Zet de widget terug in de gekozen hoek met standaardmarge.",
+            L"Toont of verbergt de bureaubladwidget direct.",
+            L"Vouwt extra CPU-, GPU-, geheugen- en temperatuurinformatie uit of in.",
+            L"Gebruikt compacte labels op de widget.",
+            L"Past de transparantie van de widget live aan (10%–100%).",
+            L"Pas de labels op de widget aan (dubbelklik om te hernoemen).",
+            L"Kies de standaardhoek bij opstarten of herstellen van positie.",
+            L"Stel de afstand tussen widget en schermranden in (0,5–2,5 cm)."
+        };
+        if (bcp.rfind(L"ru", 0) == 0) return {
+            L"Сбросить позицию",
+            L"Показывать больше данных (CPU, GPU, память и температуры)",
+            L"Сокращать названия метрик на виджете",
+            L"Непрозрачность виджета:",
+            L"Угол по умолчанию:",
+            L"Отступ:",
+            L"Снизу справа",
+            L"Снизу слева",
+            L"Сверху справа",
+            L"Сверху слева",
+            L"Возвращает виджет в выбранный угол со стандартным отступом.",
+            L"Мгновенно показывает или скрывает виджет на рабочем столе.",
+            L"Разворачивает или скрывает дополнительные метрики на виджете.",
+            L"Использует короткие подписи в виджете.",
+            L"Плавно меняет прозрачность виджета в реальном времени (10%–100%).",
+            L"Настраивает подписи метрик виджета (двойной щелчок для переименования).",
+            L"Задаёт угол по умолчанию при запуске или сбросе позиции.",
+            L"Задаёт отступ от краёв экрана и панели задач (0,5–2,5 см)."
+        };
+        if (bcp.rfind(L"uk", 0) == 0) return {
+            L"Скинути позицію",
+            L"Показувати більше даних (CPU, GPU, пам'ять і температури)",
+            L"Скорочувати назви метрик у віджеті",
+            L"Непрозорість віджета:",
+            L"Кут за замовч.:",
+            L"Відступ:",
+            L"Знизу праворуч",
+            L"Знизу ліворуч",
+            L"Зверху праворуч",
+            L"Зверху ліворуч",
+            L"Повертає віджет у вибраний кут зі стандартним відступом.",
+            L"Миттєво показує або приховує віджет на робочому столі.",
+            L"Розгортає або згортає додаткові метрики у віджеті.",
+            L"Використовує короткі підписи у віджеті.",
+            L"Змінює прозорість віджета у реальному часі (10%–100%).",
+            L"Налаштовує підписи метрик у віджеті (подвійний клік для перейменування).",
+            L"Задає кут за замовчуванням під час запуску або скидання позиції.",
+            L"Задає відступ від країв екрана й панелі завдань (0,5–2,5 см)."
+        };
+        if (bcp.rfind(L"pl", 0) == 0) return {
+            L"Przywróć pozycję",
+            L"Pokaż więcej informacji (CPU, GPU, pamięć i temperatury)",
+            L"Skracaj nazwy metryk na widżecie",
+            L"Krycie widżetu:",
+            L"Domyślny róg:",
+            L"Margines:",
+            L"Prawy dolny",
+            L"Lewy dolny",
+            L"Prawy górny",
+            L"Lewy górny",
+            L"Przenosi widżet do wybranego rogu ze standardowym marginesem.",
+            L"Natychmiast pokazuje lub ukrywa widżet na pulpicie.",
+            L"Rozwija lub zwija dodatkowe informacje na widżecie.",
+            L"Używa krótkich etykiet na widżecie.",
+            L"Płynnie reguluje przezroczystość widżetu (10%–100%).",
+            L"Dostosuj etykiety widżetu (kliknij dwukrotnie, aby zmienić nazwę).",
+            L"Określa domyślny róg przy starcie lub przywracaniu pozycji.",
+            L"Określa odstęp od krawędzi ekranu i paska zadań (0,5–2,5 cm)."
+        };
+        if (bcp.rfind(L"tr", 0) == 0) return {
+            L"Konumu Sıfırla",
+            L"Daha fazla bilgi göster (CPU, GPU, bellek ve sıcaklıklar)",
+            L"Widget üzerindeki metrik adlarını kısalt",
+            L"Widget opaklığı:",
+            L"Varsayılan köşe:",
+            L"Boşluk:",
+            L"Sağ alt",
+            L"Sol alt",
+            L"Sağ üst",
+            L"Sol üst",
+            L"Widget'ı seçilen köşeye varsayılan boşlukla taşır.",
+            L"Masaüstü widget'ını anında gösterir veya gizler.",
+            L"Ek CPU, GPU, bellek ve sıcaklık bilgilerini açar veya kapatır.",
+            L"Widget etiketlerinde kısa adlar kullanır.",
+            L"Widget saydamlığını canlı olarak ayarlar (%10–%100).",
+            L"Widget metrik etiketlerini özelleştirir (adlandırmak için çift tıklayın).",
+            L"Başlangıçta veya sıfırlamada kullanılacak köşeyi belirler.",
+            L"Ekran kenarları ve görev çubuğu arasındaki boşluğu ayarlar (0,5–2,5 cm)."
+        };
+        if (bcp.rfind(L"hu", 0) == 0) return {
+            L"Pozíció visszaállítása",
+            L"Több adat megjelenítése (CPU, GPU, memória és hőmérséklet)",
+            L"Metrikanevek rövidítése a widgeten",
+            L"Widget átlátszósága:",
+            L"Alap sarok:",
+            L"Margó:",
+            L"Jobb alsó",
+            L"Bal alsó",
+            L"Jobb felső",
+            L"Bal felső",
+            L"Visszahelyezi a widgetet a kiválasztott sarokba az alap margóval.",
+            L"Azonnal megjeleníti vagy elrejti az asztali widgetet.",
+            L"Kibontja vagy összecsukja az extra hardveradatokat a widgeten.",
+            L"Rövid címkéket használ a widgeten.",
+            L"Élőben szabályozza a widget áttetszőségét (10%–100%).",
+            L"Widget címkék testreszabása (dupla kattintás az átnevezéshez).",
+            L"Kiválasztja az indulási vagy visszaállítási sarkot.",
+            L"Beállítja a távolságot a képernyő szélétől (0,5–2,5 cm)."
+        };
+        if (bcp.rfind(L"sl", 0) == 0) return {
+            L"Ponastavi položaj",
+            L"Prikaži več informacij (CPU, GPU, pomnilnik in temperature)",
+            L"Skrajšaj imena meritev na gradniku",
+            L"Prosojnost gradnika:",
+            L"Privzeti kot:",
+            L"Odmik:",
+            L"Spodaj desno",
+            L"Spodaj levo",
+            L"Zgoraj desno",
+            L"Zgoraj levo",
+            L"Postavi gradnik v izbrani kot s privzetim odmikom.",
+            L"Takoj prikaže ali skrije gradnik na namizju.",
+            L"Razširi ali strne dodatne podatke na gradniku.",
+            L"Uporablja kratke oznake na gradniku.",
+            L"Sprotno prilagaja prosojnost gradnika (10%–100%).",
+            L"Prilagodite oznake gradnika (dvokliknite za preimenovanje).",
+            L"Določi privzeti kot ob zagonu ali ponastavitvi položaja.",
+            L"Določi razmik med gradnikom in robovi zaslona (0,5–2,5 cm)."
+        };
+        if (bcp.rfind(L"he", 0) == 0) return {
+            L"איפוס מיקום",
+            L"הצג מידע נוסף (CPU, GPU, זיכרון וטמפרטורות)",
+            L"קצר שמות מדדים בווידג'ט",
+            L"שקיפות הווידג'ט:",
+            L"פינה ברירת מחדל:",
+            L"שוליים:",
+            L"ימנית תחתונה",
+            L"שמאלית תחתונה",
+            L"ימנית עליונה",
+            L"שמאלית עליונה",
+            L"מחזיר את הווידג'ט לפינה ולשוליים שנבחרו.",
+            L"מציג או מסתיר את הווידג'ט משולחן העבודה מיד.",
+            L"מרחיב או מצמצם מדדי חומרה נוספים בווידג'ט.",
+            L"משתמש בתוויות קצרות בווידג'ט.",
+            L"מכוונן את שקיפות הווידג'ט בזמן אמת (10%–100%).",
+            L"התאם אישית את תוויות הווידג'ט (לחיצה כפולה לשינוי שם).",
+            L"קובע את הפינה בעת הפעלה או איפוס מיקום.",
+            L"קובע את המרחק משולי המסך ושורת המשימות (0.5–2.5 ס\"מ)."
+        };
+        if (bcp.rfind(L"vi", 0) == 0) return {
+            L"Đặt lại vị trí",
+            L"Hiển thị thêm thông tin (CPU, GPU, bộ nhớ & nhiệt độ)",
+            L"Viết tắt tên chỉ số trên widget",
+            L"Độ mờ widget:",
+            L"Góc mặc định:",
+            L"Lề:",
+            L"Dưới phải",
+            L"Dưới trái",
+            L"Trên phải",
+            L"Trên trái",
+            L"Đưa widget về góc và khoảng lề đã chọn.",
+            L"Hiện hoặc ẩn widget trên màn hình nền ngay lập tức.",
+            L"Mở rộng hoặc thu gọn thông tin CPU, GPU, bộ nhớ và nhiệt độ.",
+            L"Dùng nhãn ngắn gọn trên widget.",
+            L"Chỉnh độ trong suốt của widget theo thời gian thực (10%–100%).",
+            L"Tùy chỉnh nhãn chỉ số trên widget (nhấp đúp để đổi tên).",
+            L"Chọn góc mặc định khi khởi động hoặc đặt lại vị trí.",
+            L"Đặt khoảng cách giữa widget và cạnh màn hình (0,5–2,5 cm)."
+        };
+        if (bcp.rfind(L"ja", 0) == 0) return {
+            L"位置をリセット",
+            L"詳細情報を表示（CPU・GPU・メモリ・温度）",
+            L"ウィジェットの項目名を略称にする",
+            L"ウィジェットの不透明度:",
+            L"既定の隅:",
+            L"余白:",
+            L"右下",
+            L"左下",
+            L"右上",
+            L"左上",
+            L"指定した隅と余白にウィジェットを戻します。",
+            L"デスクトップウィジェットの表示／非表示を切り替えます。",
+            L"追加のCPU・GPU・メモリ・温度表示を展開／折りたたみします。",
+            L"ウィジェット上のラベルを短縮表記にします。",
+            L"ウィジェットの透明度をリアルタイムで調整します（10%–100%）。",
+            L"ウィジェットのラベルを編集します（ダブルクリックで名前変更）。",
+            L"起動時や位置リセット時に使用する隅を指定します。",
+            L"画面端・タスクバーとの余白を指定します（0.5〜2.5 cm）。"
+        };
+        if (bcp.rfind(L"ko", 0) == 0) return {
+            L"위치 초기화",
+            L"추가 정보 표시 (CPU, GPU, 메모리 및 온도)",
+            L"위젯 지표 이름 약어 사용",
+            L"위젯 투명도:",
+            L"기본 모서리:",
+            L"여백:",
+            L"오른쪽 아래",
+            L"왼쪽 아래",
+            L"오른쪽 위",
+            L"왼쪽 위",
+            L"선택한 모서리와 여백으로 위젯을 되돌립니다.",
+            L"바탕 화면 위젯을 즉시 표시하거나 숨깁니다.",
+            L"위젯의 추가 CPU, GPU, 메모리 및 온도 정보를 펼치거나 접습니다.",
+            L"위젯 레이블에 짧은 약어를 사용합니다.",
+            L"위젯 투명도를 실시간으로 조절합니다 (10%–100%).",
+            L"위젯 지표 레이블을 편집합니다 (두 번 클릭하여 이름 변경).",
+            L"시작 또는 위치 초기화 시 사용할 기본 모서리를 정합니다.",
+            L"화면 가장자리 및 작업 표시줄과의 간격을 설정합니다 (0.5–2.5 cm)."
+        };
+        if (bcp == L"zh-CN") return {
+            L"还原角落位置",
+            L"显示更多信息（CPU、GPU、内存与温度）",
+            L"缩写小组件指标名称",
+            L"小组件不透明度:",
+            L"默认角落:",
+            L"边距:",
+            L"右下角",
+            L"左下角",
+            L"右上角",
+            L"左上角",
+            L"以所选角落和边距复位小组件。",
+            L"立即显示或隐藏桌面小组件。",
+            L"展开或收起小组件上的额外硬件信息。",
+            L"在小组件中使用简短标签。",
+            L"实时调节小组件透明度（10%–100%）。",
+            L"自定义小组件指标标签（双击可重命名）。",
+            L"选择启动或还原位置时的默认角落。",
+            L"设置小组件与屏幕边缘/任务栏的间距（0.5–2.5 cm）。"
+        };
+        if (bcp == L"zh-TW") return {
+            L"還原角落位置",
+            L"顯示更多資訊（CPU、GPU、記憶體與溫度）",
+            L"縮寫小工具指標名稱",
+            L"小工具不透明度:",
+            L"預設角落:",
+            L"邊距:",
+            L"右下角",
+            L"左下角",
+            L"右上角",
+            L"左上角",
+            L"以所選角落與邊距重設小工具。",
+            L"立即顯示或隱藏桌面小工具。",
+            L"展開或收合小工具上的額外硬體資訊。",
+            L"在小工具中使用簡短標籤。",
+            L"即時調整小工具透明度（10%–100%）。",
+            L"自訂小工具指標標籤（雙擊可重新命名）。",
+            L"選擇啟動或還原位置時的預設角落。",
+            L"設定小工具與螢幕邊緣／工作列的間距（0.5–2.5 cm）。"
+        };
+        return {
+            L"Reset Position",
+            L"Show more info (CPU, GPU, memory, and temperatures)",
+            L"Abbreviate metric names on widget",
+            L"Widget opacity:",
+            L"Default corner:",
+            L"Margin:",
+            L"Bottom-right",
+            L"Bottom-left",
+            L"Top-right",
+            L"Top-left",
+            L"Snap the widget back to the selected corner and margin.",
+            L"Immediately show or hide the desktop widget.",
+            L"Expand or collapse extra CPU, GPU, memory, and temperature info.",
+            L"Use compact abbreviated labels on the widget.",
+            L"Adjust widget opacity in real time (10% to 100%).",
+            L"Customize metric labels on the widget (double-click a name to rename it).",
+            L"Choose the default corner used on startup or when resetting position.",
+            L"Set the default spacing between the widget and screen/taskbar edges (0.5 to 2.5 cm)."
+        };
+    }
+
+    struct UpdateDlgTexts
+    {
+        const wchar_t* dlg_title;
+        const wchar_t* status_available;
+        const wchar_t* status_uptodate;
+        const wchar_t* status_force_desc;
+        const wchar_t* label_current_ver;
+        const wchar_t* label_latest_ver;
+        const wchar_t* label_target_dir;
+        const wchar_t* label_notes;
+        const wchar_t* chk_auto_close;
+        const wchar_t* chk_force_reinstall;
+        const wchar_t* btn_download_update;
+        const wchar_t* btn_force_update;
+        const wchar_t* btn_apply_now;
+        const wchar_t* btn_open_github;
+        const wchar_t* btn_open_extracted;
+        const wchar_t* btn_cancel;
+        const wchar_t* btn_close;
+        const wchar_t* state_connecting;
+        const wchar_t* state_downloading;
+        const wchar_t* state_verifying;
+        const wchar_t* state_extracting;
+        const wchar_t* state_ready_close;
+        const wchar_t* state_applying;
+        const wchar_t* state_cancelled;
+        const wchar_t* state_error;
+        const wchar_t* err_no_zip;
+        const wchar_t* err_hash;
+        const wchar_t* err_extract;
+        const wchar_t* err_exe_missing;
+        const wchar_t* err_not_writable;
+    };
+
+    inline UpdateDlgTexts GetUpdateDlgTexts()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return {
+            L"Atualização do MetricsMonitor",
+            L"Nova versão disponível!",
+            L"Você já está usando a versão mais recente.",
+            L"Se algum arquivo estiver com problema, marque a opção abaixo para reinstalar por cima preservando seus dados.",
+            L"Versão atual:",
+            L"GitHub:",
+            L"Pasta de destino:",
+            L"Notas da versão:",
+            L"Fechar o MetricsMonitor automaticamente para substituir os arquivos e reiniciar",
+            L"Forçar atualização (reinstalar esta versão por cima dos arquivos atuais)",
+            L"Baixar e Atualizar",
+            L"Forçar Atualização",
+            L"Fechar e Aplicar Agora",
+            L"Abrir no GitHub",
+            L"Abrir Pasta",
+            L"Cancelar",
+            L"Fechar",
+            L"Conectando ao GitHub...",
+            L"Baixando atualização...",
+            L"Verificando integridade (SHA-256)...",
+            L"Extraindo arquivos...",
+            L"Download concluído! Clique em Fechar e Aplicar Agora para substituir os arquivos.",
+            L"Fechando, substituindo arquivos e reiniciando...",
+            L"Download cancelado.",
+            L"Erro na atualização:",
+            L"Nenhum pacote .zip encontrado neste lançamento.",
+            L"Falha na verificação de integridade SHA-256.",
+            L"Falha ao extrair o pacote baixado.",
+            L"MetricsMonitor.exe não encontrado no pacote extraído.",
+            L"A pasta de destino não permite gravação."
+        };
+        if (bcp == L"pt-PT") return {
+            L"Atualização do MetricsMonitor",
+            L"Nova versão disponível!",
+            L"Já está a utilizar a versão mais recente.",
+            L"Se algum ficheiro estiver danificado, marque a opção abaixo para reinstalar preservando os seus dados.",
+            L"Versão atual:",
+            L"GitHub:",
+            L"Pasta de destino:",
+            L"Notas da versão:",
+            L"Fechar o MetricsMonitor automaticamente para substituir os ficheiros e reiniciar",
+            L"Forçar atualização (reinstalar esta versão por cima dos ficheiros atuais)",
+            L"Transferir e Atualizar",
+            L"Forçar Atualização",
+            L"Fechar e Aplicar Agora",
+            L"Abrir no GitHub",
+            L"Abrir Pasta",
+            L"Cancelar",
+            L"Fechar",
+            L"A ligar ao GitHub...",
+            L"A transferir atualização...",
+            L"A verificar integridade (SHA-256)...",
+            L"A extrair ficheiros...",
+            L"Transferência concluída! Clique em Fechar e Aplicar Agora para substituir os ficheiros.",
+            L"A fechar, substituir ficheiros e reiniciar...",
+            L"Transferência cancelada.",
+            L"Erro na atualização:",
+            L"Nenhum pacote .zip encontrado neste lançamento.",
+            L"Falha na verificação de integridade SHA-256.",
+            L"Falha ao extrair o pacote transferido.",
+            L"MetricsMonitor.exe não encontrado no pacote extraído.",
+            L"A pasta de destino não permite escrita."
+        };
+        if (bcp.rfind(L"es", 0) == 0) return {
+            L"Actualización de MetricsMonitor",
+            L"¡Nueva versión disponible!",
+            L"Ya estás usando la versión más reciente.",
+            L"Si algún archivo falló, marca la opción para reinstalar encima conservando tus datos.",
+            L"Versión actual:",
+            L"GitHub:",
+            L"Carpeta de destino:",
+            L"Notas de la versión:",
+            L"Cerrar MetricsMonitor automáticamente para reemplazar los archivos y reiniciar",
+            L"Forzar actualización (reinstalar esta versión sobre los archivos actuales)",
+            L"Descargar y Actualizar",
+            L"Forzar Actualización",
+            L"Cerrar y Aplicar Ahora",
+            L"Abrir en GitHub",
+            L"Abrir Carpeta",
+            L"Cancelar",
+            L"Cerrar",
+            L"Conectando con GitHub...",
+            L"Descargando actualización...",
+            L"Verificando integridad (SHA-256)...",
+            L"Extrayendo archivos...",
+            L"¡Descarga completa! Pulsa Cerrar y Aplicar Ahora para reemplazar los archivos.",
+            L"Cerrando, reemplazando archivos y reiniciando...",
+            L"Descarga cancelada.",
+            L"Error al actualizar:",
+            L"No se encontró un paquete .zip en este lanzamiento.",
+            L"Falló la verificación SHA-256.",
+            L"Error al extraer el paquete descargado.",
+            L"MetricsMonitor.exe no encontrado en el paquete.",
+            L"La carpeta de destino no tiene permiso de escritura."
+        };
+        if (bcp.rfind(L"fr", 0) == 0) return {
+            L"Mise à jour de MetricsMonitor",
+            L"Nouvelle version disponible !",
+            L"Vous utilisez déjà la dernière version.",
+            L"En cas de fichier endommagé, cochez l'option pour réinstaller en conservant vos données.",
+            L"Version actuelle :",
+            L"GitHub :",
+            L"Dossier cible :",
+            L"Notes de version :",
+            L"Fermer MetricsMonitor automatiquement pour remplacer les fichiers et redémarrer",
+            L"Forcer la mise à jour (réinstaller par-dessus les fichiers actuels)",
+            L"Télécharger et Mettre à jour",
+            L"Forcer la mise à jour",
+            L"Fermer et Appliquer",
+            L"Ouvrir sur GitHub",
+            L"Ouvrir le dossier",
+            L"Annuler",
+            L"Fermer",
+            L"Connexion à GitHub...",
+            L"Téléchargement...",
+            L"Vérification SHA-256...",
+            L"Extraction des fichiers...",
+            L"Téléchargement terminé ! Cliquez sur Fermer et Appliquer.",
+            L"Fermeture, remplacement et redémarrage...",
+            L"Téléchargement annulé.",
+            L"Erreur de mise à jour :",
+            L"Aucune archive .zip trouvée dans cette version.",
+            L"Échec de la vérification SHA-256.",
+            L"Échec de l'extraction de l'archive.",
+            L"MetricsMonitor.exe introuvable dans l'archive.",
+            L"Le dossier cible n'est pas accessible en écriture."
+        };
+        if (bcp.rfind(L"de", 0) == 0) return {
+            L"MetricsMonitor-Aktualisierung",
+            L"Neue Version verfügbar!",
+            L"Sie nutzen bereits die neueste Version.",
+            L"Bei beschädigten Dateien können Sie unten die Neuinstallation unter Erhalt Ihrer Daten erzwingen.",
+            L"Aktuelle Version:",
+            L"GitHub:",
+            L"Zielordner:",
+            L"Versionshinweise:",
+            L"MetricsMonitor automatisch schließen, Dateien ersetzen und neu starten",
+            L"Aktualisierung erzwingen (diese Version über aktuelle Dateien installieren)",
+            L"Herunterladen & Aktualisieren",
+            L"Aktualisierung erzwingen",
+            L"Schließen & Jetzt anwenden",
+            L"Auf GitHub öffnen",
+            L"Ordner öffnen",
+            L"Abbrechen",
+            L"Schließen",
+            L"Verbindung zu GitHub...",
+            L"Wird heruntergeladen...",
+            L"SHA-256 wird geprüft...",
+            L"Dateien werden entpackt...",
+            L"Download abgeschlossen! Klicken Sie auf Schließen & Jetzt anwenden.",
+            L"Wird geschlossen, ersetzt und neu gestartet...",
+            L"Download abgebrochen.",
+            L"Aktualisierungsfehler:",
+            L"Kein .zip-Paket in diesem Release gefunden.",
+            L"SHA-256-Prüfung fehlgeschlagen.",
+            L"Entpacken fehlgeschlagen.",
+            L"MetricsMonitor.exe im Paket nicht gefunden.",
+            L"Zielordner ist schreibgeschützt."
+        };
+        if (bcp.rfind(L"it", 0) == 0) return {
+            L"Aggiornamento MetricsMonitor",
+            L"Nuova versione disponibile!",
+            L"Stai già usando la versione più recente.",
+            L"Se un file risulta danneggiato, seleziona l'opzione per reinstallare mantenendo i dati.",
+            L"Versione attuale:",
+            L"GitHub:",
+            L"Cartella di destinazione:",
+            L"Note di rilascio:",
+            L"Chiudi MetricsMonitor automaticamente per sostituire i file e riavviare",
+            L"Forza aggiornamento (reinstalla sopra i file attuali)",
+            L"Scarica e Aggiorna",
+            L"Forza Aggiornamento",
+            L"Chiudi e Applica Ora",
+            L"Apri su GitHub",
+            L"Apri Cartella",
+            L"Annulla",
+            L"Chiudi",
+            L"Connessione a GitHub...",
+            L"Download in corso...",
+            L"Verifica integrità (SHA-256)...",
+            L"Estrazione file...",
+            L"Download completato! Clicca su Chiudi e Applica Ora.",
+            L"Chiusura, sostituzione file e riavvio...",
+            L"Download annullato.",
+            L"Errore aggiornamento:",
+            L"Nessun pacchetto .zip trovato in questa release.",
+            L"Verifica SHA-256 non riuscita.",
+            L"Estrazione non riuscita.",
+            L"MetricsMonitor.exe non trovato nel pacchetto.",
+            L"Cartella di destinazione non scrivibile."
+        };
+        if (bcp.rfind(L"nl", 0) == 0) return {
+            L"MetricsMonitor-update",
+            L"Nieuwe versie beschikbaar!",
+            L"U gebruikt al de nieuwste versie.",
+            L"Bij beschadigde bestanden kunt u hieronder geforceerd herinstalleren met behoud van gegevens.",
+            L"Huidige versie:",
+            L"GitHub:",
+            L"Doelmap:",
+            L"Releaseopmerkingen:",
+            L"MetricsMonitor automatisch sluiten, bestanden vervangen en herstarten",
+            L"Update forceren (deze versie over huidige bestanden installeren)",
+            L"Downloaden en Bijwerken",
+            L"Update Forceren",
+            L"Sluiten en Nu Toepassen",
+            L"Openen op GitHub",
+            L"Map openen",
+            L"Annuleren",
+            L"Sluiten",
+            L"Verbinden met GitHub...",
+            L"Downloaden...",
+            L"SHA-256 controleren...",
+            L"Bestanden uitpakken...",
+            L"Download voltooid! Klik op Sluiten en Nu Toepassen.",
+            L"Sluiten, vervangen en herstarten...",
+            L"Download geannuleerd.",
+            L"Updatefout:",
+            L"Geen .zip-pakket gevonden in deze release.",
+            L"SHA-256-controle mislukt.",
+            L"Uitpakken mislukt.",
+            L"MetricsMonitor.exe niet gevonden in pakket.",
+            L"Doelmap is niet schrijfbaar."
+        };
+        if (bcp.rfind(L"ru", 0) == 0) return {
+            L"Обновление MetricsMonitor",
+            L"Доступна новая версия!",
+            L"У вас уже установлена последняя версия.",
+            L"Если файлы повреждены, включите переустановку поверх текущей папки с сохранением настроек.",
+            L"Текущая версия:",
+            L"GitHub:",
+            L"Папка назначения:",
+            L"Примечания к выпуску:",
+            L"Автоматически закрыть MetricsMonitor, заменить файлы и перезапустить",
+            L"Принудительное обновление (переустановить поверх текущих файлов)",
+            L"Скачать и обновить",
+            L"Принудительно обновить",
+            L"Закрыть и применить",
+            L"Открыть на GitHub",
+            L"Открыть папку",
+            L"Отмена",
+            L"Закрыть",
+            L"Подключение к GitHub...",
+            L"Загрузка обновления...",
+            L"Проверка SHA-256...",
+            L"Распаковка файлов...",
+            L"Загрузка завершена! Нажмите Закрыть и применить.",
+            L"Закрытие, замена файлов и перезапуск...",
+            L"Загрузка отменена.",
+            L"Ошибка обновления:",
+            L"В выпуске не найден архив .zip.",
+            L"Ошибка проверки SHA-256.",
+            L"Не удалось распаковать архив.",
+            L"MetricsMonitor.exe не найден в архиве.",
+            L"Нет прав на запись в папку назначения."
+        };
+        if (bcp.rfind(L"uk", 0) == 0) return {
+            L"Оновлення MetricsMonitor",
+            L"Доступна нова версія!",
+            L"У вас уже встановлена остання версія.",
+            L"Якщо файли пошкоджено, увімкніть перевстановлення поверх поточної теки зі збереженням даних.",
+            L"Поточна версія:",
+            L"GitHub:",
+            L"Тека призначення:",
+            L"Примітки до випуску:",
+            L"Автоматично закрити MetricsMonitor, замінити файли й перезапустити",
+            L"Примусове оновлення (перевстановити поверх поточних файлів)",
+            L"Завантажити та оновити",
+            L"Примусово оновити",
+            L"Закрити й застосувати",
+            L"Відкрити на GitHub",
+            L"Відкрити теку",
+            L"Скасувати",
+            L"Закрити",
+            L"Підключення до GitHub...",
+            L"Завантаження оновлення...",
+            L"Перевірка SHA-256...",
+            L"Розпакування файлів...",
+            L"Завантажено! Натисніть Закрити й застосувати.",
+            L"Закриття, заміна файлів і перезапуск...",
+            L"Завантаження скасовано.",
+            L"Помилка оновлення:",
+            L"У випуску не знайдено архів .zip.",
+            L"Помилка перевірки SHA-256.",
+            L"Не вдалося розпакувати архів.",
+            L"MetricsMonitor.exe не знайдено в архіві.",
+            L"Тека призначення недоступна для запису."
+        };
+        if (bcp.rfind(L"pl", 0) == 0) return {
+            L"Aktualizacja MetricsMonitor",
+            L"Dostępna nowa wersja!",
+            L"Używasz już najnowszej wersji.",
+            L"W razie problemów z plikami zaznacz opcję poniżej, aby przeinstalować z zachowaniem danych.",
+            L"Obecna wersja:",
+            L"GitHub:",
+            L"Folder docelowy:",
+            L"Informacje o wydaniu:",
+            L"Automatycznie zamknij MetricsMonitor, podmień pliki i uruchom ponownie",
+            L"Wymuś aktualizację (zainstaluj tę wersję na obecnych plikach)",
+            L"Pobierz i zaktualizuj",
+            L"Wymuś aktualizację",
+            L"Zamknij i zastosuj",
+            L"Otwórz na GitHub",
+            L"Otwórz folder",
+            L"Anuluj",
+            L"Zamknij",
+            L"Łączenie z GitHub...",
+            L"Pobieranie aktualizacji...",
+            L"Weryfikacja SHA-256...",
+            L"Rozpakowywanie plików...",
+            L"Pobrano! Kliknij Zamknij i zastosuj.",
+            L"Zamykanie, podmiana plików i restart...",
+            L"Pobieranie anulowane.",
+            L"Błąd aktualizacji:",
+            L"Nie znaleziono paczki .zip w tym wydaniu.",
+            L"Błąd weryfikacji SHA-256.",
+            L"Nie udało się rozpakować archiwum.",
+            L"Brak MetricsMonitor.exe w paczce.",
+            L"Folder docelowy jest tylko do odczytu."
+        };
+        if (bcp.rfind(L"tr", 0) == 0) return {
+            L"MetricsMonitor Güncellemesi",
+            L"Yeni sürüm mevcut!",
+            L"Zaten en güncel sürümü kullanıyorsunuz.",
+            L"Dosyalar bozulduysa verilerinizi koruyarak üzerine yeniden kurulumu zorlayabilirsiniz.",
+            L"Mevcut sürüm:",
+            L"GitHub:",
+            L"Hedef klasör:",
+            L"Sürüm notları:",
+            L"Dosyaları değiştirmek ve yeniden başlatmak için MetricsMonitor'u otomatik kapat",
+            L"Güncellemeyi zorla (mevcut dosyaların üzerine yeniden kur)",
+            L"İndir ve Güncelle",
+            L"Güncellemeyi Zorla",
+            L"Kapat ve Şimdi Uygula",
+            L"GitHub'da Aç",
+            L"Klasörü Aç",
+            L"İptal",
+            L"Kapat",
+            L"GitHub'a bağlanılıyor...",
+            L"Güncelleme indiriliyor...",
+            L"SHA-256 doğrulanıyor...",
+            L"Dosyalar çıkarılıyor...",
+            L"İndirme tamamlandı! Kapat ve Şimdi Uygula düğmesine tıklayın.",
+            L"Kapatılıyor, dosyalar değiştiriliyor ve yeniden başlatılıyor...",
+            L"İndirme iptal edildi.",
+            L"Güncelleme hatası:",
+            L"Bu sürümde .zip paketi bulunamadı.",
+            L"SHA-256 doğrulaması başarısız.",
+            L"Arşiv çıkarılamadı.",
+            L"Pakette MetricsMonitor.exe bulunamadı.",
+            L"Hedef klasöre yazılamıyor."
+        };
+        if (bcp.rfind(L"hu", 0) == 0) return {
+            L"MetricsMonitor frissítés",
+            L"Új verzió érhető el!",
+            L"Már a legfrissebb verziót használja.",
+            L"Sérült fájlok esetén az adatok megtartásával felülírva újratelepítheti.",
+            L"Jelenlegi verzió:",
+            L"GitHub:",
+            L"Célmappa:",
+            L"Kiadási megjegyzések:",
+            L"A MetricsMonitor automatikus bezárása, fájlok cseréje és újraindítás",
+            L"Frissítés kényszerítése (újratelepítés a jelenlegi fájlokra)",
+            L"Letöltés és frissítés",
+            L"Frissítés kényszerítése",
+            L"Bezárás és alkalmazás",
+            L"Megnyitás GitHubon",
+            L"Mappa megnyitása",
+            L"Mégse",
+            L"Bezárás",
+            L"Kapcsolódás a GitHubhoz...",
+            L"Letöltés...",
+            L"SHA-256 ellenőrzése...",
+            L"Fájlok kibontása...",
+            L"Letöltés kész! Kattintson a Bezárás és alkalmazás gombra.",
+            L"Bezárás, csere és újraindítás...",
+            L"Letöltés megszakítva.",
+            L"Frissítési hiba:",
+            L"Nem található .zip csomag ehhez a kiadáshoz.",
+            L"Sikertelen SHA-256 ellenőrzés.",
+            L"Nem sikerült kibontani az archívumot.",
+            L"A MetricsMonitor.exe hiányzik a csomagból.",
+            L"A célmappa nem írható."
+        };
+        if (bcp.rfind(L"sl", 0) == 0) return {
+            L"Posodobitev MetricsMonitor",
+            L"Na voljo je nova različica!",
+            L"Že uporabljate najnovejšo različico.",
+            L"Če so datoteke poškodovane, lahko spodaj vsilite ponovno namestitev z ohranitvijo podatkov.",
+            L"Trenutna različica:",
+            L"GitHub:",
+            L"Ciljna mapa:",
+            L"Opombe ob izdaji:",
+            L"Samodejno zapri MetricsMonitor, zamenjaj datoteke in znova zaženi",
+            L"Prisili posodobitev (ponovno namesti čez trenutne datoteke)",
+            L"Prenesi in posodobi",
+            L"Prisili posodobitev",
+            L"Zapri in uveljavi",
+            L"Odpri na GitHubu",
+            L"Odpri mapo",
+            L"Prekliči",
+            L"Zapri",
+            L"Povezovanje z GitHubom...",
+            L"Prenašanje posodobitve...",
+            L"Preverjanje SHA-256...",
+            L"Razširjanje datotek...",
+            L"Prenos končan! Kliknite Zapri in uveljavi.",
+            L"Zapiranje, zamenjava in ponovni zagon...",
+            L"Prenos preklican.",
+            L"Napaka pri posodobitvi:",
+            L"V tej izdaji ni paketa .zip.",
+            L"Preverjanje SHA-256 ni uspelo.",
+            L"Razširjanje paketa ni uspelo.",
+            L"MetricsMonitor.exe ni v paketu.",
+            L"Ciljna mapa ni zapisljiva."
+        };
+        if (bcp.rfind(L"he", 0) == 0) return {
+            L"עדכון MetricsMonitor",
+            L"גרסה חדשה זמינה!",
+            L"אתה כבר משתמש בגרסה העדכנית ביותר.",
+            L"אם קבצים נפגעו, סמן למטה כדי להתקין מחדש תוך שמירת הנתונים שלך.",
+            L"גרסה נוכחית:",
+            L"GitHub:",
+            L"תיקיית יעד:",
+            L"הערות גרסה:",
+            L"סגור את MetricsMonitor אוטומטית כדי להחליף קבצים ולהפעיל מחדש",
+            L"כפה עדכון (התקן מחדש מעל הקבצים הנוכחיים)",
+            L"הורד ועדכן",
+            L"כפה עדכון",
+            L"סגור והחל עכשיו",
+            L"פתח ב-GitHub",
+            L"פתח תיקייה",
+            L"ביטול",
+            L"סגור",
+            L"מתחבר ל-GitHub...",
+            L"מוריד עדכון...",
+            L"בודק שלמות (SHA-256)...",
+            L"מחלץ קבצים...",
+            L"ההורדה הושלמה! לחץ על סגור והחל עכשיו.",
+            L"סוגר, מחליף קבצים ומפעיל מחדש...",
+            L"ההורדה בוטלה.",
+            L"שגיאת עדכון:",
+            L"לא נמצאה חבילת .zip במהדורה זו.",
+            L"אימות SHA-256 נכשל.",
+            L"חילוץ הארכיון נכשל.",
+            L"MetricsMonitor.exe לא נמצא בחבילה.",
+            L"אין הרשאת כתיבה לתיקיית היעד."
+        };
+        if (bcp.rfind(L"vi", 0) == 0) return {
+            L"Cập nhật MetricsMonitor",
+            L"Đã có phiên bản mới!",
+            L"Bạn đang dùng phiên bản mới nhất.",
+            L"Nếu tệp bị lỗi, hãy chọn bên dưới để cài đè mà vẫn giữ nguyên dữ liệu.",
+            L"Phiên bản hiện tại:",
+            L"GitHub:",
+            L"Thư mục đích:",
+            L"Ghi chú phát hành:",
+            L"Tự động đóng MetricsMonitor để thay tệp và khởi động lại",
+            L"Bắt buộc cập nhật (cài lại đè lên tệp hiện tại)",
+            L"Tải & Cập nhật",
+            L"Bắt buộc cập nhật",
+            L"Đóng & Áp dụng ngay",
+            L"Mở trên GitHub",
+            L"Mở thư mục",
+            L"Hủy",
+            L"Đóng",
+            L"Đang kết nối GitHub...",
+            L"Đang tải bản cập nhật...",
+            L"Đang kiểm tra SHA-256...",
+            L"Đang giải nén tệp...",
+            L"Tải xong! Nhấn Đóng & Áp dụng ngay.",
+            L"Đang đóng, thay tệp và khởi động lại...",
+            L"Đã hủy tải xuống.",
+            L"Lỗi cập nhật:",
+            L"Không tìm thấy gói .zip trong bản phát hành này.",
+            L"Kiểm tra SHA-256 thất bại.",
+            L"Giải nén gói thất bại.",
+            L"Không tìm thấy MetricsMonitor.exe trong gói.",
+            L"Thư mục đích không có quyền ghi."
+        };
+        if (bcp.rfind(L"ja", 0) == 0) return {
+            L"MetricsMonitor の更新",
+            L"新しいバージョンがあります！",
+            L"最新バージョンを使用中です。",
+            L"ファイルが破損している場合は、下のオプションで設定を保ったまま上書き再インストールできます。",
+            L"現在:",
+            L"GitHub:",
+            L"インストール先:",
+            L"リリースノート:",
+            L"自動で MetricsMonitor を終了し、ファイルを置き換えて再起動する",
+            L"強制更新（現在のファイルに上書きして再インストール）",
+            L"ダウンロードして更新",
+            L"強制更新",
+            L"終了して今すぐ適用",
+            L"GitHub で開く",
+            L"フォルダを開く",
+            L"キャンセル",
+            L"閉じる",
+            L"GitHub に接続中...",
+            L"更新をダウンロード中...",
+            L"SHA-256 を検証中...",
+            L"ファイルを展開中...",
+            L"ダウンロード完了！「終了して今すぐ適用」をクリックしてください。",
+            L"終了してファイルを置き換えています...",
+            L"ダウンロードをキャンセルしました。",
+            L"更新エラー:",
+            L"このリリースに .zip パッケージがありません。",
+            L"SHA-256 検証に失敗しました。",
+            L"アーカイブの展開に失敗しました。",
+            L"展開フォルダに MetricsMonitor.exe が見つかりません。",
+            L"インストール先に書き込めません。"
+        };
+        if (bcp.rfind(L"ko", 0) == 0) return {
+            L"MetricsMonitor 업데이트",
+            L"새 버전이 있습니다!",
+            L"최신 버전을 사용 중입니다.",
+            L"파일이 손상된 경우 아래 옵션을 선택해 데이터를 유지하며 덮어쓰기 재설치할 수 있습니다.",
+            L"현재 버전:",
+            L"GitHub:",
+            L"대상 폴더:",
+            L"릴리스 노트:",
+            L"파일 교체 및 재시작을 위해 MetricsMonitor 자동 종료",
+            L"강제 업데이트 (현재 파일 위에 다시 설치)",
+            L"다운로드 및 업데이트",
+            L"강제 업데이트",
+            L"종료 및 지금 적용",
+            L"GitHub에서 열기",
+            L"폴더 열기",
+            L"취소",
+            L"닫기",
+            L"GitHub 연결 중...",
+            L"업데이트 다운로드 중...",
+            L"SHA-256 확인 중...",
+            L"압축 해제 중...",
+            L"다운로드 완료! 종료 및 지금 적용을 클릭하세요.",
+            L"종료, 파일 교체 및 재시작 중...",
+            L"다운로드가 취소되었습니다.",
+            L"업데이트 오류:",
+            L"이 릴리스에 .zip 파일이 없습니다.",
+            L"SHA-256 확인에 실패했습니다.",
+            L"압축 해제에 실패했습니다.",
+            L"패키지에서 MetricsMonitor.exe를 찾을 수 없습니다.",
+            L"대상 폴더에 쓸 수 없습니다."
+        };
+        if (bcp == L"zh-CN") return {
+            L"MetricsMonitor 更新",
+            L"发现新版本！",
+            L"当前已是最新版本。",
+            L"如果程序文件损坏，可勾选下方选项保留数据并覆盖重装。",
+            L"当前版本:",
+            L"GitHub:",
+            L"目标文件夹:",
+            L"更新日志:",
+            L"自动关闭 MetricsMonitor 以替换文件并重新启动",
+            L"强制更新（覆盖当前文件重新安装此版本）",
+            L"下载并更新",
+            L"强制更新",
+            L"关闭并立即应用",
+            L"在 GitHub 打开",
+            L"打开文件夹",
+            L"取消",
+            L"关闭",
+            L"正在连接 GitHub...",
+            L"正在下载更新...",
+            L"正在校验 SHA-256...",
+            L"正在解压文件...",
+            L"下载完成！点击“关闭并立即应用”替换文件。",
+            L"正在关闭、替换文件并重启...",
+            L"下载已取消。",
+            L"更新错误:",
+            L"此发行版中未找到 .zip 安装包。",
+            L"SHA-256 完整性校验失败。",
+            L"解压更新包失败。",
+            L"解压目录中未找到 MetricsMonitor.exe。",
+            L"目标文件夹没有写入权限。"
+        };
+        if (bcp == L"zh-TW") return {
+            L"MetricsMonitor 更新",
+            L"發現新版本！",
+            L"目前已是最新版本。",
+            L"若程式檔案損毀，可勾選下方選項保留資料並覆蓋重裝。",
+            L"目前版本:",
+            L"GitHub:",
+            L"目標資料夾:",
+            L"更新日誌:",
+            L"自動關閉 MetricsMonitor 以取代檔案並重新啟動",
+            L"強制更新（覆蓋目前檔案重新安裝此版本）",
+            L"下載並更新",
+            L"強制更新",
+            L"關閉並立即套用",
+            L"在 GitHub 開啟",
+            L"開啟資料夾",
+            L"取消",
+            L"關閉",
+            L"正在連線 GitHub...",
+            L"正在下載更新...",
+            L"正在驗證 SHA-256...",
+            L"正在解壓縮檔案...",
+            L"下載完成！點擊「關閉並立即套用」取代檔案。",
+            L"正在關閉、取代檔案並重啟...",
+            L"下載已取消。",
+            L"更新錯誤:",
+            L"此發行版本未找到 .zip 壓縮包。",
+            L"SHA-256 完整性驗證失敗。",
+            L"解壓縮更新包失敗。",
+            L"解壓縮目錄中未找到 MetricsMonitor.exe。",
+            L"目標資料夾沒有寫入權限。"
+        };
+        return {
+            L"MetricsMonitor Update",
+            L"A new version is available!",
+            L"You are already using the latest version.",
+            L"If a file is damaged or misbehaving, check the option below to reinstall over the current folder while keeping your data.",
+            L"Current version:",
+            L"GitHub:",
+            L"Target folder:",
+            L"Release notes:",
+            L"Close MetricsMonitor automatically to replace files and restart",
+            L"Force update (reinstall this version over the current files)",
+            L"Download & Update",
+            L"Force Update",
+            L"Close & Apply Now",
+            L"Open on GitHub",
+            L"Open Folder",
+            L"Cancel",
+            L"Close",
+            L"Connecting to GitHub...",
+            L"Downloading update...",
+            L"Verifying integrity (SHA-256)...",
+            L"Extracting files...",
+            L"Download complete! Click Close & Apply Now to replace the files.",
+            L"Closing, replacing files, and restarting...",
+            L"Download cancelled.",
+            L"Update error:",
+            L"No .zip package was found in this release.",
+            L"SHA-256 integrity verification failed.",
+            L"Failed to extract the downloaded archive.",
+            L"MetricsMonitor.exe was not found in the extracted package.",
+            L"The target folder is not writable."
+        };
     }
 }

@@ -29,6 +29,7 @@ public:
     bool IsMonitorTimeSpanModified() const;
     void RefreshComboTexts();
     void SyncFromControlsSilent();
+    int GetDesiredHeight() const;
     //bool IsTaskbarItemModified() const { return m_taskbar_item_modified; }
 
 protected:
@@ -56,10 +57,20 @@ protected:
     CComboBox2 m_select_cpu_combo;
     CButton m_plugin_manager_btn;
     CButton m_select_connection_btn;
+    CButton m_other_opts_group;
+    CButton m_quick_history_btn;
+    CButton m_quick_plugins_btn;
     CButton m_reset_factory_btn;
+    CButton m_backup_btn;
+    CButton m_quick_icon_btn;
+    CStatic m_close_action_icon;
     CStatic m_close_action_label;
     CComboBox2 m_close_action_combo;
     std::vector<std::wstring> m_hard_disk_raw_names;
+
+    void CreateOtherOptionsSection();
+    void UpdateOtherOptionsTexts();
+    void LayoutOtherOptionsSection();
 
     virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
 
@@ -111,7 +122,11 @@ public:
     afx_msg void OnBnClickedShowNotifyIconCheck();
     afx_msg void OnBnClickedSelectConnectionsButton();
     afx_msg void OnBnClickedResetAutoRunButton();
+    afx_msg void OnBnClickedQuickHistory();
+    afx_msg void OnBnClickedQuickPlugins();
+    afx_msg void OnBnClickedQuickIcon();
     afx_msg void OnBnClickedResetFactory();
+    afx_msg void OnBnClickedBackup();
     afx_msg void OnCbnSelchangeCloseActionCombo();
     afx_msg void OnEnChangeMonitorSpanEdit();
 protected:

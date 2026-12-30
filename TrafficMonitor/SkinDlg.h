@@ -47,7 +47,10 @@ protected:
 
     void ShowPreview();		//Show skin preview
     void ApplyCurrentSkin(bool save_config);
+    void EnsureMinimumSizeForLanguage();
     void LayoutSkinControls();
+    int m_min_win_w{};
+    int m_min_win_h{};
     bool m_dirty_save{ false };
     CRect CalculateViewRect();		//Calculate preview view size based on window size
 
@@ -56,6 +59,7 @@ public:
     virtual BOOL OnInitDialog();
     afx_msg void OnLbnSelchangeList1();
     afx_msg void OnSize(UINT nType, int cx, int cy);
+    afx_msg void OnGetMinMaxInfo(MINMAXINFO* lpMMI);
 protected:
     afx_msg LRESULT OnLinkClicked(WPARAM wParam, LPARAM lParam);
 public:

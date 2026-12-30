@@ -6,6 +6,7 @@
 #include "SetItemOrderDlg.h"
 #include "DarkModeHelper.h"
 #include "TrafficMonitorDlg.h"
+#include "LocalizedExtras.h"
 #include "afxdialogex.h"
 
 BEGIN_MESSAGE_MAP(CDarkCheckListBox, CCheckListBox)
@@ -14,6 +15,26 @@ BEGIN_MESSAGE_MAP(CDarkCheckListBox, CCheckListBox)
     ON_WM_LBUTTONDOWN()
     ON_WM_LBUTTONDBLCLK()
 END_MESSAGE_MAP()
+
+void CDarkCheckListBox::SetFlashRow(int row, bool on)
+{
+    int prev = m_flash_row;
+    m_flash_row = on ? row : -1;
+    m_flash_on = on;
+    if (prev >= 0 && prev < GetCount())
+    {
+        CRect rcPrev{};
+        if (GetItemRect(prev, &rcPrev) != LB_ERR)
+            InvalidateRect(&rcPrev, FALSE);
+    }
+    if (row >= 0 && row < GetCount())
+    {
+        CRect rcRow{};
+        if (GetItemRect(row, &rcRow) != LB_ERR)
+            InvalidateRect(&rcRow, FALSE);
+    }
+    UpdateWindow();
+}
 
 void CDarkCheckListBox::OnLButtonDown(UINT nFlags, CPoint point)
 {
@@ -29,14 +50,10 @@ void CDarkCheckListBox::OnLButtonDown(UINT nFlags, CPoint point)
             if (dpi <= 0) dpi = 96;
             // Generous hit zone covering left gutter, full drawn Fluent checkbox (6..20), and gap before text (27)
             int checkRight = rcItem.left + ::MulDiv(27, dpi, 96);
-            int prevSel = GetCurSel();
             SetFocus();
             SetCurSel(static_cast<int>(idx));
-            if (prevSel != static_cast<int>(idx))
-            {
-                if (CWnd* pParent = GetParent())
-                    pParent->SendMessage(WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(), LBN_SELCHANGE), reinterpret_cast<LPARAM>(m_hWnd));
-            }
+            if (CWnd* pParent = GetParent())
+                pParent->SendMessage(WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(), LBN_SELCHANGE), reinterpret_cast<LPARAM>(m_hWnd));
             if (point.x <= checkRight)
             {
                 int nextCheck = GetCheck(static_cast<int>(idx)) ? BST_UNCHECKED : BST_CHECKED;
@@ -51,10 +68,29 @@ void CDarkCheckListBox::OnLButtonDown(UINT nFlags, CPoint point)
     CCheckListBox::OnLButtonDown(nFlags, point);
 }
 
-void CDarkCheckListBox::OnLButtonDblClk(UINT nFlags, CPoint point)
+void CDarkCheckListBox::OnLButtonDblClk(UINT /*nFlags*/, CPoint point)
 {
-    // Route double-clicks through OnLButtonDown so rapid toggling never drops a click
-    OnLButtonDown(nFlags, point);
+    // Double-clicking anywhere on a row (checkbox or text) toggles its selection immediately
+    BOOL bOutside = FALSE;
+    UINT idx = ItemFromPoint(point, bOutside);
+    if (!bOutside && idx < static_cast<UINT>(GetCount()))
+    {
+        CRect rcItem{};
+        GetItemRect(static_cast<int>(idx), &rcItem);
+        if (rcItem.PtInRect(point))
+        {
+            SetFocus();
+            SetCurSel(static_cast<int>(idx));
+            if (CWnd* pParent = GetParent())
+                pParent->SendMessage(WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(), LBN_SELCHANGE), reinterpret_cast<LPARAM>(m_hWnd));
+            int nextCheck = GetCheck(static_cast<int>(idx)) ? BST_UNCHECKED : BST_CHECKED;
+            SetCheck(static_cast<int>(idx), nextCheck);
+            InvalidateRect(&rcItem, FALSE);
+            if (CWnd* pParent = GetParent())
+                pParent->SendMessage(WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(), CLBN_CHKCHANGE), reinterpret_cast<LPARAM>(m_hWnd));
+            return;
+        }
+    }
 }
 
 BOOL CDarkCheckListBox::PreTranslateMessage(MSG* pMsg)
@@ -134,8 +170,9 @@ void CDarkCheckListBox::DrawItem(LPDRAWITEMSTRUCT lpDIS)
     CRect rcItem(lpDIS->rcItem);
     bool isSelected = (lpDIS->itemState & ODS_SELECTED) != 0;
     bool isChecked = (GetCheck(lpDIS->itemID) != 0);
+    bool isFlashing = (m_flash_on && static_cast<int>(lpDIS->itemID) == m_flash_row);
 
-    COLORREF bgCol = isSelected ? RGB(58, 70, 84) : DarkMode::CTRL_BG_COLOR;
+    COLORREF bgCol = isFlashing ? RGB(34, 92, 130) : (isSelected ? RGB(58, 70, 84) : DarkMode::CTRL_BG_COLOR);
     pDC->FillSolidRect(rcItem, bgCol);
 
     int h = rcItem.Height();
@@ -196,7 +233,16 @@ void CDarkCheckListBox::DrawItem(LPDRAWITEMSTRUCT lpDIS)
     if (pOldFont)
         pDC->SelectObject(pOldFont);
 
-    if (lpDIS->itemState & ODS_FOCUS)
+    if (isFlashing)
+    {
+        CPen flashPen(PS_SOLID, 1, RGB(96, 205, 255));
+        CPen* oldPen = pDC->SelectObject(&flashPen);
+        CBrush* oldBr = static_cast<CBrush*>(pDC->SelectStockObject(NULL_BRUSH));
+        pDC->Rectangle(rcItem);
+        pDC->SelectObject(oldPen);
+        pDC->SelectObject(oldBr);
+    }
+    else if (lpDIS->itemState & ODS_FOCUS)
     {
         CPen focusPen(PS_SOLID, 1, DarkMode::ACCENT_COLOR);
         CPen* oldPen = pDC->SelectObject(&focusPen);
@@ -267,6 +313,8 @@ BEGIN_MESSAGE_MAP(CSetItemOrderDlg, CBaseDialog)
     ON_CLBN_CHKCHANGE(IDC_LIST1, &CSetItemOrderDlg::OnCheckChanged)
     ON_WM_CTLCOLOR()
     ON_WM_SIZE()
+    ON_WM_TIMER()
+    ON_WM_DESTROY()
 END_MESSAGE_MAP()
 
 
@@ -279,6 +327,7 @@ BOOL CSetItemOrderDlg::OnInitDialog()
 
     // TODO:  Add extra initialization here
     SetIcon(theApp.GetMenuIcon(IDI_ITEM), FALSE);		// Set small icon
+    SetWindowTextW(LocalizedExtras::GetDisplayedMetricsTitle(false));
 
     m_list_ctrl.SetItemHeight(0, DPI(22));
     EnableCtrl(-1);
@@ -525,11 +574,72 @@ CString CSetItemOrderDlg::GetDialogName() const
 
 void CSetItemOrderDlg::OnLbnSelchangeList1()
 {
-    // TODO: Add control notification handler code here
     int cur_index{ m_list_ctrl.GetCurSel() };
     EnableCtrl(cur_index);
     if (cur_index >= 0 && cur_index < static_cast<int>(m_all_displayed_item.size()))
-        CTrafficMonitorDlg::HighlightTaskbarMetricColor(m_all_displayed_item[cur_index]);
+        CTrafficMonitorDlg::HighlightTaskbarMetricRow(m_all_displayed_item[cur_index], m_hWnd);
+}
+
+namespace
+{
+    constexpr UINT_PTR TIMER_ORD_FLASH_ROW = 0x7742;
+}
+
+void CSetItemOrderDlg::FlashItem(CommonDisplayItem item)
+{
+    if (!::IsWindow(m_hWnd) || !::IsWindow(m_list_ctrl.GetSafeHwnd()))
+        return;
+    int targetRow = -1;
+    for (int i = 0; i < static_cast<int>(m_all_displayed_item.size()); ++i)
+    {
+        if (m_all_displayed_item[i] == item)
+        {
+            targetRow = i;
+            break;
+        }
+    }
+    if (targetRow < 0)
+        return;
+    // Scroll target row into view if needed
+    int topIdx = m_list_ctrl.GetTopIndex();
+    CRect rcList{};
+    m_list_ctrl.GetClientRect(&rcList);
+    int itemH = (std::max)(1, m_list_ctrl.GetItemHeight(0));
+    int visCount = (std::max)(1, rcList.Height() / itemH);
+    if (targetRow < topIdx || targetRow >= topIdx + visCount)
+        m_list_ctrl.SetTopIndex(targetRow);
+    m_flash_row = targetRow;
+    m_flash_ticks = 6; // 3 crisp blue highlight pulses (~660 ms)
+    m_list_ctrl.SetFlashRow(m_flash_row, true);
+    KillTimer(TIMER_ORD_FLASH_ROW);
+    SetTimer(TIMER_ORD_FLASH_ROW, 110, nullptr);
+}
+
+void CSetItemOrderDlg::OnTimer(UINT_PTR nIDEvent)
+{
+    if (nIDEvent == TIMER_ORD_FLASH_ROW)
+    {
+        m_flash_ticks--;
+        if (m_flash_ticks <= 0)
+        {
+            KillTimer(TIMER_ORD_FLASH_ROW);
+            m_list_ctrl.SetFlashRow(-1, false);
+            m_flash_row = -1;
+        }
+        else
+        {
+            bool on = ((m_flash_ticks % 2) == 0);
+            m_list_ctrl.SetFlashRow(m_flash_row, on);
+        }
+        return;
+    }
+    CBaseDialog::OnTimer(nIDEvent);
+}
+
+void CSetItemOrderDlg::OnDestroy()
+{
+    KillTimer(TIMER_ORD_FLASH_ROW);
+    CBaseDialog::OnDestroy();
 }
 
 

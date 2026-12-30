@@ -62,29 +62,33 @@ bool CLinkStatic::IsLinkValid() const
 
 void CLinkStatic::OnMouseMove(UINT nFlags, CPoint point)
 {
-	// TODO: Add message handler code here and/or call default
-	TRACKMOUSEEVENT tme;
-	tme.cbSize = sizeof(tme);
-	tme.hwndTrack = m_hWnd;
-	tme.dwFlags = TME_LEAVE | TME_HOVER;
-	tme.dwHoverTime = 1;
-	_TrackMouseEvent(&tme);
+	if (!m_bHot)
+	{
+		m_bHot = true;
+		Invalidate(FALSE);
+		TRACKMOUSEEVENT tme{};
+		tme.cbSize = sizeof(tme);
+		tme.hwndTrack = m_hWnd;
+		tme.dwFlags = TME_LEAVE;
+		_TrackMouseEvent(&tme);
+	}
 }
 
 
 void CLinkStatic::OnLButtonUp(UINT nFlags, CPoint point)
 {
-	// TODO: Add message handler code here and/or call default
+	m_bHot = false;
+	Invalidate(FALSE);
 	if (m_link_is_url)
 	{
 		if (!m_strURL.IsEmpty())
-			ShellExecute(NULL, _T("open"), m_strURL, NULL, NULL, SW_SHOW);	//Open hyperlink
+			DarkMode::OpenUrlAsync(m_strURL.GetString());	// Launch URL off the UI thread so elevated ShellExecute never freezes the app
 	}
 	else
 	{
 		CWnd* pParent{ GetParent() };
 		if (pParent != nullptr)
-			pParent->SendMessage(WM_LINK_CLICKED, (WPARAM)this);
+			pParent->PostMessage(WM_LINK_CLICKED, (WPARAM)this);	// Async dispatch avoids re-entrant modal/focus deadlock
 	}
 }
 
@@ -134,10 +138,13 @@ void CLinkStatic::OnPaint()
 	//Preparation
     if (m_hover_font.GetSafeHandle() == NULL)
     {
-        LOGFONT lf;
-        GetFont()->GetLogFont(&lf);
-        lf.lfUnderline = true;
-        m_hover_font.CreateFontIndirect(&lf);
+        if (CFont* pBase = GetFont())
+        {
+            LOGFONT lf{};
+            pBase->GetLogFont(&lf);
+            lf.lfUnderline = true;
+            m_hover_font.CreateFontIndirect(&lf);
+        }
     }
 
     if (m_custom_text_color)

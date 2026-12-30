@@ -23,6 +23,7 @@ public:
 
 private:
     void ScrollWindowSimple(int step, bool absolute = false);
+    void SyncThinScrollBar();
 
 protected:
     void EnableDlgCtrl(UINT id, bool enable);
@@ -34,6 +35,10 @@ protected:
     int m_last_pos{};
     int m_last_page{};
     int m_last_max{};
+    int m_wheel_accum{};
+    HWND m_thin_vscroll{ nullptr };
+    RECT m_thin_last_rect{};
+    bool m_thin_last_vis{ false };
 
 protected:
     // Virtual method of CWnd, declared in afxwin.h, implemented in wincore.cpp, called by CWnd when handling WM_SIZE
@@ -46,5 +51,7 @@ public:
     afx_msg void OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
     afx_msg BOOL OnMouseWheel(UINT nFlags, short zDelta, CPoint pt);
     afx_msg void OnSize(UINT nType, int cx, int cy);
+    afx_msg void OnShowWindow(BOOL bShow, UINT nStatus);
+    afx_msg void OnDestroy();
 };
 

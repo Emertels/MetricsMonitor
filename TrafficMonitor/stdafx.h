@@ -73,6 +73,7 @@ using std::ofstream;
 #define WM_MONITOR_INFO_UPDATED (WM_USER+1007)        //Monitoring info updated
 #define WM_REOPEN_TASKBAR_WND (WM_USER+1008)        //Reopen the taskbar window
 #define WM_SETTINGS_APPLIED (WM_USER+1009)          //Clicked the "Apply" button in Option Settings
+#define WM_OPEN_UPDATE_DLG (WM_USER+1101)           //Open the dark in-app GitHub updater window
 
 #define WM_NEXT_USER_MSG (WM_USER+1011)
 
@@ -98,7 +99,7 @@ using std::ofstream;
 #define APP_NAME _T("MetricsMonitor")
 #define TASKBAR_WINDOW_NAME _T("MetricsMonitorTaskbarWindow")
 #define APP_CLASS_NAME _T("MetricsMonitor_r7XZaS4p") //Class name of the application's main window
-#define VERSION L"1.0.0"
+#define VERSION L"1.1.0"
 #define COPYRITE_YEAR L"2017-2026"
 
 #define MAX_NOTIFY_ICON 6       //Number of selectable notification area icons
@@ -112,7 +113,8 @@ using std::ofstream;
 #define BACKGROUND_MASK_L L"\\background_mask_l.bmp"
 
 #define MIN_FONT_SIZE 5
-#define MAX_FONT_SIZE 72
+#define MAX_FONT_SIZE 50
+#define MAX_TASKBAR_FONT_SIZE 15
 
 #define SAFE_DELETE(p) do \
 {\

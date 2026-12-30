@@ -36,6 +36,7 @@ protected:
     CFont m_font_bold;
     CRect m_pill_rects[4]{};
     int m_hover_pill{ -1 };
+    int m_div_y[2]{};
     int m_tips_div_y{ 0 };
     int m_total_content_h{ 420 };
 
@@ -58,12 +59,14 @@ public:
     afx_msg void OnLButtonUp(UINT nFlags, CPoint point);
     afx_msg BOOL OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message);
     afx_msg LRESULT OnLinkClicked(WPARAM wParam, LPARAM lParam);
+    afx_msg LRESULT OnOpenLicenseDlg(WPARAM wParam, LPARAM lParam);
 };
 
 // COptionsDlg dialog
 
 #define OPTION_DLG_NAME _T("OptionsDlg")
 #define WM_REFRESH_LANG_LIVE (WM_USER + 1099)
+#define WM_OPEN_LICENSE_DLG  (WM_USER + 1100)
 
 class COptionsDlg : public CBaseDialog
 {

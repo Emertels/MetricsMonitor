@@ -15,6 +15,8 @@
 #include "Win11TaskbarSettingDlg.h"
 #include "TaskbarHelper.h"
 #include "DarkModeHelper.h"
+#include "DarkFontDlg.h"
+#include "LocalizedExtras.h"
 #include "OptionsDlg.h"
 
 // CTaskBarSettingsDlg dialog
@@ -229,6 +231,56 @@ void CTaskBarSettingsDlg::PostResizeLayout()
         pEdit->SetSel(0, 0);
         pEdit->SendMessage(EM_SCROLLCARET, 0, 0);
     }
+    // Enforce exact color swatch size (44x21 at 96 DPI, matching Widget tab) and flush aligned columns without clipping
+    {
+        int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+        if (dpi <= 0) dpi = 96;
+        auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+        CWnd* pTxtLbl = GetDlgItem(IDC_TXT_COLOR_STATIC);
+        CWnd* pSw1 = GetDlgItem(IDC_TEXT_COLOR_STATIC1);
+        CWnd* pEachChk = GetDlgItem(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK);
+        CWnd* pBgLbl = GetDlgItem(IDC_BACK_COLOR_STATIC);
+        CWnd* pSw2 = GetDlgItem(IDC_TEXT_COLOR_STATIC2);
+        CWnd* pTransChk = GetDlgItem(IDC_BACKGROUND_TRANSPARENT_CHECK);
+        CWnd* pSw3 = GetDlgItem(IDC_TEXT_COLOR_STATIC3);
+        int swW = S(44);
+        int swH = S(21);
+        if (pTxtLbl && pSw1 && pBgLbl && pSw2)
+        {
+            CRect rcT{}, rcS1{}, rcB{}, rcS2{};
+            pTxtLbl->GetWindowRect(&rcT); pBgLbl->GetWindowRect(&rcB);
+            pSw1->GetWindowRect(&rcS1);   pSw2->GetWindowRect(&rcS2);
+            ScreenToClient(&rcT); ScreenToClient(&rcB);
+            ScreenToClient(&rcS1); ScreenToClient(&rcS2);
+            int txtLblW = DarkMode::MeasureControlTextWidth(pTxtLbl->GetSafeHwnd()) + S(4);
+            int bgLblW = DarkMode::MeasureControlTextWidth(pBgLbl->GetSafeHwnd()) + S(4);
+            int swX = (std::max)(rcT.left + txtLblW, rcB.left + bgLblW) + S(8);
+            pTxtLbl->SetWindowPos(nullptr, rcT.left, rcT.top, txtLblW, rcT.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+            pBgLbl->SetWindowPos(nullptr, rcB.left, rcB.top, bgLblW, rcB.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+            pSw1->SetWindowPos(nullptr, swX, rcS1.top, swW, swH, SWP_NOZORDER | SWP_NOACTIVATE);
+            pSw2->SetWindowPos(nullptr, swX, rcS2.top, swW, swH, SWP_NOZORDER | SWP_NOACTIVATE);
+            if (pEachChk)
+            {
+                CRect rcChk{};
+                pEachChk->GetWindowRect(&rcChk); ScreenToClient(&rcChk);
+                int chkW = DarkMode::MeasureControlTextWidth(pEachChk->GetSafeHwnd()) + S(24);
+                pEachChk->SetWindowPos(nullptr, swX + swW + S(10), rcChk.top, chkW, rcChk.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+            if (pTransChk)
+            {
+                CRect rcChk{};
+                pTransChk->GetWindowRect(&rcChk); ScreenToClient(&rcChk);
+                int chkW = DarkMode::MeasureControlTextWidth(pTransChk->GetSafeHwnd()) + S(24);
+                pTransChk->SetWindowPos(nullptr, swX + swW + S(10), rcChk.top, chkW, rcChk.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+        }
+        if (pSw3)
+        {
+            CRect rcS3{};
+            pSw3->GetWindowRect(&rcS3); ScreenToClient(&rcS3);
+            pSw3->SetWindowPos(nullptr, rcS3.left, rcS3.top, swW, swH, SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
 
     // Keep "Displayed Metrics..." FIRST (left) and "Metric Texts..." SECOND (right) with IDI_ITEM white icons
     if (CWnd* pOrdBtn = GetDlgItem(IDC_SET_ORDER_BUTTON))
@@ -413,7 +465,7 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
     //wchar_t buff[16];
     //swprintf_s(buff, L"%d", m_data.font_size);
     //SetDlgItemText(IDC_FONT_SIZE_EDIT1, buff);
-    m_font_size_edit.SetRange(5, 72);
+    m_font_size_edit.SetRange(MIN_FONT_SIZE, MAX_TASKBAR_FONT_SIZE);
     m_font_size_edit.SetValue(m_data.font.size);
 
     //SetDlgItemText(IDC_UPLOAD_EDIT1, m_data.disp_str.Get(TDI_UP).c_str());
@@ -447,11 +499,23 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
 
     m_toolTip.Create(this);
     DarkMode::ApplyToTooltip(m_toolTip.GetSafeHwnd());
-    m_toolTip.SetMaxTipWidth(theApp.DPI(300));
+    m_toolTip.SetMaxTipWidth(theApp.DPI(900));
     m_toolTip.AddTool(GetDlgItem(IDC_SPEED_SHORT_MODE_CHECK), CCommon::LoadText(IDS_SPEED_SHORT_MODE_TIP));
     m_toolTip.AddTool(&m_atuo_adapt_light_theme_chk, CCommon::LoadText(IDS_AUTO_ADAPT_TIP_INFO));
     m_toolTip.AddTool(GetDlgItem(IDC_SHOW_STATUS_BAR_CHECK), CCommon::LoadText(IDS_SHOW_RESOURCE_USAGE_GRAPH_TIP));
     m_toolTip.AddTool(GetDlgItem(IDC_SHOW_NET_SPEED_FIGURE_CHECK), CCommon::LoadText(IDS_SHOW_NET_SPEED_GRAPH_TIP));
+    {
+        auto tips = LocalizedExtras::GetUiTips();
+        auto addTip = [&](CWnd* pW, const wchar_t* txt) {
+            if (pW && ::IsWindow(pW->GetSafeHwnd())) m_toolTip.AddTool(pW, txt);
+        };
+        addTip(GetDlgItem(IDC_SET_FONT_BUTTON1), tips.tb_font);
+        addTip(GetDlgItem(IDC_FONT_SIZE_EDIT1), tips.tb_font_sz);
+        addTip(GetDlgItem(IDC_SET_ORDER_BUTTON), tips.tb_items);
+        addTip(GetDlgItem(IDC_DISPLAY_TEXT_SETTING_BUTTON), tips.tb_texts);
+        addTip(GetDlgItem(IDC_WIN11_SETTINGS_BUTTON), tips.tb_win11);
+        addTip(GetDlgItem(IDC_HORIZONTAL_ARRANGE_CHECK), tips.tb_horiz);
+    }
 
 
     if (m_data.unit_byte)
@@ -543,7 +607,7 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
         m_modify_default_style_menu.AppendMenu(MF_STRING | MF_ENABLED, ID_MODIFY_DEFAULT_STYLE1 + i, item_name);
     }
     m_default_style_menu.AppendMenu(MF_SEPARATOR);
-    m_default_style_menu.AppendMenu(MF_POPUP | MF_STRING, (UINT)m_modify_default_style_menu.m_hMenu, CCommon::LoadText(IDS_MODIFY_PRESET));
+    m_default_style_menu.AppendMenu(MF_POPUP | MF_STRING, reinterpret_cast<UINT_PTR>(m_modify_default_style_menu.m_hMenu), CCommon::LoadText(IDS_MODIFY_PRESET));
 
     //Get number of secondary monitors
     std::vector<HWND> secondary_displays;
@@ -592,37 +656,37 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
 
 void CTaskBarSettingsDlg::OnBnClickedSetFontButton1()
 {
-    // TODO: Add control notification handler code here
-    LOGFONT lf{};
-    lf.lfHeight = FontSizeToLfHeight(m_data.font.size);
-    lf.lfWeight = (m_data.font.bold ? FW_BOLD : FW_NORMAL);
-    lf.lfItalic = m_data.font.italic;
-    lf.lfUnderline = m_data.font.underline;
-    lf.lfStrikeOut = m_data.font.strike_out;
-    lf.lfPitchAndFamily = DEFAULT_PITCH | FF_SWISS;
-    //wcsncpy_s(lf.lfFaceName, m_data.font.name.GetString(), 32);
-    CCommon::WStringCopy(lf.lfFaceName, 32, m_data.font.name.GetString());
-    CCommon::NormalizeFont(lf);
-    CFontDialog fontDlg(&lf);   //Construct font dialog initialized with the previous font
-    fontDlg.m_cf.Flags |= CF_NOVERTFONTS;   //Filter out vertical fonts starting with "@"
-    if (IDOK == fontDlg.DoModal())     // Show font dialog
-    {
-        //Get font info
-        m_data.font.name = fontDlg.GetFaceName();
-        m_data.font.size = fontDlg.GetSize() / 10;
-        m_data.font.bold = (fontDlg.IsBold() != FALSE);
-        m_data.font.italic = (fontDlg.IsItalic() != FALSE);
-        m_data.font.underline = (fontDlg.IsUnderline() != FALSE);
-        m_data.font.strike_out = (fontDlg.IsStrikeOut() != FALSE);
-        //Display font info
-        SetDlgItemText(IDC_FONT_NAME_EDIT1, m_data.font.name);
-    if (CEdit* pEdit = static_cast<CEdit*>(GetDlgItem(IDC_FONT_NAME_EDIT1)))
-        pEdit->SetSel(0, 0);
-        wchar_t buff[16];
-        swprintf_s(buff, L"%d", m_data.font.size);
-        SetDlgItemText(IDC_FONT_SIZE_EDIT1, buff);
-        PostResizeLayout();
-    }
+    std::wstring suffix = LocalizedExtras::GetScopeName(false);
+    CDarkFontDlg::OpenOrFocus(L"FontDlg_Taskbar", m_data.font, MIN_FONT_SIZE, MAX_TASKBAR_FONT_SIZE, suffix,
+        [](const FontInfo& picked) {
+            theApp.m_taskbar_data.font = picked;
+            HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+            if (hOpt != NULL && ::IsWindow(hOpt))
+            {
+                if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+                {
+                    auto& tab = pOpt->m_tab2_dlg;
+                    tab.m_data.font = picked;
+                    tab.SetDlgItemText(IDC_FONT_NAME_EDIT1, picked.name);
+                    if (CEdit* pEdit = static_cast<CEdit*>(tab.GetDlgItem(IDC_FONT_NAME_EDIT1)))
+                        pEdit->SetSel(0, 0);
+                    wchar_t buff[16]{};
+                    swprintf_s(buff, L"%d", picked.size);
+                    tab.SetDlgItemText(IDC_FONT_SIZE_EDIT1, buff);
+                    tab.PostResizeLayout();
+                    pOpt->SnapshotSavedData();
+                }
+            }
+            if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
+            {
+                if (pMain->GetTaskbarWindow())
+                {
+                    pMain->GetTaskbarWindow()->SetTextFont();
+                    pMain->GetTaskbarWindow()->WidthChanged();
+                }
+            }
+            theApp.SaveConfig();
+        });
 }
 
 
@@ -681,10 +745,10 @@ void CTaskBarSettingsDlg::OnOK()
     //Get font settings
     int font_size;
     font_size = m_font_size_edit.GetValue();
-    if (font_size > MAX_FONT_SIZE || font_size < MIN_FONT_SIZE)
+    if (font_size > MAX_TASKBAR_FONT_SIZE || font_size < MIN_FONT_SIZE)
     {
         CString info;
-        info.Format(CCommon::LoadText(IDS_FONT_SIZE_WARNING), MIN_FONT_SIZE, MAX_FONT_SIZE);
+        info.Format(CCommon::LoadText(IDS_FONT_SIZE_WARNING), MIN_FONT_SIZE, MAX_TASKBAR_FONT_SIZE);
         CCommon::MessageBoxDark(m_hWnd, info, APP_NAME, MB_OK | MB_ICONWARNING);
     }
     else
@@ -789,7 +853,7 @@ afx_msg LRESULT CTaskBarSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
         {
             bool background_transparent = m_data.IsTaskbarTransparent();
             m_data.back_color = colorDlg.GetColor();
-            if (m_data.back_color == m_data.text_colors.begin()->second.label)
+            if (!m_data.text_colors.empty() && m_data.back_color == m_data.text_colors.begin()->second.label)
                 CCommon::MessageBoxDark(m_hWnd, CCommon::LoadText(IDS_SAME_BACK_TEXT_COLOR_WARNING), APP_NAME, MB_ICONWARNING);
             if (background_transparent)
             {
@@ -1027,7 +1091,10 @@ void CTaskBarSettingsDlg::OnBnClickedDisplayTextSettingButton()
         if (hOpt != NULL && ::IsWindow(hOpt))
         {
             if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+            {
                 pOpt->m_tab2_dlg.m_data.disp_str = updated;
+                pOpt->SnapshotSavedData();
+            }
         }
         if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
         {
@@ -1161,7 +1228,9 @@ void CTaskBarSettingsDlg::OnCbnSelchangeNetSpeedFigureMaxValueUnitCombo()
 
 void CTaskBarSettingsDlg::OnEnChangeNetSpeedFigureMaxValueEdit()
 {
-    m_data.netspeed_figure_max_value = m_net_speed_figure_max_val_edit.GetValue();
+    int v = m_net_speed_figure_max_val_edit.GetValue();
+    if (v >= 1 && v <= 1024)
+        m_data.netspeed_figure_max_value = v;
 }
 
 
@@ -1175,6 +1244,11 @@ void CTaskBarSettingsDlg::OnBnClickedGdiRadio()
 void CTaskBarSettingsDlg::OnBnClickedD2dRadio()
 {
     m_data.disable_d2d = false;
+    // Match CTrafficMonitorDlg::ApplySettings behavior immediately so UI checkboxes stay in sync
+    m_data.SetTaskabrTransparent(true);
+    m_data.auto_set_background_color = false;
+    m_background_transparent_chk.SetCheck(BST_CHECKED);
+    m_auto_set_back_color_chk.SetCheck(BST_UNCHECKED);
     EnableControl();
 }
 
@@ -1275,7 +1349,9 @@ void CTaskBarSettingsDlg::OnBnClickedUsageGraphFollowSystemCheck()
 
 void CTaskBarSettingsDlg::OnEnChangeFontSizeEdit1()
 {
-    m_data.font.size = m_font_size_edit.GetValue();
+    int font_size = m_font_size_edit.GetValue();
+    if (font_size >= MIN_FONT_SIZE && font_size <= MAX_TASKBAR_FONT_SIZE)
+        m_data.font.size = font_size;
 }
 
 void CTaskBarSettingsDlg::RefreshComboTexts()
@@ -1326,7 +1402,7 @@ void CTaskBarSettingsDlg::RefreshComboTexts()
         m_modify_default_style_menu.AppendMenu(MF_STRING | MF_ENABLED, ID_MODIFY_DEFAULT_STYLE1 + i, item_name);
     }
     m_default_style_menu.AppendMenu(MF_SEPARATOR);
-    m_default_style_menu.AppendMenu(MF_POPUP | MF_STRING, (UINT)m_modify_default_style_menu.m_hMenu, CCommon::LoadText(IDS_MODIFY_PRESET));
+    m_default_style_menu.AppendMenu(MF_POPUP | MF_STRING, reinterpret_cast<UINT_PTR>(m_modify_default_style_menu.m_hMenu), CCommon::LoadText(IDS_MODIFY_PRESET));
 
     if (m_toolTip.GetSafeHwnd())
     {
@@ -1334,6 +1410,16 @@ void CTaskBarSettingsDlg::RefreshComboTexts()
         m_toolTip.UpdateTipText(CCommon::LoadText(IDS_AUTO_ADAPT_TIP_INFO), &m_atuo_adapt_light_theme_chk);
         m_toolTip.UpdateTipText(CCommon::LoadText(IDS_SHOW_RESOURCE_USAGE_GRAPH_TIP), GetDlgItem(IDC_SHOW_STATUS_BAR_CHECK));
         m_toolTip.UpdateTipText(CCommon::LoadText(IDS_SHOW_NET_SPEED_GRAPH_TIP), GetDlgItem(IDC_SHOW_NET_SPEED_FIGURE_CHECK));
+        auto tips = LocalizedExtras::GetUiTips();
+        auto updTip = [&](CWnd* pW, const wchar_t* txt) {
+            if (pW && ::IsWindow(pW->GetSafeHwnd())) m_toolTip.UpdateTipText(txt, pW);
+        };
+        updTip(GetDlgItem(IDC_SET_FONT_BUTTON1), tips.tb_font);
+        updTip(GetDlgItem(IDC_FONT_SIZE_EDIT1), tips.tb_font_sz);
+        updTip(GetDlgItem(IDC_SET_ORDER_BUTTON), tips.tb_items);
+        updTip(GetDlgItem(IDC_DISPLAY_TEXT_SETTING_BUTTON), tips.tb_texts);
+        updTip(GetDlgItem(IDC_WIN11_SETTINGS_BUTTON), tips.tb_win11);
+        updTip(GetDlgItem(IDC_HORIZONTAL_ARRANGE_CHECK), tips.tb_horiz);
     }
     AlignTaskbarCombos(this);
 }
@@ -1341,8 +1427,12 @@ void CTaskBarSettingsDlg::RefreshComboTexts()
 void CTaskBarSettingsDlg::SyncFromControlsSilent()
 {
     int font_size = m_font_size_edit.GetValue();
-    if (font_size >= MIN_FONT_SIZE && font_size <= MAX_FONT_SIZE)
+    if (font_size > 0)
+    {
+        if (font_size < MIN_FONT_SIZE) font_size = MIN_FONT_SIZE;
+        else if (font_size > MAX_TASKBAR_FONT_SIZE) font_size = MAX_TASKBAR_FONT_SIZE;
         m_data.font.size = font_size;
+    }
     CString font_name;
     GetDlgItemText(IDC_FONT_NAME_EDIT1, font_name);
     if (!font_name.IsEmpty())

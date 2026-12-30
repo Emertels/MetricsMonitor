@@ -9,6 +9,491 @@
 #include "SkinManager.h"
 #include "DrawCommonHelper.h"
 #include "LocalizedExtras.h"
+#include <algorithm>
+#include <cmath>
+#include <memory>
+#include <vector>
+
+namespace
+{
+    inline bool MatchBgPixel(const BYTE* a, const BYTE* b, int maxDiff = 18)
+    {
+        return std::abs(static_cast<int>(a[0]) - static_cast<int>(b[0])) <= maxDiff
+            && std::abs(static_cast<int>(a[1]) - static_cast<int>(b[1])) <= maxDiff
+            && std::abs(static_cast<int>(a[2]) - static_cast<int>(b[2])) <= maxDiff
+            && std::abs(static_cast<int>(a[3]) - static_cast<int>(b[3])) <= maxDiff;
+    }
+
+    inline void EraseScanlineSpan(BYTE* row, int w, int x0, int x1)
+    {
+        x0 = (std::max)(0, x0);
+        x1 = (std::min)(w - 1, x1);
+        if (x0 > x1) return;
+        int xL = (std::max)(0, x0 - 2);
+        int xR = (std::min)(w - 1, x1 + 2);
+        if (xL == xR) return;
+        const BYTE* pL = row + xL * 4;
+        const BYTE* pR = row + xR * 4;
+        if (!MatchBgPixel(pL, pR, 18))
+            return;
+        const int span = xR - xL;
+        for (int x = x0; x <= x1; ++x)
+        {
+            BYTE* dst = row + x * 4;
+            for (int c = 0; c < 4; ++c)
+                dst[c] = static_cast<BYTE>(pL[c] + (static_cast<int>(pR[c]) - static_cast<int>(pL[c])) * (x - xL) / span);
+        }
+    }
+
+    inline bool IsTempIconItem(DisplayItem di)
+    {
+        return di == TDI_CPU_TEMP || di == TDI_GPU_TEMP || di == TDI_HDD_TEMP || di == TDI_MAIN_BOARD_TEMP;
+    }
+
+    inline DisplayItem LogicalItemForSlot(DisplayItem slot, bool swappedUpDown)
+    {
+        if (!swappedUpDown) return slot;
+        if (slot == TDI_UP) return TDI_DOWN;
+        if (slot == TDI_DOWN) return TDI_UP;
+        return slot;
+    }
+
+    inline bool IsSlotVisible(DisplayItem slot, bool swappedUpDown)
+    {
+        return !theApp.m_cfg_data.m_widget_hidden_items.Contains(LogicalItemForSlot(slot, swappedUpDown));
+    }
+
+    inline int MeasureRenderedTextWidth(HDC refDC, CFont& font, DisplayItem slot, bool noLabel, bool swappedUpDown)
+    {
+        if (!refDC) return theApp.DPI(56);
+        DisplayItem logical = LogicalItemForSlot(slot, swappedUpDown);
+        CString text;
+        if (!noLabel)
+            text += theApp.m_main_wnd_data.disp_str.GetConst(logical).c_str();
+        text += CommonDisplayItem(logical).GetItemValueText(true);
+        HGDIOBJ oldF = font.GetSafeHandle() ? ::SelectObject(refDC, font.GetSafeHandle()) : nullptr;
+        SIZE sz{};
+        ::GetTextExtentPoint32W(refDC, text.GetString(), text.GetLength(), &sz);
+        if (oldF) ::SelectObject(refDC, oldF);
+        return sz.cx;
+    }
+
+    struct IconPixel
+    {
+        int dx{};
+        int dy{};
+        int dB{};
+        int dG{};
+        int dR{};
+        int dA{};
+    };
+
+    struct IconSprite
+    {
+        bool valid{};
+        int srcX0{}, srcY0{}, srcX1{}, srcY1{};
+        int width{}, height{};
+        int centerX{}, centerY{};
+        std::vector<IconPixel> pixels;
+    };
+
+    struct IconMoveOp
+    {
+        DisplayItem srcItem{};
+        int dstCenterX_png{};
+        int dstCenterY_png{};
+    };
+
+    struct ReflowPlan
+    {
+        bool hasAnyChange{};
+        bool tempChanged{};
+        bool eraseNetDivider{};
+        std::vector<DisplayItem> tempSlots;
+        std::vector<IconMoveOp> iconMoves;
+    };
+
+    // Modular row & 2x2 grid reflow working automatically across all 16 built-in skins and any custom skin.
+    inline ReflowPlan BuildReflowLayout(CSkinFile::Layout& effLayout, const CSkinFile::Layout& baseLayout,
+        bool useCompactPng, bool showMoreInfo, bool noLabel, float fontScale, HDC refDC, CFont& font,
+        int imgW, int imgH)
+    {
+        ReflowPlan plan;
+        const auto& hidden = theApp.m_cfg_data.m_widget_hidden_items;
+        if (hidden.ToInt() == 0)
+            return plan;
+
+        const bool swapped = (!noLabel && theApp.m_main_wnd_data.swap_up_down);
+        const int baseW = (useCompactPng && baseLayout.compact_width > 0) ? baseLayout.compact_width : baseLayout.width;
+        const int baseH = baseLayout.height;
+        auto ToPngX = [&](double effX) { return (baseW > 0 && imgW > 0) ? static_cast<int>(std::lround((effX / (fontScale > 0.0f ? fontScale : 1.0f)) * imgW / baseW)) : 0; };
+        auto ToPngY = [&](double effY) { return (baseH > 0 && imgH > 0) ? static_cast<int>(std::lround((effY / (fontScale > 0.0f ? fontScale : 1.0f)) * imgH / baseH)) : 0; };
+        auto GetBaseX = [&](DisplayItem di) {
+            const auto& it = baseLayout.GetItem(di);
+            return (useCompactPng && it.compact_x >= 0) ? it.compact_x : it.x;
+        };
+
+        // Snapshot original effective slots before mutating effLayout
+        std::map<DisplayItem, CSkinFile::LayoutItem> origEff;
+        std::vector<DisplayItem> tempSlots;
+        std::vector<DisplayItem> nonTempSlots;
+        for (DisplayItem di : AllDisplayItems)
+        {
+            auto it = effLayout.layout_items.find(di);
+            if (it == effLayout.layout_items.end() || !it->second.show)
+                continue;
+            origEff[di] = it->second;
+            if (showMoreInfo && IsTempIconItem(di))
+                tempSlots.push_back(di);
+            else
+                nonTempSlots.push_back(di);
+        }
+
+        // 1) Reflow all non-temperature rows (grouped dynamically by Y proximity)
+        const int rowTol = static_cast<int>(std::lround(theApp.DPI(6) * fontScale));
+        std::sort(nonTempSlots.begin(), nonTempSlots.end(), [&](DisplayItem a, DisplayItem b) {
+            const auto& ia = origEff[a];
+            const auto& ib = origEff[b];
+            if (std::abs(ia.y - ib.y) > rowTol) return ia.y < ib.y;
+            return ia.x < ib.x;
+        });
+
+        size_t pos = 0;
+        while (pos < nonTempSlots.size())
+        {
+            int rowY = origEff[nonTempSlots[pos]].y;
+            size_t end = pos + 1;
+            while (end < nonTempSlots.size() && std::abs(origEff[nonTempSlots[end]].y - rowY) <= rowTol)
+                ++end;
+
+            std::vector<DisplayItem> rowSlots(nonTempSlots.begin() + pos, nonTempSlots.begin() + end);
+            std::vector<DisplayItem> vis;
+            bool rowHasUp = false, rowHasDown = false;
+            for (DisplayItem di : rowSlots)
+            {
+                if (di == TDI_UP) rowHasUp = true;
+                if (di == TDI_DOWN) rowHasDown = true;
+                if (IsSlotVisible(di, swapped))
+                    vis.push_back(di);
+            }
+
+            if (vis.size() < rowSlots.size())
+            {
+                plan.hasAnyChange = true;
+                if (rowHasUp && rowHasDown)
+                    plan.eraseNetDivider = true;
+
+                int leftPad = (std::max)(theApp.DPI(4), origEff[rowSlots.front()].x);
+                if (vis.size() == 1)
+                {
+                    auto& dst = effLayout.layout_items[vis[0]];
+                    dst.x = leftPad;
+                    dst.y = rowY;
+                    dst.width = (std::max)(theApp.DPI(20), effLayout.width - leftPad * 2);
+                    dst.align = CSkinFile::Alignment::CENTER;
+                }
+                else if (vis.size() == 2)
+                {
+                    int mid = effLayout.width / 2;
+                    auto& dL = effLayout.layout_items[vis[0]];
+                    dL.x = leftPad;
+                    dL.y = rowY;
+                    dL.width = (std::max)(theApp.DPI(20), mid - leftPad - theApp.DPI(2));
+                    dL.align = CSkinFile::Alignment::LEFT;
+
+                    auto& dR = effLayout.layout_items[vis[1]];
+                    dR.x = mid + theApp.DPI(2);
+                    dR.y = rowY;
+                    dR.width = (std::max)(theApp.DPI(20), effLayout.width - leftPad - dR.x);
+                    dR.align = CSkinFile::Alignment::RIGHT;
+                }
+                else if (vis.size() > 2)
+                {
+                    int usable = (std::max)(theApp.DPI(40), effLayout.width - leftPad * 2);
+                    int cellW = usable / static_cast<int>(vis.size());
+                    for (size_t k = 0; k < vis.size(); ++k)
+                    {
+                        auto& dst = effLayout.layout_items[vis[k]];
+                        dst.x = leftPad + static_cast<int>(k) * cellW;
+                        dst.y = rowY;
+                        dst.width = cellW;
+                        dst.align = (k == 0) ? CSkinFile::Alignment::LEFT : (k + 1 == vis.size() ? CSkinFile::Alignment::RIGHT : CSkinFile::Alignment::CENTER);
+                    }
+                }
+            }
+            pos = end;
+        }
+
+        // 2) Reflow temperature icon grid (2x2 compaction when 2+ temp items exist)
+        if (!tempSlots.empty())
+        {
+            std::sort(tempSlots.begin(), tempSlots.end(), [&](DisplayItem a, DisplayItem b) {
+                const auto& ia = origEff[a];
+                const auto& ib = origEff[b];
+                if (std::abs(ia.y - ib.y) > rowTol) return ia.y < ib.y;
+                return ia.x < ib.x;
+            });
+            plan.tempSlots = tempSlots;
+
+            std::vector<DisplayItem> visTemp;
+            for (DisplayItem di : tempSlots)
+            {
+                if (IsSlotVisible(di, swapped))
+                    visTemp.push_back(di);
+            }
+
+            if (visTemp.size() < tempSlots.size())
+            {
+                plan.hasAnyChange = true;
+                plan.tempChanged = true;
+                auto slotIconCenterPngX = [&](DisplayItem di) {
+                    int rawX = GetBaseX(di);
+                    return ToPngX((rawX - theApp.DPI(11)) * (fontScale > 0.0f ? fontScale : 1.0f));
+                };
+                auto slotIconCenterPngY = [&](DisplayItem di) {
+                    int rawY = baseLayout.GetItem(di).y;
+                    return ToPngY((rawY + theApp.DPI(10)) * (fontScale > 0.0f ? fontScale : 1.0f));
+                };
+
+                auto placeTempCentered = [&](DisplayItem srcDi, int targetRowY) {
+                    int iconW = static_cast<int>(std::lround(theApp.DPI(18) * fontScale));
+                    int iconGap = static_cast<int>(std::lround(theApp.DPI(5) * fontScale));
+                    int textW = MeasureRenderedTextWidth(refDC, font, srcDi, noLabel, swapped);
+                    int totalW = iconW + iconGap + textW;
+                    int startX = (std::max)(theApp.DPI(4), (effLayout.width - totalW) / 2);
+                    auto& dst = effLayout.layout_items[srcDi];
+                    dst.x = startX + iconW + iconGap;
+                    dst.y = targetRowY;
+                    dst.width = (std::max)(theApp.DPI(20), effLayout.width - dst.x - theApp.DPI(2));
+                    dst.align = CSkinFile::Alignment::LEFT;
+                    if (imgW > 0 && imgH > 0)
+                    {
+                        double iconCenterEffX = startX + iconW * 0.5;
+                        double iconCenterEffY = targetRowY + static_cast<double>(theApp.DPI(10)) * fontScale;
+                        plan.iconMoves.push_back({ srcDi, ToPngX(iconCenterEffX), ToPngY(iconCenterEffY) });
+                    }
+                };
+
+                auto placeTempInSlot = [&](DisplayItem srcDi, DisplayItem dstSlotDi) {
+                    const auto& slotRef = origEff[dstSlotDi];
+                    auto& dst = effLayout.layout_items[srcDi];
+                    dst.x = slotRef.x;
+                    dst.y = slotRef.y;
+                    dst.width = slotRef.width;
+                    dst.align = CSkinFile::Alignment::LEFT;
+                    if (imgW > 0 && imgH > 0)
+                        plan.iconMoves.push_back({ srcDi, slotIconCenterPngX(dstSlotDi), slotIconCenterPngY(dstSlotDi) });
+                };
+
+                if (visTemp.size() == 1)
+                {
+                    placeTempCentered(visTemp[0], origEff[tempSlots[0]].y);
+                }
+                else if (visTemp.size() == 2)
+                {
+                    placeTempInSlot(visTemp[0], tempSlots[0]);
+                    placeTempInSlot(visTemp[1], tempSlots[1]);
+                }
+                else if (visTemp.size() == 3)
+                {
+                    placeTempInSlot(visTemp[0], tempSlots[0]);
+                    placeTempInSlot(visTemp[1], tempSlots[1]);
+                    int botRowY = origEff[tempSlots.back()].y;
+                    placeTempCentered(visTemp[2], botRowY);
+                }
+            }
+        }
+
+        return plan;
+    }
+
+    inline std::unique_ptr<Gdiplus::Bitmap> CloneAndReflowDecorations(
+        Gdiplus::Image* srcImg, const CSkinFile::Layout& baseLayout, bool useCompactPng, const ReflowPlan& plan)
+    {
+        if (srcImg == nullptr || !plan.hasAnyChange)
+            return nullptr;
+        const bool needIcons = plan.tempChanged && !plan.tempSlots.empty();
+        if (!needIcons && !plan.eraseNetDivider)
+            return nullptr;
+
+        const UINT imgW = srcImg->GetWidth();
+        const UINT imgH = srcImg->GetHeight();
+        const int baseW = (useCompactPng && baseLayout.compact_width > 0) ? baseLayout.compact_width : baseLayout.width;
+        const int baseH = baseLayout.height;
+        if (imgW == 0 || imgH == 0 || baseW <= 0 || baseH <= 0)
+            return nullptr;
+
+        auto bmp = std::make_unique<Gdiplus::Bitmap>(static_cast<INT>(imgW), static_cast<INT>(imgH), PixelFormat32bppARGB);
+        {
+            Gdiplus::Graphics g(bmp.get());
+            g.SetCompositingMode(Gdiplus::CompositingModeSourceCopy);
+            g.SetInterpolationMode(Gdiplus::InterpolationModeNearestNeighbor);
+            g.DrawImage(srcImg, 0, 0, static_cast<INT>(imgW), static_cast<INT>(imgH));
+        }
+
+        Gdiplus::BitmapData bd{};
+        Gdiplus::Rect rcAll(0, 0, static_cast<INT>(imgW), static_cast<INT>(imgH));
+        if (bmp->LockBits(&rcAll, Gdiplus::ImageLockModeRead | Gdiplus::ImageLockModeWrite, PixelFormat32bppARGB, &bd) != Gdiplus::Ok)
+            return nullptr;
+
+        auto MapX = [&](int v) { return static_cast<int>(std::lround(static_cast<double>(v) * imgW / baseW)); };
+        auto MapY = [&](int v) { return static_cast<int>(std::lround(static_cast<double>(v) * imgH / baseH)); };
+        auto GetRawX = [&](DisplayItem di) {
+            const auto& it = baseLayout.GetItem(di);
+            return (useCompactPng && it.compact_x >= 0) ? it.compact_x : it.x;
+        };
+        BYTE* base = static_cast<BYTE*>(bd.Scan0);
+
+        // 1) Extract tight foreground icon sprites ONLY when at least one temperature item is hidden/reflowed
+        std::map<DisplayItem, IconSprite> sprites;
+        if (plan.tempChanged)
+        for (DisplayItem di : plan.tempSlots)
+        {
+            const auto& it = baseLayout.GetItem(di);
+            if (!it.show) continue;
+            int rawX = GetRawX(di);
+            int rawY = it.y;
+            int x0 = (std::max)(0, MapX(rawX - theApp.DPI(24)));
+            int x1 = (std::min)(static_cast<int>(imgW) - 1, MapX(rawX - theApp.DPI(1)));
+            int y0 = (std::max)(0, MapY(rawY - theApp.DPI(2)));
+            int y1 = (std::min)(static_cast<int>(imgH) - 1, MapY(rawY + theApp.DPI(21)));
+            if (x0 >= x1 || y0 >= y1) continue;
+
+            IconSprite sp;
+            sp.srcX0 = x0; sp.srcY0 = y0; sp.srcX1 = x1; sp.srcY1 = y1;
+            int minX = 99999, maxX = -1, minY = 99999, maxY = -1;
+            struct RawPx { int x, y, dB, dG, dR, dA; };
+            std::vector<RawPx> raw;
+            for (int y = y0; y <= y1; ++y)
+            {
+                BYTE* row = base + y * bd.Stride;
+                int xL = (std::max)(0, x0 - 2);
+                int xR = (std::min)(static_cast<int>(imgW) - 1, x1 + 2);
+                const BYTE* pL = row + xL * 4;
+                const BYTE* pR = row + xR * 4;
+                if (!MatchBgPixel(pL, pR, 18))
+                    continue;
+                int span = (std::max)(1, xR - xL);
+                for (int x = x0; x <= x1; ++x)
+                {
+                    const BYTE* p = row + x * 4;
+                    int bBg = pL[0] + (static_cast<int>(pR[0]) - static_cast<int>(pL[0])) * (x - xL) / span;
+                    int gBg = pL[1] + (static_cast<int>(pR[1]) - static_cast<int>(pL[1])) * (x - xL) / span;
+                    int rBg = pL[2] + (static_cast<int>(pR[2]) - static_cast<int>(pL[2])) * (x - xL) / span;
+                    int aBg = pL[3] + (static_cast<int>(pR[3]) - static_cast<int>(pL[3])) * (x - xL) / span;
+                    int dB = static_cast<int>(p[0]) - bBg;
+                    int dG = static_cast<int>(p[1]) - gBg;
+                    int dR = static_cast<int>(p[2]) - rBg;
+                    int dA = static_cast<int>(p[3]) - aBg;
+                    int mag = (std::max)({ std::abs(dB), std::abs(dG), std::abs(dR), std::abs(dA) });
+                    if (mag > 8)
+                    {
+                        raw.push_back({ x, y, dB, dG, dR, dA });
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+            if (!raw.empty() && maxX >= minX && maxY >= minY)
+            {
+                sp.valid = true;
+                sp.width = maxX - minX + 1;
+                sp.height = maxY - minY + 1;
+                sp.centerX = (minX + maxX) / 2;
+                sp.centerY = (minY + maxY) / 2;
+                sp.pixels.reserve(raw.size());
+                for (const auto& rp : raw)
+                    sp.pixels.push_back({ rp.x - sp.centerX, rp.y - sp.centerY, rp.dB, rp.dG, rp.dR, rp.dA });
+                sprites[di] = std::move(sp);
+            }
+        }
+
+        // 2) Erase all temp icon slots cleanly ONLY when a temperature item is hidden/reflowed
+        if (plan.tempChanged && !plan.tempSlots.empty())
+        {
+            for (DisplayItem di : plan.tempSlots)
+            {
+                const auto& it = baseLayout.GetItem(di);
+                if (!it.show) continue;
+                int rawX = GetRawX(di);
+                int rawY = it.y;
+                int x0 = (std::max)(0, MapX(rawX - theApp.DPI(24)));
+                int x1 = (std::min)(static_cast<int>(imgW) - 1, MapX(rawX - theApp.DPI(1)));
+                int y0 = (std::max)(0, MapY(rawY - theApp.DPI(2)));
+                int y1 = (std::min)(static_cast<int>(imgH) - 1, MapY(rawY + theApp.DPI(21)));
+                for (int y = y0; y <= y1; ++y)
+                    EraseScanlineSpan(base + y * bd.Stride, static_cast<int>(imgW), x0, x1);
+            }
+        }
+
+        // 3) Delta-blit visible temp icon sprites at their reflowed target centers (seamless alpha & gradient!)
+        for (const auto& mv : plan.iconMoves)
+        {
+            auto itSp = sprites.find(mv.srcItem);
+            if (itSp == sprites.end() || !itSp->second.valid)
+                continue;
+            const auto& sp = itSp->second;
+            for (const auto& px : sp.pixels)
+            {
+                int dx = mv.dstCenterX_png + px.dx;
+                int dy = mv.dstCenterY_png + px.dy;
+                if (dx < 0 || dx >= static_cast<int>(imgW) || dy < 0 || dy >= static_cast<int>(imgH))
+                    continue;
+                BYTE* dst = base + dy * bd.Stride + dx * 4;
+                dst[0] = static_cast<BYTE>((std::max)(0, (std::min)(255, static_cast<int>(dst[0]) + px.dB)));
+                dst[1] = static_cast<BYTE>((std::max)(0, (std::min)(255, static_cast<int>(dst[1]) + px.dG)));
+                dst[2] = static_cast<BYTE>((std::max)(0, (std::min)(255, static_cast<int>(dst[2]) + px.dR)));
+                dst[3] = static_cast<BYTE>((std::max)(0, (std::min)(255, static_cast<int>(dst[3]) + px.dA)));
+            }
+        }
+
+        // 4) Erase thin vertical divider between UP and DOWN when either is hidden
+        if (plan.eraseNetDivider)
+        {
+            const auto& itUp = baseLayout.GetItem(TDI_UP);
+            const auto& itDn = baseLayout.GetItem(TDI_DOWN);
+            if (itUp.show && itDn.show && std::abs(itUp.y - itDn.y) <= theApp.DPI(4))
+            {
+                int xLeft = (std::min)(MapX(GetRawX(TDI_UP)), MapX(GetRawX(TDI_DOWN)));
+                int xRight = (std::max)(MapX(GetRawX(TDI_UP)), MapX(GetRawX(TDI_DOWN)));
+                int gapL = (std::max)(2, xLeft + MapX(theApp.DPI(40)));
+                int gapR = (std::min)(static_cast<int>(imgW) - 3, xRight - 1);
+                int y0 = (std::max)(0, MapY(itUp.y + theApp.DPI(1)));
+                int y1 = (std::min)(static_cast<int>(imgH) - 1, MapY(itUp.y + theApp.DPI(16)));
+                if (gapL < gapR && y0 <= y1)
+                {
+                    for (int y = y0; y <= y1; ++y)
+                    {
+                        BYTE* row = base + y * bd.Stride;
+                        const BYTE* pRef = row + gapL * 4;
+                        int x = gapL + 1;
+                        while (x < gapR)
+                        {
+                            if (!MatchBgPixel(row + x * 4, pRef, 12))
+                            {
+                                int runL = x;
+                                while (x < gapR && !MatchBgPixel(row + x * 4, pRef, 12))
+                                    ++x;
+                                int runR = x - 1;
+                                if (runR - runL + 1 <= 4)
+                                    EraseScanlineSpan(row, static_cast<int>(imgW), runL - 1, runR + 1);
+                            }
+                            else
+                            {
+                                ++x;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        bmp->UnlockBits(&bd);
+        return bmp;
+    }
+}
 
 
 CSkinFile::CSkinFile()
@@ -656,6 +1141,25 @@ void CSkinFile::DrawPreview(CDC* pDC, CRect rect)
     }
 }
 
+float CSkinFile::GetFontScale() const
+{
+    int baseSize = m_skin_info.font_info.size;
+    if (baseSize < MIN_FONT_SIZE)
+        baseSize = 9;
+    int curSize = m_setting_data.font.size;
+    if (curSize <= baseSize)
+        return 1.0f;
+    return static_cast<float>(curSize) / static_cast<float>(baseSize);
+}
+
+int CSkinFile::GetEffectiveTextHeight() const
+{
+    float scale = GetFontScale();
+    if (scale <= 1.001f)
+        return m_layout_info.text_height;
+    return static_cast<int>(std::lround(m_layout_info.text_height * scale));
+}
+
 CSkinFile::Layout CSkinFile::GetEffectiveLayout(bool show_more_info) const
 {
     Layout layout = show_more_info ? m_layout_info.layout_l : m_layout_info.layout_s;
@@ -666,6 +1170,19 @@ CSkinFile::Layout CSkinFile::GetEffectiveLayout(bool show_more_info) const
         {
             if (kv.second.compact_x >= 0) kv.second.x = kv.second.compact_x;
             if (kv.second.compact_width > 0) kv.second.width = kv.second.compact_width;
+        }
+    }
+    float scale = GetFontScale();
+    if (scale > 1.001f)
+    {
+        auto Sc = [scale](int v) { return static_cast<int>(std::lround(v * scale)); };
+        layout.width = Sc(layout.width);
+        layout.height = Sc(layout.height);
+        for (auto& kv : layout.layout_items)
+        {
+            kv.second.x = Sc(kv.second.x);
+            kv.second.y = Sc(kv.second.y);
+            kv.second.width = Sc(kv.second.width);
         }
     }
     return layout;
@@ -700,12 +1217,25 @@ void CSkinFile::DrawInfo(CDC* pDC, bool show_more_info)
         Gdiplus::Image* background_image = useCompactPng
             ? (show_more_info ? m_background_png_l_compact : m_background_png_s_compact)
             : (show_more_info ? m_background_png_l : m_background_png_s);
-        gdiplus_drawer.DrawImage(background_image, CPoint(0, 0), rect.Size(), CDrawCommon::StretchMode::FILL);
+        const CSkinFile::Layout& base_layout = show_more_info ? m_layout_info.layout_l : m_layout_info.layout_s;
+        int imgW = background_image ? static_cast<int>(background_image->GetWidth()) : 0;
+        int imgH = background_image ? static_cast<int>(background_image->GetHeight()) : 0;
+        ReflowPlan reflow_plan = BuildReflowLayout(layout, base_layout, useCompactPng, show_more_info, m_layout_info.no_label, GetFontScale(), pDC->GetSafeHdc(), m_font, imgW, imgH);
+        auto masked_bg = CloneAndReflowDecorations(background_image, base_layout, useCompactPng, reflow_plan);
+        gdiplus_drawer.DrawImage(masked_bg ? masked_bg.get() : background_image, CPoint(0, 0), rect.Size(), CDrawCommon::StretchMode::FILL);
 
         // Always localize baked Memory header text (e.g., Skin 15) across all 21 languages
         if (show_more_info && m_layout_info.has_baked_memory_rect_l)
         {
             CRect rcMem = m_layout_info.baked_memory_rect_l;
+            float fScale = GetFontScale();
+            if (fScale > 1.001f)
+            {
+                rcMem.left = static_cast<int>(std::lround(rcMem.left * fScale));
+                rcMem.top = static_cast<int>(std::lround(rcMem.top * fScale));
+                rcMem.right = static_cast<int>(std::lround(rcMem.right * fScale));
+                rcMem.bottom = static_cast<int>(std::lround(rcMem.bottom * fScale));
+            }
             COLORREF bgSample = ::GetPixel(hdcMemory, rcMem.left + 1, rcMem.top + 1);
             if (bgSample == CLR_INVALID) bgSample = RGB(129, 185, 0);
             bool useShort = (theApp.m_general_data.abbreviate_metric_names || m_layout_info.compact_text_toggle == 0);
@@ -771,12 +1301,22 @@ void CSkinFile::DrawInfo(CDC* pDC, bool show_more_info)
 
         CImage& background_image{ show_more_info ? m_background_l : m_background_s };
         draw.DrawBitmap(background_image, CPoint(0, 0), CSize(layout.width, layout.height));
+        const CSkinFile::Layout& base_layout = show_more_info ? m_layout_info.layout_l : m_layout_info.layout_s;
+        BuildReflowLayout(layout, base_layout, false, show_more_info, m_layout_info.no_label, GetFontScale(), draw_double_buffer.GetMemDC()->GetSafeHdc(), m_font, 0, 0);
 
         // Always localize baked Memory header text (e.g., Skin 15) across all 21 languages
         if (show_more_info && m_layout_info.has_baked_memory_rect_l)
         {
             CDC* pMemDC = draw_double_buffer.GetMemDC();
             CRect rcMem = m_layout_info.baked_memory_rect_l;
+            float fScale = GetFontScale();
+            if (fScale > 1.001f)
+            {
+                rcMem.left = static_cast<int>(std::lround(rcMem.left * fScale));
+                rcMem.top = static_cast<int>(std::lround(rcMem.top * fScale));
+                rcMem.right = static_cast<int>(std::lround(rcMem.right * fScale));
+                rcMem.bottom = static_cast<int>(std::lround(rcMem.bottom * fScale));
+            }
             COLORREF bgSample = ::GetPixel(pMemDC->GetSafeHdc(), rcMem.left + 1, rcMem.top + 1);
             if (bgSample == CLR_INVALID) bgSample = RGB(129, 185, 0);
             bool useShort = (theApp.m_general_data.abbreviate_metric_names || m_layout_info.compact_text_toggle == 0);
@@ -845,6 +1385,20 @@ void CSkinFile::DrawItemsInfo(IDrawCommon& drawer, Layout& layout, CFont& font) 
         }
     }
 
+    // When "Swap upload and download positions" is enabled, swap label, value, AND color together
+    const bool swapped_up_down = (!m_layout_info.no_label && theApp.m_main_wnd_data.swap_up_down);
+    if (swapped_up_down)
+    {
+        std::swap(map_str[TDI_UP], map_str[TDI_DOWN]);
+        if (text_colors.count(TDI_UP) || text_colors.count(TDI_DOWN))
+        {
+            COLORREF cUp = text_colors.count(TDI_UP) ? text_colors[TDI_UP] : RGB(255, 255, 255);
+            COLORREF cDn = text_colors.count(TDI_DOWN) ? text_colors[TDI_DOWN] : RGB(255, 255, 255);
+            text_colors[TDI_UP] = cDn;
+            text_colors[TDI_DOWN] = cUp;
+        }
+    }
+
     //Draw text
     drawer.SetFont(&font);
 
@@ -853,10 +1407,18 @@ void CSkinFile::DrawItemsInfo(IDrawCommon& drawer, Layout& layout, CFont& font) 
     for (auto iter = map_str.begin(); iter != map_str.end(); ++iter)
     {
         const auto& layout_item = layout.GetItem(iter->first);
-        if (layout_item.show)
+        DisplayItem logical_item = iter->first;
+        if (swapped_up_down)
+        {
+            if (logical_item == TDI_UP)
+                logical_item = TDI_DOWN;
+            else if (logical_item == TDI_DOWN)
+                logical_item = TDI_UP;
+        }
+        if (layout_item.show && !theApp.m_cfg_data.m_widget_hidden_items.Contains(logical_item))
         {
             //Rectangular region
-            CRect rect(CPoint(layout_item.x, layout_item.y), CSize(layout_item.width, m_layout_info.text_height));
+            CRect rect(CPoint(layout_item.x, layout_item.y), CSize(layout_item.width, GetEffectiveTextHeight()));
 
             //Text color (default to white when an item key is missing instead of inserting RGB(0,0,0) black)
             COLORREF text_color = RGB(255, 255, 255);
@@ -898,9 +1460,10 @@ void CSkinFile::DrawItemsInfo(IDrawCommon& drawer, Layout& layout, CFont& font) 
                 }
                 drawer.GetDC()->SetTextColor(cl);
                 drawer.GetDC()->SetBkMode(TRANSPARENT);
-                plugin_item->DrawItem(drawer.GetDC()->GetSafeHdc(), layout_item.x, layout_item.y, layout_item.width, m_layout_info.text_height, brightness >= 128);
+                int effH = GetEffectiveTextHeight();
+                plugin_item->DrawItem(drawer.GetDC()->GetSafeHdc(), layout_item.x, layout_item.y, layout_item.width, effH, brightness >= 128);
                 if (plugin != nullptr && plugin->GetAPIVersion() >= 8)
-                    plugin_item->DrawItemEx(&drawer, layout_item.x, layout_item.y, layout_item.width, m_layout_info.text_height, brightness >= 128);
+                    plugin_item->DrawItemEx(&drawer, layout_item.x, layout_item.y, layout_item.width, effH, brightness >= 128);
             }
             else
             {

@@ -24,13 +24,18 @@
 #include "TaskbarColorDlg.h"
 #include "DisplayTextSettingDlg.h"
 #include "BackupManager.h"
+#include "UpdateDlg.h"
+#include "WidgetDisplayItemsDlg.h"
 
 namespace
 {
     constexpr UINT ID_TOGGLE_COMPACT_TEXT = 0x7710;
+    constexpr UINT ID_OPACITY_STEP_BASE = 0x7720; // 0x7720 = 10%, ..., 0x7729 = 100%
     constexpr UINT ID_OPEN_TASKBAR_TEXT_SETTINGS = 0x7712;
     constexpr UINT ID_OPEN_MAIN_TEXT_SETTINGS = 0x7713;
     constexpr UINT ID_OPEN_TASKBAR_COLOR_SETTINGS = 0x7714;
+    constexpr UINT ID_OPEN_MAIN_DISPLAY_SETTINGS = 0x7715;
+    constexpr UINT ID_OPEN_MAIN_COLOR_SETTINGS = 0x7716;
 }
 
 #ifdef _DEBUG
@@ -143,9 +148,12 @@ BEGIN_MESSAGE_MAP(CTrafficMonitorDlg, CDialog)
     ON_MESSAGE(WM_REOPEN_TASKBAR_WND, &CTrafficMonitorDlg::OnReopenTaksbarWnd)
     ON_COMMAND(ID_OPEN_TASK_MANAGER, &CTrafficMonitorDlg::OnOpenTaskManager)
     ON_MESSAGE(WM_SETTINGS_APPLIED, &CTrafficMonitorDlg::OnSettingsApplied)
+    ON_MESSAGE(WM_OPEN_UPDATE_DLG, &CTrafficMonitorDlg::OnOpenUpdateDlg)
     ON_COMMAND(ID_DISPLAY_SETTINGS, &CTrafficMonitorDlg::OnDisplaySettings)
+    ON_COMMAND(ID_OPEN_MAIN_DISPLAY_SETTINGS, &CTrafficMonitorDlg::OnOpenMainDisplaySettings)
     ON_COMMAND(ID_OPEN_TASKBAR_TEXT_SETTINGS, &CTrafficMonitorDlg::OnOpenTaskbarTextSettings)
     ON_COMMAND(ID_OPEN_MAIN_TEXT_SETTINGS, &CTrafficMonitorDlg::OnOpenMainTextSettings)
+    ON_COMMAND(ID_OPEN_MAIN_COLOR_SETTINGS, &CTrafficMonitorDlg::OnOpenMainColorSettings)
     ON_COMMAND(ID_OPEN_TASKBAR_COLOR_SETTINGS, &CTrafficMonitorDlg::OnOpenTaskbarColorSettings)
     ON_WM_LBUTTONUP()
     ON_COMMAND(ID_REFRESH_CONNECTION_LIST, &CTrafficMonitorDlg::OnRefreshConnectionList)
@@ -274,14 +282,16 @@ void CTrafficMonitorDlg::SetTransparency()
 
 void CTrafficMonitorDlg::SetTransparency(int transparency)
 {
+    int clamped = (std::max)(10, (std::min)(100, transparency));
+    BYTE alpha = static_cast<BYTE>(std::lround(static_cast<double>(clamped) * 255.0 / 100.0));
     SetWindowLong(m_hWnd, GWL_EXSTYLE, GetWindowLong(m_hWnd, GWL_EXSTYLE) | WS_EX_LAYERED);
     if (m_skin.IsPNG())
     {
-        m_skin.SetAlpha(transparency * 255 / 100);
+        m_skin.SetAlpha(alpha);
     }
     else
     {
-        SetLayeredWindowAttributes(0, transparency * 255 / 100, LWA_ALPHA);  //Opacity range is 0~255
+        SetLayeredWindowAttributes(0, alpha, LWA_ALPHA);  // Exact rounded opacity range 0..255
     }
 }
 
@@ -385,26 +395,72 @@ void CTrafficMonitorDlg::CheckWindowPos(bool screen_changed)
 void CTrafficMonitorDlg::MoveToDefaultCorner()
 {
     CRect rcWork{};
-    HMONITOR hMon = ::MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTOPRIMARY);
-    MONITORINFO mi{};
+    HMONITOR hMon = ::MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST);
+    MONITORINFOEXW mi{};
     mi.cbSize = sizeof(mi);
-    if (hMon && ::GetMonitorInfoW(hMon, &mi))
+    bool gotMon = (hMon && ::GetMonitorInfoW(hMon, &mi));
+    if (gotMon)
         rcWork = mi.rcWork;
     else if (!m_screen_rects.empty())
         rcWork = m_screen_rects[0];
     else
         ::SystemParametersInfoW(SPI_GETWORKAREA, 0, &rcWork, 0);
 
-    CRect rcWnd{};
-    GetWindowRect(&rcWnd);
-    int margin = theApp.DPI(38); // ~1 cm at 96 DPI (96 / 2.54 = 37.8 px)
-    int x = rcWork.right - rcWnd.Width() - margin;
-    int y = rcWork.bottom - rcWnd.Height() - margin;
+    // Use effective layout dimensions so hidden/mid-transition widgets never compute stale bounds
+    CSkinFile::Layout eff = m_skin.GetEffectiveLayout(theApp.m_cfg_data.m_show_more_info);
+    int w = eff.width;
+    int h = eff.height;
+    if (w <= 0 || h <= 0)
+    {
+        CRect rcWnd{};
+        GetWindowRect(&rcWnd);
+        w = rcWnd.Width();
+        h = rcWnd.Height();
+    }
+
+    // Compute exact physical pixels-per-centimeter from the active monitor's EDID size (no double DPI scaling!).
+    double pxPerCmX = 0.0, pxPerCmY = 0.0;
+    if (gotMon)
+    {
+        if (HDC hMonDC = ::CreateDCW(L"DISPLAY", mi.szDevice, nullptr, nullptr))
+        {
+            int mmW = ::GetDeviceCaps(hMonDC, HORZSIZE);
+            int mmH = ::GetDeviceCaps(hMonDC, VERTSIZE);
+            int pxW = ::GetDeviceCaps(hMonDC, HORZRES);
+            int pxH = ::GetDeviceCaps(hMonDC, VERTRES);
+            ::DeleteDC(hMonDC);
+            if (mmW > 0 && pxW > 0)
+                pxPerCmX = static_cast<double>(pxW) * 10.0 / static_cast<double>(mmW);
+            if (mmH > 0 && pxH > 0)
+                pxPerCmY = static_cast<double>(pxH) * 10.0 / static_cast<double>(mmH);
+        }
+    }
+    if (pxPerCmX < 15.0 || pxPerCmX > 200.0 || pxPerCmY < 15.0 || pxPerCmY > 200.0)
+    {
+        // Clean single-scaled DPI fallback (96 DPI -> 37.8 px/cm; never double-multiply by theApp.DPI)
+        double dpi = static_cast<double>(theApp.DPI(96));
+        if (dpi <= 0.0) dpi = 96.0;
+        pxPerCmX = pxPerCmY = dpi / 2.54;
+    }
+
+    int mm = (std::max)(5, (std::min)(25, theApp.m_cfg_data.m_widget_corner_margin_mm));
+    double cm = static_cast<double>(mm) / 10.0;
+    int marginX = static_cast<int>(std::lround(cm * pxPerCmX));
+    int marginY = static_cast<int>(std::lround(cm * pxPerCmY));
+    int corner = theApp.m_cfg_data.m_widget_default_corner;
+    int x = (corner == 1 || corner == 3)
+        ? (rcWork.left + marginX)
+        : (rcWork.right - w - marginX);
+    int y = (corner == 2 || corner == 3)
+        ? (rcWork.top + marginY)
+        : (rcWork.bottom - h - marginY);
     if (x < rcWork.left) x = rcWork.left;
     if (y < rcWork.top) y = rcWork.top;
+    if (x + w > rcWork.right) x = (std::max)(rcWork.left, rcWork.right - w);
+    if (y + h > rcWork.bottom) y = (std::max)(rcWork.top, rcWork.bottom - h);
     theApp.m_cfg_data.m_position_x = x;
     theApp.m_cfg_data.m_position_y = y;
-    SetWindowPos(nullptr, x, y, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+    SetWindowPos(nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
 void CTrafficMonitorDlg::GetScreenSize()
@@ -692,6 +748,7 @@ void CTrafficMonitorDlg::ApplyMetricLabelMode(bool save_config)
 {
     const bool abbrev = theApp.m_general_data.abbreviate_metric_names;
     const DisplayItem items[] = { TDI_MEMORY, TDI_HDD_TEMP, TDI_HDD_USAGE, TDI_MAIN_BOARD_TEMP };
+    // Only update Desktop Widget labels here; Taskbar Metrics has its own independent abbreviate flag.
     for (DisplayItem item : items)
     {
         std::wstring lbl = abbrev
@@ -699,7 +756,6 @@ void CTrafficMonitorDlg::ApplyMetricLabelMode(bool save_config)
             : CommonDisplayItem(item).DefaultString(true);
         if (!m_skin.GetLayoutInfo().no_label)
             theApp.m_main_wnd_data.disp_str.Get(item) = lbl;
-        theApp.m_taskbar_data.disp_str.Get(item) = lbl;
     }
     // Never leave core labels (such as GPU:, CPU:, UP:, DOWN:) blank after switching from a no_label skin or reset
     const DisplayItem coreItems[] = { TDI_UP, TDI_DOWN, TDI_CPU, TDI_GPU_USAGE, TDI_CPU_TEMP, TDI_GPU_TEMP };
@@ -723,10 +779,10 @@ void CTrafficMonitorDlg::ApplyMetricLabelMode(bool save_config)
                     : CommonDisplayItem(item).DefaultString(true);
                 if (!m_skin.GetLayoutInfo().no_label)
                     pOpt->m_tab1_dlg.m_data.disp_str.Get(item) = lbl;
-                pOpt->m_tab2_dlg.m_data.disp_str.Get(item) = lbl;
             }
-            // Keep tab3 flag and saved snapshots in sync so OptionsDlg auto-save never reverts the toggle
+            // Keep tab3 flag, tab1 live widgets, and saved snapshots in sync so OptionsDlg auto-save never reverts the toggle
             pOpt->m_tab3_dlg.m_data.abbreviate_metric_names = abbrev;
+            pOpt->m_tab1_dlg.SyncWidgetExtrasLive();
             pOpt->SnapshotSavedData();
         }
     }
@@ -739,9 +795,10 @@ void CTrafficMonitorDlg::ApplyMetricLabelMode(bool save_config)
     }
 
     SetTextFont();
+    // Rebuild window clipping region (SetWindowRgn) and resize for compact vs full skin width
+    LoadBackGroundImage();
     SetItemPosition();
-    if (IsTaskbarWndValid())
-        m_tBarDlg->WidthChanged();
+    CheckWindowPos();
     Invalidate(FALSE);
     UpdateWindow();
     if (save_config)
@@ -781,10 +838,11 @@ void CTrafficMonitorDlg::RefreshLanguageLive()
     {
         m_tBarDlg->WidthChanged();
     }
+    WidgetDisplayItemsDlg::RefreshIfOpen();
     // Live-refresh every open modeless dialog when language switches
     for (const wchar_t* dlgName : {
         L"SkinDlg", L"SkinAutoAdaptSettingDlg", L"BackupManagerDlg",
-        L"IconSelectDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_MainWnd",
+        L"IconSelectDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_Main",
         L"SetItemOrderDlg", L"TaskbarColorDlg", L"MainWndColorDlg",
         L"SelectConnectionsDlg", L"NetworkInfoDlg", L"HistoryTrafficDlg",
         L"AutoAdaptSettingsDlg", L"Win11TaskbarSettingDlg", L"PluginManagerDlg", L"AboutDlg" })
@@ -973,7 +1031,34 @@ void CTrafficMonitorDlg::ApplySettings(COptionsDlg& optionsDlg)
 
     theApp.m_main_wnd_data = optionsDlg.m_tab1_dlg.m_data;
     theApp.m_taskbar_data = optionsDlg.m_tab2_dlg.m_data;
+    // Preserve general fields edited outside Options tabs (SkinDlg / BackupDlg / Metric Texts) so stale snapshots never clobber them
+    const bool cur_abbrev = theApp.m_general_data.abbreviate_metric_names;
+    const bool cur_abbrev_tb = theApp.m_general_data.abbreviate_taskbar_metric_names;
+    const bool cur_bk_auto = theApp.m_general_data.backup_auto_enable;
+    const int cur_bk_days = theApp.m_general_data.backup_interval_days;
+    const int cur_bk_hour = theApp.m_general_data.backup_time_hour;
+    const int cur_bk_min = theApp.m_general_data.backup_time_min;
+    const int cur_bk_max = theApp.m_general_data.backup_max_count;
+    const bool cur_bk_sort = theApp.m_general_data.backup_sort_newest_first;
+    const bool cur_bk_smain = theApp.m_general_data.backup_scope_main;
+    const bool cur_bk_stb = theApp.m_general_data.backup_scope_taskbar;
+    const bool cur_bk_sgen = theApp.m_general_data.backup_scope_general;
+    const bool cur_bk_shist = theApp.m_general_data.backup_scope_history;
+    const __int64 cur_bk_last = theApp.m_general_data.backup_last_run_unix;
     theApp.m_general_data = optionsDlg.m_tab3_dlg.m_data;
+    theApp.m_general_data.abbreviate_metric_names = cur_abbrev;
+    theApp.m_general_data.abbreviate_taskbar_metric_names = cur_abbrev_tb;
+    theApp.m_general_data.backup_auto_enable = cur_bk_auto;
+    theApp.m_general_data.backup_interval_days = cur_bk_days;
+    theApp.m_general_data.backup_time_hour = cur_bk_hour;
+    theApp.m_general_data.backup_time_min = cur_bk_min;
+    theApp.m_general_data.backup_max_count = cur_bk_max;
+    theApp.m_general_data.backup_sort_newest_first = cur_bk_sort;
+    theApp.m_general_data.backup_scope_main = cur_bk_smain;
+    theApp.m_general_data.backup_scope_taskbar = cur_bk_stb;
+    theApp.m_general_data.backup_scope_general = cur_bk_sgen;
+    theApp.m_general_data.backup_scope_history = cur_bk_shist;
+    theApp.m_general_data.backup_last_run_unix = cur_bk_last;
     theApp.SendSettingsToPlugin();
 
     CGeneralSettingsDlg::CheckTaskbarDisplayItem();
@@ -1082,6 +1167,8 @@ void CTrafficMonitorDlg::ApplySettings(COptionsDlg& optionsDlg)
         CSkinManager::Instance().Save();
     }
 
+    Invalidate(FALSE);
+    UpdateWindow();
     theApp.SaveConfig();
     theApp.SaveGlobalConfig();
 }
@@ -1103,15 +1190,8 @@ bool CTrafficMonitorDlg::LoadSkinLayout()
 void CTrafficMonitorDlg::LoadBackGroundImage()
 {
     CImage img_tmp;
-    CSize image_size;
-    if (theApp.m_cfg_data.m_show_more_info)
-    {
-        image_size.SetSize(m_skin.GetLayoutInfo().layout_l.width, m_skin.GetLayoutInfo().layout_l.height);
-    }
-    else
-    {
-        image_size.SetSize(m_skin.GetLayoutInfo().layout_s.width, m_skin.GetLayoutInfo().layout_s.height);
-    }
+    CSkinFile::Layout eff_layout = m_skin.GetEffectiveLayout(theApp.m_cfg_data.m_show_more_info);
+    CSize image_size(eff_layout.width, eff_layout.height);
 
     //Create window region
     CImage img_mask;
@@ -1145,7 +1225,17 @@ void CTrafficMonitorDlg::LoadBackGroundImage()
 
 void CTrafficMonitorDlg::SetTextFont()
 {
+    theApp.m_main_wnd_data.font.size = (std::max)(MIN_FONT_SIZE, (std::min)(MAX_FONT_SIZE, theApp.m_main_wnd_data.font.size));
+    float prevScale = m_skin.GetFontScale();
     m_skin.SetSettingData(theApp.m_main_wnd_data.ToSkinSettingData());
+    float newScale = m_skin.GetFontScale();
+    if (std::fabs(newScale - prevScale) > 0.001f && ::IsWindow(m_hWnd))
+    {
+        LoadBackGroundImage();
+        SetItemPosition();
+        CheckWindowPos();
+        Invalidate(FALSE);
+    }
 }
 
 bool CTrafficMonitorDlg::IsTaskbarWndValid() const
@@ -1174,10 +1264,11 @@ void CTrafficMonitorDlg::TaskbarShowHideItem(DisplayItem type)
 
 void CTrafficMonitorDlg::CheckClickedItem(CPoint point)
 {
-    const CSkinFile::Layout& skin_layout{ theApp.m_cfg_data.m_show_more_info ? m_skin.GetLayoutInfo().layout_l : m_skin.GetLayoutInfo().layout_s }; //Current skin layout
+    CSkinFile::Layout skin_layout = m_skin.GetEffectiveLayout(theApp.m_cfg_data.m_show_more_info); //Current skin layout (scaled with font size)
+    int item_h = m_skin.GetEffectiveTextHeight();
     for (const auto& layout_item : skin_layout.layout_items)
     {
-        CRect rect(CPoint(layout_item.second.x, layout_item.second.y), CSize(layout_item.second.width, m_skin.GetLayoutInfo().text_height));
+        CRect rect(CPoint(layout_item.second.x, layout_item.second.y), CSize(layout_item.second.width, item_h));
         if (rect.PtInRect(point))
         {
             m_clicked_item = layout_item.first;
@@ -1234,6 +1325,9 @@ void CTrafficMonitorDlg::ApplySkin(int skin_index, bool save_config)
     SetWindowLong(m_hWnd, GWL_EXSTYLE, GetWindowLong(m_hWnd, GWL_EXSTYLE) & ~WS_EX_LAYERED);
     //Reset opacity
     SetTransparency();
+    Invalidate(FALSE);
+    UpdateWindow();
+    WidgetDisplayItemsDlg::RefreshIfOpen();
 
     if (save_config)
         theApp.SaveConfig();
@@ -1390,7 +1484,7 @@ BOOL CTrafficMonitorDlg::OnInitDialog()
 
     //Initialize tooltip
     m_tool_tips.Create(this, TTS_ALWAYSTIP);
-    DarkMode::ApplyToTooltip(m_tool_tips.GetSafeHwnd());
+    DarkMode::ApplyToTooltip(m_tool_tips.GetSafeHwnd(), 3500, m_hWnd);
     m_tool_tips.SetMaxTipWidth(600);
     m_tool_tips.AddTool(this, _T(""));
 
@@ -1725,7 +1819,9 @@ void CTrafficMonitorDlg::DoMonitorAcquisition()
         //Get CPU temperature
         if (!theApp.m_pMonitor->AllCpuTemperature().empty())
         {
-            if (theApp.m_general_data.cpu_core_name == CCommon::LoadText(IDS_AVREAGE_TEMPERATURE).GetString())  //If average temperature is selected
+            if (theApp.m_general_data.cpu_core_name.empty()
+                || theApp.m_general_data.cpu_core_name == L"Core Average"
+                || theApp.m_general_data.cpu_core_name == CCommon::LoadText(IDS_AVREAGE_TEMPERATURE).GetString())  //If average temperature is selected
             {
                 theApp.m_cpu_temperature = theApp.m_pMonitor->CpuTemperature();
             }
@@ -2388,11 +2484,28 @@ void CTrafficMonitorDlg::OnNetworkInfo()
 }
 
 
+static void SyncOpenOptionsDialogLive()
+{
+    HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+    if (hOpt == NULL || !::IsWindow(hOpt))
+        return;
+    if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+    {
+        pOpt->m_tab1_dlg.SyncWidgetExtrasLive();
+        if (::IsWindow(pOpt->m_tab3_dlg.GetSafeHwnd()))
+        {
+            pOpt->m_tab3_dlg.CheckDlgButton(IDC_SHOW_NOTIFY_ICON_CHECK, theApp.m_general_data.show_notify_icon ? BST_CHECKED : BST_UNCHECKED);
+            pOpt->m_tab3_dlg.m_data.show_notify_icon = theApp.m_general_data.show_notify_icon;
+        }
+    }
+}
+
 void CTrafficMonitorDlg::OnAlwaysOnTop()
 {
     // TODO: Add command handler code here
     theApp.m_main_wnd_data.m_always_on_top = !theApp.m_main_wnd_data.m_always_on_top;
     SetAlwaysOnTop();
+    SyncOpenOptionsDialogLive();
     theApp.SaveConfig();
 }
 
@@ -2402,6 +2515,7 @@ void CTrafficMonitorDlg::OnTransparency100()
     // TODO: Add command handler code here
     theApp.m_cfg_data.m_transparency = 100;
     SetTransparency();
+    SyncOpenOptionsDialogLive();
     theApp.SaveConfig();
 }
 
@@ -2411,6 +2525,7 @@ void CTrafficMonitorDlg::OnTransparency80()
     // TODO: Add command handler code here
     theApp.m_cfg_data.m_transparency = 80;
     SetTransparency();
+    SyncOpenOptionsDialogLive();
     theApp.SaveConfig();
 }
 
@@ -2420,6 +2535,7 @@ void CTrafficMonitorDlg::OnTransparency60()
     // TODO: Add command handler code here
     theApp.m_cfg_data.m_transparency = 60;
     SetTransparency();
+    SyncOpenOptionsDialogLive();
     theApp.SaveConfig();
 }
 
@@ -2429,6 +2545,7 @@ void CTrafficMonitorDlg::OnTransparency40()
     // TODO: Add command handler code here
     theApp.m_cfg_data.m_transparency = 40;
     SetTransparency();
+    SyncOpenOptionsDialogLive();
     theApp.SaveConfig();
 }
 
@@ -2460,6 +2577,12 @@ BOOL CTrafficMonitorDlg::OnCommand(WPARAM wParam, LPARAM lParam)
 {
     // TODO: Add specialized code here and/or call the base class
     UINT uMsg = LOWORD(wParam);
+    if (uMsg >= ID_OPACITY_STEP_BASE && uMsg <= ID_OPACITY_STEP_BASE + 9)
+    {
+        int pct = static_cast<int>((uMsg - ID_OPACITY_STEP_BASE + 1) * 10);
+        SetOpacityLive(pct);
+        return TRUE;
+    }
     if (uMsg == ID_SELECT_ALL_CONNECTION)
     {
         theApp.m_cfg_data.m_select_all = true;
@@ -2595,45 +2718,134 @@ void CTrafficMonitorDlg::OnInitMenu(CMenu* pMenu)
     pMenu->CheckMenuItem(ID_SHOW_MAIN_WND, MF_BYCOMMAND | (!theApp.m_cfg_data.m_hide_main_window ? MF_CHECKED : MF_UNCHECKED));
     pMenu->CheckMenuItem(ID_ALOW_OUT_OF_BORDER, MF_BYCOMMAND | (theApp.m_main_wnd_data.m_alow_out_of_border ? MF_CHECKED : MF_UNCHECKED));
 
-    // Idempotently add "Displayed Metrics..." above "Metric Texts..." on the floating window context menu
+    // Idempotently group the 3 Desktop metric dialogs under one submenu "Metric Options \"Desktop\""
+    // directly ABOVE "Other Functions", keeping "Other Functions" immediately above "Options...".
     {
         HMENU hMenu = pMenu->GetSafeHmenu();
         int cnt = ::GetMenuItemCount(hMenu);
-        int optPos = -1, dispPos = -1, txtPos = -1;
+        int optPos = -1, otherPos = -1, metricSubPos = -1;
+        HMENU hMetricSub = nullptr;
+        HMENU hOpacitySub = nullptr;
         for (int idx = 0; idx < cnt; ++idx)
         {
             UINT cid = ::GetMenuItemID(hMenu, idx);
             if (cid == ID_OPTIONS) optPos = idx;
-            else if (cid == ID_DISPLAY_SETTINGS) dispPos = idx;
-            else if (cid == ID_OPEN_MAIN_TEXT_SETTINGS) txtPos = idx;
+            else if (HMENU hSub = ::GetSubMenu(hMenu, idx))
+            {
+                int subCnt = ::GetMenuItemCount(hSub);
+                for (int j = 0; j < subCnt; ++j)
+                {
+                    UINT scid = ::GetMenuItemID(hSub, j);
+                    if (scid == ID_CHANGE_SKIN)
+                        otherPos = idx;
+                    else if (scid == ID_TRANSPARENCY_100 || scid == (ID_OPACITY_STEP_BASE + 9))
+                        hOpacitySub = hSub;
+                    else if (scid == ID_OPEN_MAIN_DISPLAY_SETTINGS)
+                    {
+                        metricSubPos = idx;
+                        hMetricSub = hSub;
+                    }
+                }
+            }
         }
-        if (optPos >= 0 && dispPos < 0 && txtPos < 0)
+        // Clean up any legacy flat entries if present
+        for (int idx = ::GetMenuItemCount(hMenu) - 1; idx >= 0; --idx)
         {
-            std::wstring dispLbl = theApp.m_str_table.LoadMenuText(L"TXT_DISPLAY_SETTINGS");
-            std::wstring txtLbl = theApp.m_str_table.LoadText(L"TXT_DISPLAY_TEXT_SETTING_BUTTON");
-            if (dispLbl.empty()) dispLbl = L"Métricas Exibidas...";
-            if (txtLbl.empty()) txtLbl = L"Textos das Métricas...";
-            ::InsertMenuW(hMenu, static_cast<UINT>(optPos), MF_BYPOSITION | MF_STRING, ID_DISPLAY_SETTINGS, dispLbl.c_str());
-            ::InsertMenuW(hMenu, static_cast<UINT>(optPos + 1), MF_BYPOSITION | MF_STRING, ID_OPEN_MAIN_TEXT_SETTINGS, txtLbl.c_str());
-            CMenuIcon::AddIconToMenuItem(hMenu, ID_DISPLAY_SETTINGS, FALSE, theApp.GetMenuIcon(IDI_ITEM));
-            CMenuIcon::AddIconToMenuItem(hMenu, ID_OPEN_MAIN_TEXT_SETTINGS, FALSE, DarkMode::CreateMonochromeMenuIcon(7, theApp.DPI(16)));
+            UINT cid = ::GetMenuItemID(hMenu, idx);
+            if (cid == ID_OPEN_MAIN_DISPLAY_SETTINGS || cid == ID_OPEN_MAIN_TEXT_SETTINGS || cid == ID_OPEN_MAIN_COLOR_SETTINGS)
+                ::DeleteMenu(hMenu, static_cast<UINT>(idx), MF_BYPOSITION);
+        }
+        // Recompute insert anchors if flat items were deleted
+        if (hMetricSub == nullptr)
+        {
+            cnt = ::GetMenuItemCount(hMenu);
+            optPos = -1;
+            otherPos = -1;
+            for (int idx = 0; idx < cnt; ++idx)
+            {
+                UINT cid = ::GetMenuItemID(hMenu, idx);
+                if (cid == ID_OPTIONS) optPos = idx;
+                else if (HMENU hSub = ::GetSubMenu(hMenu, idx))
+                {
+                    int subCnt = ::GetMenuItemCount(hSub);
+                    for (int j = 0; j < subCnt; ++j)
+                    {
+                        if (::GetMenuItemID(hSub, j) == ID_CHANGE_SKIN)
+                            otherPos = idx;
+                    }
+                }
+            }
+        }
+        CString subLbl = LocalizedExtras::GetMetricOptionsMenuLabel(true);
+        CString dispLbl = LocalizedExtras::StripQuotedScope(LocalizedExtras::GetDisplayedMetricsTitle(true)) + L"...";
+        CString txtLbl = LocalizedExtras::StripQuotedScope(LocalizedExtras::GetMetricTextsTitle(true)) + L"...";
+        CString colLbl = LocalizedExtras::StripQuotedScope(LocalizedExtras::GetMetricColorsTitle(true)) + L"...";
+        if (hMetricSub == nullptr)
+        {
+            int insertPos = (otherPos >= 0) ? otherPos : optPos;
+            if (insertPos >= 0)
+            {
+                hMetricSub = ::CreatePopupMenu();
+                ::AppendMenuW(hMetricSub, MF_STRING, ID_OPEN_MAIN_DISPLAY_SETTINGS, dispLbl.GetString());
+                ::AppendMenuW(hMetricSub, MF_STRING, ID_OPEN_MAIN_TEXT_SETTINGS, txtLbl.GetString());
+                ::AppendMenuW(hMetricSub, MF_STRING, ID_OPEN_MAIN_COLOR_SETTINGS, colLbl.GetString());
+                CMenuIcon::AddIconToMenuItem(hMetricSub, ID_OPEN_MAIN_DISPLAY_SETTINGS, FALSE, theApp.GetMenuIcon(IDI_ITEM));
+                CMenuIcon::AddIconToMenuItem(hMetricSub, ID_OPEN_MAIN_TEXT_SETTINGS, FALSE, DarkMode::CreateMonochromeMenuIcon(7, theApp.DPI(16)));
+                CMenuIcon::AddIconToMenuItem(hMetricSub, ID_OPEN_MAIN_COLOR_SETTINGS, FALSE, theApp.GetMenuIcon(IDI_MAIN_WINDOW));
+                ::InsertMenuW(hMenu, static_cast<UINT>(insertPos), MF_BYPOSITION | MF_POPUP, reinterpret_cast<UINT_PTR>(hMetricSub), subLbl.GetString());
+                CMenuIcon::AddIconToMenuItem(hMenu, static_cast<UINT>(insertPos), TRUE, theApp.GetMenuIcon(IDI_ITEM));
+            }
+        }
+        else
+        {
+            MENUITEMINFOW miiSub{};
+            miiSub.cbSize = sizeof(miiSub);
+            miiSub.fMask = MIIM_STRING;
+            miiSub.dwTypeData = const_cast<LPWSTR>(subLbl.GetString());
+            ::SetMenuItemInfoW(hMenu, static_cast<UINT>(metricSubPos), TRUE, &miiSub);
+
+            MENUITEMINFOW miiDisp{};
+            miiDisp.cbSize = sizeof(miiDisp);
+            miiDisp.fMask = MIIM_STRING;
+            miiDisp.dwTypeData = const_cast<LPWSTR>(dispLbl.GetString());
+            ::SetMenuItemInfoW(hMetricSub, ID_OPEN_MAIN_DISPLAY_SETTINGS, FALSE, &miiDisp);
+
+            MENUITEMINFOW miiTxt{};
+            miiTxt.cbSize = sizeof(miiTxt);
+            miiTxt.fMask = MIIM_STRING;
+            miiTxt.dwTypeData = const_cast<LPWSTR>(txtLbl.GetString());
+            ::SetMenuItemInfoW(hMetricSub, ID_OPEN_MAIN_TEXT_SETTINGS, FALSE, &miiTxt);
+
+            MENUITEMINFOW miiCol{};
+            miiCol.cbSize = sizeof(miiCol);
+            miiCol.fMask = MIIM_STRING;
+            miiCol.dwTypeData = const_cast<LPWSTR>(colLbl.GetString());
+            ::SetMenuItemInfoW(hMetricSub, ID_OPEN_MAIN_COLOR_SETTINGS, FALSE, &miiCol);
+        }
+        // Rebuild Widget Opacity submenu with exact 10% steps from 100% down to 10%
+        if (hOpacitySub)
+        {
+            while (::GetMenuItemCount(hOpacitySub) > 0)
+                ::DeleteMenu(hOpacitySub, 0, MF_BYPOSITION);
+            UINT checkedId = 0;
+            for (int pct = 100; pct >= 10; pct -= 10)
+            {
+                UINT stepId = ID_OPACITY_STEP_BASE + static_cast<UINT>(pct / 10 - 1);
+                wchar_t label[16]{};
+                swprintf_s(label, L"%d%%", pct);
+                ::AppendMenuW(hOpacitySub, MF_STRING, stepId, label);
+                if (theApp.m_cfg_data.m_transparency == pct)
+                    checkedId = stepId;
+            }
+            if (checkedId != 0)
+                ::CheckMenuRadioItem(hOpacitySub, ID_OPACITY_STEP_BASE, ID_OPACITY_STEP_BASE + 9, checkedId, MF_BYCOMMAND);
+            CMenuIcon::ApplyBlueRadioMarks(hOpacitySub, ID_OPACITY_STEP_BASE, ID_OPACITY_STEP_BASE + 9, false);
         }
     }
 
     //Set radio check state of items under the "Select Connection" submenu
     SetConnectionMenuState(theApp.m_main_menu.GetSubMenu(0)->GetSubMenu(0));
     SetConnectionMenuState(theApp.m_main_menu_plugin.GetSubMenu(0)->GetSubMenu(0));
-
-    //Set radio check state of items under the "Window Opacity" submenu
-    switch (theApp.m_cfg_data.m_transparency)
-    {
-    case 100: pMenu->CheckMenuRadioItem(ID_TRANSPARENCY_100, ID_TRANSPARENCY_40, ID_TRANSPARENCY_100, MF_BYCOMMAND | MF_CHECKED); break;
-    case 80: pMenu->CheckMenuRadioItem(ID_TRANSPARENCY_100, ID_TRANSPARENCY_40, ID_TRANSPARENCY_80, MF_BYCOMMAND | MF_CHECKED); break;
-    case 60: pMenu->CheckMenuRadioItem(ID_TRANSPARENCY_100, ID_TRANSPARENCY_40, ID_TRANSPARENCY_60, MF_BYCOMMAND | MF_CHECKED); break;
-    case 40: pMenu->CheckMenuRadioItem(ID_TRANSPARENCY_100, ID_TRANSPARENCY_40, ID_TRANSPARENCY_40, MF_BYCOMMAND | MF_CHECKED); break;
-    default: break;
-    }
-    CMenuIcon::ApplyBlueRadioMarks(pMenu->GetSafeHmenu(), ID_TRANSPARENCY_100, ID_TRANSPARENCY_40, false);
 
     if (theApp.IsForceShowNotifyIcon())    //If the taskbar window is hidden and the main window is hidden or click-through is enabled, disable the "Show Notification Area Icon" menu item
         pMenu->EnableMenuItem(ID_SHOW_NOTIFY_ICON, MF_BYCOMMAND | MF_GRAYED);
@@ -2692,6 +2904,7 @@ void CTrafficMonitorDlg::OnLockWindowPos()
 {
     // TODO: Add command handler code here
     theApp.m_main_wnd_data.m_lock_window_pos = !theApp.m_main_wnd_data.m_lock_window_pos;
+    SyncOpenOptionsDialogLive();
     theApp.SaveConfig();
 }
 
@@ -2828,27 +3041,21 @@ void CTrafficMonitorDlg::OnDestroy()
 
 void CTrafficMonitorDlg::OnShowCpuMemory()
 {
-    // TODO: Add command handler code here
-    CRect rect;
-    GetWindowRect(rect);
     theApp.m_cfg_data.m_show_more_info = !theApp.m_cfg_data.m_show_more_info;
-    if (theApp.m_cfg_data.m_show_more_info)
-    {
-        rect.right = rect.left + m_skin.GetLayoutInfo().layout_l.width;
-        rect.bottom = rect.top + m_skin.GetLayoutInfo().layout_l.width;
-        MoveWindow(rect);
-        CheckWindowPos();
-    }
-    else
-    {
-        rect.right = rect.left + m_skin.GetLayoutInfo().layout_s.width;
-        rect.bottom = rect.top + m_skin.GetLayoutInfo().layout_s.height;
-        MoveWindow(rect);
-        CheckWindowPos();
-    }
+    // Update region BEFORE resizing so the expanding/shrinking widget never shows a clipped frame
     LoadBackGroundImage();
     SetItemPosition();
+    CheckWindowPos();
+    if (!theApp.m_cfg_data.m_hide_main_window)
+        SetTransparency();
     Invalidate(FALSE);
+    UpdateWindow();
+    HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+    if (hOpt != NULL && ::IsWindow(hOpt))
+    {
+        if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+            pOpt->m_tab1_dlg.SyncWidgetExtrasLive();
+    }
     theApp.SaveConfig();
 }
 
@@ -2900,6 +3107,7 @@ void CTrafficMonitorDlg::OnMousePenetrate()
         }
     }
 
+    SyncOpenOptionsDialogLive();
     theApp.SaveConfig();
 }
 
@@ -2926,6 +3134,7 @@ void CTrafficMonitorDlg::OnShowTaskBarWnd()
             theApp.m_general_data.show_notify_icon = true;
         }
     }
+    SyncOpenOptionsDialogLive();
     theApp.SaveConfig();
 }
 
@@ -2979,7 +3188,6 @@ LRESULT CTrafficMonitorDlg::OnTaskBarCreated(WPARAM wParam, LPARAM lParam)
 
 void CTrafficMonitorDlg::OnShowMainWnd()
 {
-    // TODO: Add command handler code here
     if (!theApp.m_cfg_data.m_hide_main_window)
     {
         ShowWindow(SW_HIDE);
@@ -2993,8 +3201,20 @@ void CTrafficMonitorDlg::OnShowMainWnd()
     }
     else
     {
-        ShowWindow(SW_RESTORE);
         theApp.m_cfg_data.m_hide_main_window = false;
+        LoadBackGroundImage();
+        SetItemPosition();
+        CheckWindowPos();
+        SetTransparency();
+        ShowWindow(SW_SHOWNOACTIVATE);
+        Invalidate(FALSE);
+        UpdateWindow();
+    }
+    HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+    if (hOpt != NULL && ::IsWindow(hOpt))
+    {
+        if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+            pOpt->m_tab1_dlg.SyncWidgetExtrasLive();
     }
     theApp.SaveConfig();
 }
@@ -3152,6 +3372,8 @@ void CTrafficMonitorDlg::OnAlowOutOfBorder()
     // TODO: Add command handler code here
     theApp.m_main_wnd_data.m_alow_out_of_border = !theApp.m_main_wnd_data.m_alow_out_of_border;
     CheckWindowPos();
+    SyncOpenOptionsDialogLive();
+    theApp.SaveConfig();
 }
 
 
@@ -3159,6 +3381,48 @@ void CTrafficMonitorDlg::OnCheckUpdate()
 {
     // TODO: Add command handler code here
     theApp.CheckUpdateInThread(true);
+}
+
+LRESULT CTrafficMonitorDlg::OnOpenUpdateDlg(WPARAM /*wParam*/, LPARAM lParam)
+{
+    std::unique_ptr<UpdateDlg::UpdateInfo> pInfo(reinterpret_cast<UpdateDlg::UpdateInfo*>(lParam));
+    if (pInfo)
+        UpdateDlg::OpenOrFocus(*pInfo);
+    return 0;
+}
+
+void CTrafficMonitorDlg::SetOpacityLive(int transparency, bool save_config)
+{
+    if (transparency < 10) transparency = 10;
+    if (transparency > 100) transparency = 100;
+    theApp.m_cfg_data.m_transparency = transparency;
+    SetTransparency(transparency);
+    Invalidate(FALSE);
+    UpdateWindow();
+    if (!save_config)
+        return;
+    HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+    if (hOpt != NULL && ::IsWindow(hOpt))
+    {
+        if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+            pOpt->m_tab1_dlg.SyncWidgetExtrasLive();
+    }
+    theApp.SaveConfig();
+}
+
+void CTrafficMonitorDlg::ResetWidgetPositionLive()
+{
+    LoadBackGroundImage();
+    SetItemPosition();
+    MoveToDefaultCorner();
+    if (!theApp.m_cfg_data.m_hide_main_window)
+    {
+        SetTransparency();
+        ShowWindow(SW_SHOWNOACTIVATE);
+        Invalidate(FALSE);
+        UpdateWindow();
+    }
+    theApp.SaveConfig();
 }
 
 
@@ -3380,11 +3644,51 @@ void CTrafficMonitorDlg::SyncTaskbarMetricDialogsOrder(const std::vector<int>& o
 
 void CTrafficMonitorDlg::HighlightTaskbarMetricColor(CommonDisplayItem item)
 {
+    HighlightTaskbarMetricRow(item, nullptr);
+}
+
+void CTrafficMonitorDlg::HighlightTaskbarMetricRow(CommonDisplayItem item, HWND sourceWnd)
+{
+    // Simultaneously flash the matching row 3 times (#60CDFF) in every open sibling dialog EXCEPT sourceWnd
     HWND hCol = CBaseDialog::GetUniqueHandel(_T("TaskbarColorDlg"));
-    if (hCol != NULL && ::IsWindow(hCol))
+    if (hCol != NULL && hCol != sourceWnd && ::IsWindow(hCol))
     {
         if (auto* pCol = dynamic_cast<CTaskbarColorDlg*>(CWnd::FromHandlePermanent(hCol)))
             pCol->FlashItem(item);
+    }
+    HWND hTxt = CBaseDialog::GetUniqueHandel(_T("DisplayTextSettingDlg_Taskbar"));
+    if (hTxt != NULL && hTxt != sourceWnd && ::IsWindow(hTxt))
+    {
+        if (auto* pTxt = dynamic_cast<CDisplayTextSettingDlg*>(CWnd::FromHandlePermanent(hTxt)))
+            pTxt->FlashItem(item);
+    }
+    HWND hOrd = CBaseDialog::GetUniqueHandel(_T("SetItemOrderDlg"));
+    if (hOrd != NULL && hOrd != sourceWnd && ::IsWindow(hOrd))
+    {
+        if (auto* pOrd = dynamic_cast<CSetItemOrderDlg*>(CWnd::FromHandlePermanent(hOrd)))
+            pOrd->FlashItem(item);
+    }
+}
+
+void CTrafficMonitorDlg::HighlightWidgetMetricRow(CommonDisplayItem item, HWND sourceWnd)
+{
+    // Simultaneously flash the matching row 3 times (#60CDFF) across the other open Desktop Widget dialogs
+    HWND hCol = CBaseDialog::GetUniqueHandel(_T("MainWndColorDlg"));
+    if (hCol != NULL && hCol != sourceWnd && ::IsWindow(hCol))
+    {
+        if (auto* pCol = dynamic_cast<CMainWndColorDlg*>(CWnd::FromHandlePermanent(hCol)))
+            pCol->FlashItem(item);
+    }
+    HWND hTxt = CBaseDialog::GetUniqueHandel(_T("DisplayTextSettingDlg_Main"));
+    if (hTxt != NULL && hTxt != sourceWnd && ::IsWindow(hTxt))
+    {
+        if (auto* pTxt = dynamic_cast<CDisplayTextSettingDlg*>(CWnd::FromHandlePermanent(hTxt)))
+            pTxt->FlashItem(item);
+    }
+    if (!item.IsPlugin())
+    {
+        if (WidgetDisplayItemsDlg::GetState().hWnd != sourceWnd)
+            WidgetDisplayItemsDlg::FlashItem(item.ItemType());
     }
 }
 
@@ -3426,6 +3730,50 @@ void CTrafficMonitorDlg::OnDisplaySettings()
         theApp.SaveConfig();
     });
     if (pDlg->Create(IDD_SELECT_ORDER_DIALOG, CWnd::GetDesktopWindow()))
+        pDlg->ShowWindow(SW_SHOW);
+    else
+        delete pDlg;
+}
+
+void CTrafficMonitorDlg::OnOpenMainDisplaySettings()
+{
+    WidgetDisplayItemsDlg::OpenOrFocus();
+}
+
+void CTrafficMonitorDlg::OnOpenMainColorSettings()
+{
+    HWND existing = CBaseDialog::GetUniqueHandel(_T("MainWndColorDlg"));
+    if (existing != NULL && ::IsWindow(existing))
+    {
+        ::ShowWindow(existing, SW_RESTORE);
+        ::SetForegroundWindow(existing);
+        return;
+    }
+    CMainWndColorDlg* pDlg = new CMainWndColorDlg(theApp.m_main_wnd_data.text_colors, CWnd::GetDesktopWindow());
+    pDlg->SetModeless(true);
+    pDlg->SetApplyCallback([](const std::map<CommonDisplayItem, COLORREF>& colors) {
+        theApp.m_main_wnd_data.specify_each_item_color = true;
+        theApp.m_main_wnd_data.text_colors = colors;
+        HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+        if (hOpt != NULL && ::IsWindow(hOpt))
+        {
+            if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+            {
+                pOpt->m_tab1_dlg.m_data.specify_each_item_color = true;
+                pOpt->m_tab1_dlg.CheckDlgButton(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK, BST_CHECKED);
+                pOpt->m_tab1_dlg.ApplyMainWndColorsLive(colors);
+                pOpt->SnapshotSavedData();
+            }
+        }
+        if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
+        {
+            pMain->SetTextFont();
+            pMain->Invalidate(FALSE);
+            pMain->UpdateWindow();
+        }
+        theApp.SaveConfig();
+    });
+    if (pDlg->Create(IDD_MAIN_COLOR_DIALOG, CWnd::GetDesktopWindow()))
         pDlg->ShowWindow(SW_SHOW);
     else
         delete pDlg;

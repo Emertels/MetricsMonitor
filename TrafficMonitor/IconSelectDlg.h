@@ -44,10 +44,15 @@ protected:
     virtual bool InitializeControls() override;
 
     void DrawPreviewIcon(CDC* pDC);
+    void EnsureMinimumSizeForLanguage();
+    void LayoutControls();
 
     DECLARE_MESSAGE_MAP()
 public:
     virtual BOOL OnInitDialog();
+    virtual void RefreshLanguage() override;
+    afx_msg void OnSize(UINT nType, int cx, int cy);
+    afx_msg void OnGetMinMaxInfo(MINMAXINFO* lpMMI);
     //afx_msg void OnTimer(UINT_PTR nIDEvent);
     afx_msg void OnCbnSelchangeCombo1();
 protected:

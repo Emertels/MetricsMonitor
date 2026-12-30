@@ -5,23 +5,23 @@
 		<font name="Segoe UI" size="9" style="0"/>
 	</skin>
 	<layout text_height="20" no_label="0">
-		<layout_l width="262" compact_width="232" height="107">
-			<cpu x="10" width="66" compact_x="9" compact_width="64" y="3" align="0" show="1"/>
-			<gpu x="80" width="66" compact_x="78" compact_width="64" y="3" align="0" show="1"/>
-			<memory x="150" width="104" compact_x="148" compact_width="76" y="3" align="0" show="1"/>
-			<up x="10" width="108" compact_x="9" compact_width="96" y="27" align="0" show="1"/>
-			<down x="134" width="118" compact_x="115" compact_width="110" y="27" align="0" show="1"/>
-			<cpu_temperature x="30" width="84" compact_x="30" compact_width="78" y="57" align="0" show="1"/>
-			<gpu_temperature x="30" width="84" compact_x="30" compact_width="78" y="83" align="0" show="1"/>
-			<hdd_temperature x="139" width="115" compact_x="143" compact_width="81" y="57" align="0" show="1"/>
-			<main_board_temperature x="139" width="115" compact_x="143" compact_width="81" y="83" align="0" show="1"/>
+		<layout_l width="236" compact_width="206" height="107">
+			<cpu x="9" width="60" compact_x="9" compact_width="58" y="3" align="0" show="1"/>
+			<gpu x="72" width="60" compact_x="69" compact_width="58" y="3" align="0" show="1"/>
+			<memory x="135" width="93" compact_x="129" compact_width="68" y="3" align="0" show="1"/>
+			<up x="9" width="98" compact_x="9" compact_width="95" y="27" align="0" show="1"/>
+			<down x="120" width="108" compact_x="114" compact_width="86" y="27" align="0" show="1"/>
+			<cpu_temperature x="30" width="74" compact_x="30" compact_width="74" y="57" align="0" show="1"/>
+			<gpu_temperature x="30" width="74" compact_x="30" compact_width="74" y="83" align="0" show="1"/>
+			<hdd_temperature x="127" width="101" compact_x="128" compact_width="70" y="57" align="0" show="1"/>
+			<main_board_temperature x="127" width="101" compact_x="128" compact_width="70" y="83" align="0" show="1"/>
 		</layout_l>
-		<layout_s width="262" compact_width="232" height="50">
-			<cpu x="10" width="66" compact_x="9" compact_width="64" y="3" align="0" show="1"/>
-			<gpu x="80" width="66" compact_x="78" compact_width="64" y="3" align="0" show="1"/>
-			<memory x="150" width="104" compact_x="148" compact_width="76" y="3" align="0" show="1"/>
-			<up x="10" width="108" compact_x="9" compact_width="96" y="27" align="0" show="1"/>
-			<down x="134" width="118" compact_x="115" compact_width="110" y="27" align="0" show="1"/>
+		<layout_s width="236" compact_width="206" height="50">
+			<cpu x="9" width="60" compact_x="9" compact_width="58" y="3" align="0" show="1"/>
+			<gpu x="72" width="60" compact_x="69" compact_width="58" y="3" align="0" show="1"/>
+			<memory x="135" width="93" compact_x="129" compact_width="68" y="3" align="0" show="1"/>
+			<up x="9" width="98" compact_x="9" compact_width="95" y="27" align="0" show="1"/>
+			<down x="120" width="108" compact_x="114" compact_width="86" y="27" align="0" show="1"/>
 		</layout_s>
 	</layout>
 	<preview width="278" height="170">

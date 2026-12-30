@@ -36,7 +36,30 @@ void CMessageDlg::SetInfoText(LPCTSTR str)
 
 void CMessageDlg::SetMessageText(LPCTSTR str)
 {
-	m_message = str;
+	CString normalized;
+	if (str != nullptr)
+	{
+		for (const wchar_t* p = str; *p != L'\0'; ++p)
+		{
+			if (*p == L'\r')
+			{
+				normalized.AppendChar(L'\r');
+				normalized.AppendChar(L'\n');
+				if (*(p + 1) == L'\n')
+					++p;
+			}
+			else if (*p == L'\n')
+			{
+				normalized.AppendChar(L'\r');
+				normalized.AppendChar(L'\n');
+			}
+			else
+			{
+				normalized.AppendChar(*p);
+			}
+		}
+	}
+	m_message = normalized;
 }
 
 //void CMessageDlg::SetLinkInfo(LPCTSTR text, LPCTSTR url)
@@ -98,15 +121,31 @@ BOOL CMessageDlg::OnInitDialog()
 
 	SetIcon(AfxGetApp()->LoadIcon(IDR_MAINFRAME), FALSE);		// Set small icon
 
-	//Get initial window size
+	//Get initial window size (store in 96-DPI base units via CBaseDialog::SetMinSize)
 	CRect rect;
 	GetWindowRect(rect);
-	m_min_size.cx = rect.Width();
-	m_min_size.cy = rect.Height();
+	int dpi = theApp.GetDpi() > 0 ? theApp.GetDpi() : 96;
+	SetMinSize(rect.Width() * 96 / dpi, rect.Height() * 96 / dpi);
 
 	SetWindowText(m_title);
 	m_info_static.SetWindowText(m_info);
 	m_message_edit.SetWindowText(m_message);
+	m_message_edit.SetSel(0, 0);
+
+	if (m_default_size.cx > 0 && m_default_size.cy > 0)
+	{
+		int w = theApp.DPI(m_default_size.cx);
+		int h = theApp.DPI(m_default_size.cy);
+		MONITORINFO mi{ sizeof(mi) };
+		HMONITOR hMon = ::MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST);
+		int x = rect.left, y = rect.top;
+		if (hMon && ::GetMonitorInfoW(hMon, &mi))
+		{
+			x = mi.rcWork.left + ((mi.rcWork.right - mi.rcWork.left) - w) / 2;
+			y = mi.rcWork.top + ((mi.rcWork.bottom - mi.rcWork.top) - h) / 2;
+		}
+		SetWindowPos(nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+	}
 
 	//CWnd* pLinkCtrl = GetDlgItem(IDC_SYSLINK1);
 	//if (pLinkCtrl != nullptr)
@@ -149,11 +188,6 @@ BOOL CMessageDlg::OnInitDialog()
 
 void CMessageDlg::OnGetMinMaxInfo(MINMAXINFO* lpMMI)
 {
-	// TODO: Add message handler code here and/or call default
-	//Enforce minimum window size
-	lpMMI->ptMinTrackSize.x = m_min_size.cx;		//Set minimum width
-	lpMMI->ptMinTrackSize.y = m_min_size.cy;		//Set minimum height
-
 	CBaseDialog::OnGetMinMaxInfo(lpMMI);
 }
 
@@ -171,12 +205,12 @@ void CMessageDlg::OnGetMinMaxInfo(MINMAXINFO* lpMMI)
 void CMessageDlg::OnPaint()
 {
     CPaintDC dc(this); // device context for painting
-                       // TODO: Add message handler code here
-                       // Do not call CBaseDialog::OnPaint() for painting messages
-
-    CDrawCommon draw;
-    draw.Create(&dc, this);
-    draw.DrawIcon(m_icon, m_icon_pos, CSize(MESSAGE_DLG_ICON_SIZE, MESSAGE_DLG_ICON_SIZE));
+    if (m_icon != NULL)
+    {
+        CDrawCommon draw;
+        draw.Create(&dc, this);
+        draw.DrawIcon(m_icon, m_icon_pos, CSize(MESSAGE_DLG_ICON_SIZE, MESSAGE_DLG_ICON_SIZE));
+    }
 }
 
 
@@ -188,7 +222,8 @@ void CMessageDlg::OnSize(UINT nType, int cx, int cy)
 	{
 		CRect rc_info = GetControlRect(&m_info_static);
 		rc_info.right = cx;
-		m_info_static.MoveWindow(rc_info);
+		if (rc_info.right > rc_info.left)
+			m_info_static.MoveWindow(rc_info);
 	}
 	if (m_message_edit.GetSafeHwnd() != NULL)
 	{
@@ -198,7 +233,8 @@ void CMessageDlg::OnSize(UINT nType, int cx, int cy)
 		if (!rc_ok.IsRectEmpty())
 		{
 			rc_edit.bottom = rc_ok.top - theApp.DPI(6);
-			m_message_edit.MoveWindow(rc_edit);
+			if (rc_edit.bottom > rc_edit.top && rc_edit.right > rc_edit.left)
+				m_message_edit.MoveWindow(rc_edit);
 		}
 	}
 }

@@ -185,9 +185,67 @@ namespace
         return false;
     }
 
-    void ExtractJsonAssets(const std::wstring& json, std::vector<std::wstring>& urls)
+    struct GitHubAssetInfo
     {
-        urls.clear();
+        std::wstring name;
+        std::wstring url;
+        std::wstring sha256;
+        unsigned long long size{};
+    };
+
+    bool ExtractJsonObjectString(const std::wstring& obj, const wchar_t* key, std::wstring& out_val)
+    {
+        return ExtractJsonTopString(obj, key, out_val);
+    }
+
+    bool ExtractJsonObjectUint64(const std::wstring& obj, const wchar_t* key, unsigned long long& out_val)
+    {
+        out_val = 0;
+        size_t pos = 0;
+        int depth = 0;
+        while (pos < obj.size())
+        {
+            wchar_t ch = obj[pos];
+            if (ch == L'"')
+            {
+                size_t end_pos = pos + 1;
+                std::wstring str = JsonUnescape(obj, pos + 1, end_pos);
+                if (depth == 1 && str == key)
+                {
+                    size_t p = end_pos;
+                    while (p < obj.size() && iswspace(obj[p])) ++p;
+                    if (p < obj.size() && obj[p] == L':')
+                    {
+                        ++p;
+                        while (p < obj.size() && iswspace(obj[p])) ++p;
+                        unsigned long long v = 0;
+                        bool any = false;
+                        while (p < obj.size() && iswdigit(obj[p]))
+                        {
+                            v = v * 10 + static_cast<unsigned long long>(obj[p] - L'0');
+                            any = true;
+                            ++p;
+                        }
+                        if (any)
+                        {
+                            out_val = v;
+                            return true;
+                        }
+                    }
+                }
+                pos = end_pos;
+                continue;
+            }
+            if (ch == L'{' || ch == L'[') ++depth;
+            else if (ch == L'}' || ch == L']') --depth;
+            ++pos;
+        }
+        return false;
+    }
+
+    void ExtractJsonAssets(const std::wstring& json, std::vector<GitHubAssetInfo>& assets)
+    {
+        assets.clear();
         size_t pos = json.find(L"\"assets\"");
         if (pos == std::wstring::npos)
             return;
@@ -219,28 +277,66 @@ namespace
         if (arr_end <= arr_start)
             return;
 
-        std::wstring assets_slice = json.substr(arr_start, arr_end - arr_start + 1);
-        const std::wstring key = L"\"browser_download_url\"";
-        size_t search = 0;
-        while ((search = assets_slice.find(key, search)) != std::wstring::npos)
+        // Parse each top-level object {...} inside the assets array
+        size_t i = arr_start + 1;
+        while (i < arr_end)
         {
-            size_t p = search + key.size();
-            while (p < assets_slice.size() && iswspace(assets_slice[p])) ++p;
-            if (p < assets_slice.size() && assets_slice[p] == L':')
+            if (json[i] == L'"')
             {
-                ++p;
-                while (p < assets_slice.size() && iswspace(assets_slice[p])) ++p;
-                if (p < assets_slice.size() && assets_slice[p] == L'"')
+                size_t end_pos = i + 1;
+                JsonUnescape(json, i + 1, end_pos);
+                i = end_pos;
+                continue;
+            }
+            if (json[i] == L'{')
+            {
+                int od = 0;
+                size_t obj_start = i;
+                size_t obj_end = i;
+                for (size_t j = i; j < arr_end; ++j)
                 {
-                    size_t val_end = p + 1;
-                    std::wstring url = JsonUnescape(assets_slice, p + 1, val_end);
-                    if (!url.empty())
-                        urls.push_back(url);
-                    search = val_end;
+                    if (json[j] == L'"')
+                    {
+                        size_t ep = j + 1;
+                        JsonUnescape(json, j + 1, ep);
+                        j = ep - 1;
+                        continue;
+                    }
+                    if (json[j] == L'{') ++od;
+                    else if (json[j] == L'}')
+                    {
+                        --od;
+                        if (od == 0)
+                        {
+                            obj_end = j;
+                            break;
+                        }
+                    }
+                }
+                if (obj_end > obj_start)
+                {
+                    std::wstring obj = json.substr(obj_start, obj_end - obj_start + 1);
+                    GitHubAssetInfo a;
+                    ExtractJsonObjectString(obj, L"name", a.name);
+                    ExtractJsonObjectString(obj, L"browser_download_url", a.url);
+                    ExtractJsonObjectUint64(obj, L"size", a.size);
+                    std::wstring digest;
+                    if (ExtractJsonObjectString(obj, L"digest", digest))
+                    {
+                        std::wstring low_d = digest;
+                        std::transform(low_d.begin(), low_d.end(), low_d.begin(), ::towlower);
+                        if (low_d.compare(0, 7, L"sha256:") == 0)
+                            a.sha256 = low_d.substr(7);
+                        else if (low_d.size() == 64)
+                            a.sha256 = low_d;
+                    }
+                    if (!a.url.empty())
+                        assets.push_back(std::move(a));
+                    i = obj_end + 1;
                     continue;
                 }
             }
-            search += key.size();
+            ++i;
         }
     }
 
@@ -339,25 +435,25 @@ bool CUpdateHelper::CheckViaGitHubReleasesApi()
     ExtractJsonTopString(json, L"html_url", html_url);
     ExtractJsonTopString(json, L"body", body);
 
-    std::vector<std::wstring> assets;
+    std::vector<GitHubAssetInfo> assets;
     ExtractJsonAssets(json, assets);
 
-    std::wstring picked_x64, picked_x86, picked_arm64;
-    for (const auto& url : assets)
+    GitHubAssetInfo picked_x64, picked_x86, picked_arm64;
+    for (const auto& asset : assets)
     {
-        if (!IsTrustedForkUrl(url))
+        if (!IsTrustedForkUrl(asset.url))
             continue;
-        std::wstring low = ToLower(url);
+        std::wstring low = ToLower(asset.url);
         bool is_lite = (low.find(L"lite") != std::wstring::npos);
         bool is_zip = (low.find(L".zip") != std::wstring::npos);
         if (!is_zip || is_lite)
             continue;
         if (low.find(L"arm64") != std::wstring::npos)
-            picked_arm64 = url;
+            picked_arm64 = asset;
         else if (low.find(L"x64") != std::wstring::npos)
-            picked_x64 = url;
+            picked_x64 = asset;
         else if (low.find(L"x86") != std::wstring::npos)
-            picked_x86 = url;
+            picked_x86 = asset;
     }
 
     std::wstring fallback_url = IsTrustedForkUrl(html_url)
@@ -365,9 +461,21 @@ bool CUpdateHelper::CheckViaGitHubReleasesApi()
         : L"https://github.com/Emertels/MetricsMonitor/releases";
 
     m_version = tag;
-    m_link64 = !picked_x64.empty() ? picked_x64 : fallback_url;
-    m_link = !picked_x86.empty() ? picked_x86 : fallback_url;
-    m_link_arm64ec = !picked_arm64.empty() ? picked_arm64 : fallback_url;
+    m_release_page_url = fallback_url;
+    m_link64 = !picked_x64.url.empty() ? picked_x64.url : fallback_url;
+    m_link = !picked_x86.url.empty() ? picked_x86.url : fallback_url;
+    m_link_arm64ec = !picked_arm64.url.empty() ? picked_arm64.url : fallback_url;
+
+#ifdef _M_X64
+    const GitHubAssetInfo& active_asset = picked_x64;
+#elif defined _M_ARM64EC
+    const GitHubAssetInfo& active_asset = picked_arm64;
+#else
+    const GitHubAssetInfo& active_asset = picked_x86;
+#endif
+    m_asset_name = active_asset.name;
+    m_asset_size = active_asset.size;
+    m_asset_sha256 = active_asset.sha256;
 
     // Normalize line breaks for dark message box
     CString notes = body.c_str();
@@ -386,6 +494,10 @@ bool CUpdateHelper::CheckForUpdate()
     m_link.clear();
     m_link64.clear();
     m_link_arm64ec.clear();
+    m_release_page_url.clear();
+    m_asset_name.clear();
+    m_asset_size = 0;
+    m_asset_sha256.clear();
     m_contents_en.clear();
     m_contents_zh_cn.clear();
     m_contents_zh_tw.clear();

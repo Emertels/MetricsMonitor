@@ -13,6 +13,7 @@
 #include "LocalizedExtras.h"
 #include "SkinManager.h"
 #include "DarkModeHelper.h"
+#include "DarkFontDlg.h"
 #include "BackupDlg.h"
 
 // CMainWndSettingsDlg dialog
@@ -104,14 +105,18 @@ namespace
 {
     constexpr UINT IDC_MAIN_OTHER_FUNCS_GROUP = 0x7600;
     constexpr UINT IDC_MAIN_QUICK_SKIN_BTN    = 0x7601;
-    constexpr UINT IDC_MAIN_QUICK_ICON_BTN    = 0x7602;
-    constexpr UINT IDC_MAIN_QUICK_HISTORY_BTN  = 0x7603;
-    constexpr UINT IDC_MAIN_QUICK_PLUGINS_BTN  = 0x7604;
-    constexpr UINT IDC_MAIN_CLOSE_ACTION_LBL   = 0x7605;
-    constexpr UINT IDC_MAIN_CLOSE_ACTION_CMB   = 0x7606;
-    constexpr UINT IDC_MAIN_RESET_FACTORY_BTN  = 0x7607;
-    constexpr UINT IDC_MAIN_BACKUP_BTN         = 0x7608;
-    constexpr UINT IDC_MAIN_CLOSE_ACTION_ICON  = 0x7609;
+    constexpr UINT IDC_MAIN_RESET_POS_BTN     = 0x7602;
+    constexpr UINT IDC_MAIN_TOGGLE_VIS_BTN    = 0x7603;
+    constexpr UINT IDC_MAIN_MORE_INFO_CHK     = 0x7604;
+    constexpr UINT IDC_MAIN_ABBREV_CHK        = 0x7605;
+    constexpr UINT IDC_MAIN_OPACITY_LBL       = 0x7606;
+    constexpr UINT IDC_MAIN_OPACITY_SLIDER    = 0x7607;
+    constexpr UINT IDC_MAIN_OPACITY_VAL       = 0x7608;
+    constexpr UINT IDC_MAIN_METRIC_TEXTS_BTN  = 0x7609;
+    constexpr UINT IDC_MAIN_CORNER_LBL        = 0x760A;
+    constexpr UINT IDC_MAIN_CORNER_CMB        = 0x760B;
+    constexpr UINT IDC_MAIN_MARGIN_LBL        = 0x760C;
+    constexpr UINT IDC_MAIN_MARGIN_CMB        = 0x760D;
 
     CString StripMenuMnemonic(const std::wstring& s)
     {
@@ -124,6 +129,306 @@ namespace
         out.Trim();
         return out;
     }
+
+    HWND FindUnitSettingsGroupBox(CWnd* pDlg, HWND hOtherGroup)
+    {
+        if (!pDlg || !::IsWindow(pDlg->GetSafeHwnd()))
+            return nullptr;
+        CWnd* pByteRadio = pDlg->GetDlgItem(IDC_UNIT_BYTE_RADIO);
+        if (!pByteRadio)
+            return nullptr;
+        CRect rcByte{};
+        pByteRadio->GetWindowRect(&rcByte); pDlg->ScreenToClient(&rcByte);
+        for (HWND h = ::GetWindow(pDlg->GetSafeHwnd(), GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
+        {
+            if (h == hOtherGroup)
+                continue;
+            wchar_t cls[32]{};
+            ::GetClassNameW(h, cls, _countof(cls));
+            if (_wcsicmp(cls, L"Button") != 0)
+                continue;
+            if ((::GetWindowLongW(h, GWL_STYLE) & BS_TYPEMASK) != BS_GROUPBOX)
+                continue;
+            CRect rc{};
+            ::GetWindowRect(h, &rc); pDlg->ScreenToClient(&rc);
+            if (rc.left <= rcByte.left && rc.right >= rcByte.left && rc.top <= rcByte.top && rc.bottom >= rcByte.top)
+                return h;
+        }
+        return nullptr;
+    }
+
+    // Keep all left-column behavior controls strictly inside the left pane so no checkbox background
+    // ever overlaps or erases the vertical divider on the left edge of "Unit Settings", and align
+    // the two bottom "Hide..." checkboxes inside "Unit Settings" with clean vertical spacing.
+    void LayoutUnitAndBehaviorControls(CWnd* pDlg, HWND hOtherGroup)
+    {
+        if (!pDlg || !::IsWindow(pDlg->GetSafeHwnd()))
+            return;
+        HWND hUnitGrp = FindUnitSettingsGroupBox(pDlg, hOtherGroup);
+        if (!hUnitGrp)
+            return;
+
+        int dpi = static_cast<int>(::GetDpiForWindow(pDlg->GetSafeHwnd()));
+        if (dpi <= 0) dpi = 96;
+        auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+
+        CRect rcUnit{};
+        ::GetWindowRect(hUnitGrp, &rcUnit); pDlg->ScreenToClient(&rcUnit);
+        int unitLeft = rcUnit.left;
+        int leftLimit = unitLeft - S(12);
+
+        // 1. Align "Hide unit" and "Hide percentage" neatly under the unit combobox inside Unit Settings
+        CWnd* pByteRadio = pDlg->GetDlgItem(IDC_UNIT_BYTE_RADIO);
+        CWnd* pUnitCombo = pDlg->GetDlgItem(IDC_UNIT_COMBO);
+        CWnd* pHideUnit  = pDlg->GetDlgItem(IDC_HIDE_UNIT_CHECK);
+        CWnd* pHidePct   = pDlg->GetDlgItem(IDC_HIDE_PERCENTAGE_CHECK);
+        if (pByteRadio && pUnitCombo && pHideUnit && pHidePct)
+        {
+            CRect rcByte{}, rcCmb{};
+            pByteRadio->GetWindowRect(&rcByte); pDlg->ScreenToClient(&rcByte);
+            pUnitCombo->GetWindowRect(&rcCmb);  pDlg->ScreenToClient(&rcCmb);
+            int uX = rcByte.left;
+            int uMaxW = (std::max)(S(80), static_cast<int>(rcUnit.right) - uX - S(6));
+            int huW = (std::min)(uMaxW, (std::max)(S(80), DarkMode::MeasureControlTextWidth(pHideUnit->GetSafeHwnd()) + S(26)));
+            int hpW = (std::min)(uMaxW, (std::max)(S(80), DarkMode::MeasureControlTextWidth(pHidePct->GetSafeHwnd()) + S(26)));
+            int rowH = S(18);
+            int yHU = rcCmb.bottom + S(7);
+            int yHP = yHU + rowH + S(3);
+            pHideUnit->SetWindowPos(nullptr, uX, yHU, huW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+            pHidePct->SetWindowPos(nullptr, uX, yHP, hpW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+
+        // 2. Place behavior checkboxes strictly inside [x1, leftLimit] so none cross the divider
+        CWnd* pOnTop  = pDlg->GetDlgItem(IDC_ALWAYS_ON_TOP_CHECK);
+        CWnd* pPenet  = pDlg->GetDlgItem(IDC_MOUSE_PENETRATE_CHECK);
+        CWnd* pLock   = pDlg->GetDlgItem(IDC_LOCK_WINDOW_POS_CHECK);
+        CWnd* pOutBdr = pDlg->GetDlgItem(IDC_ALOW_OUT_OF_BORDER_CHECK);
+        CWnd* pFull   = pDlg->GetDlgItem(IDC_FULLSCREEN_HIDE_CHECK);
+        CWnd* pMemCmb = pDlg->GetDlgItem(IDC_MEMORY_DISPLAY_COMBO);
+        CWnd* pDblLbl = pDlg->GetDlgItem(IDC_DOUBLE_CLICK_ACTION_STATIC);
+        CWnd* pDblCmb = pDlg->GetDlgItem(IDC_DOUBLE_CLICK_COMBO);
+        if (!pOnTop || !pPenet || !pLock || !pOutBdr || !pFull)
+            return;
+
+        CRect rcOnTop{};
+        pOnTop->GetWindowRect(&rcOnTop); pDlg->ScreenToClient(&rcOnTop);
+        int x1 = rcOnTop.left;
+        int paneW = leftLimit - x1;
+        if (paneW < S(120))
+            return;
+
+        int startY = rcOnTop.top;
+        if (pMemCmb)
+        {
+            CRect rcMem{};
+            pMemCmb->GetWindowRect(&rcMem); pDlg->ScreenToClient(&rcMem);
+            startY = (std::max)(startY, static_cast<int>(rcMem.bottom) + S(12));
+            for (HWND h = ::GetWindow(pDlg->GetSafeHwnd(), GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
+            {
+                if (h == hUnitGrp || h == hOtherGroup) continue;
+                wchar_t cls[32]{}; ::GetClassNameW(h, cls, _countof(cls));
+                if (_wcsicmp(cls, L"Button") != 0 || (::GetWindowLongW(h, GWL_STYLE) & BS_TYPEMASK) != BS_GROUPBOX) continue;
+                CRect rc{}; ::GetWindowRect(h, &rc); pDlg->ScreenToClient(&rc);
+                if (rc.left <= rcMem.left && rc.right >= rcMem.left && rc.top <= rcMem.top && rc.bottom >= rcMem.top)
+                {
+                    startY = (std::max)(startY, static_cast<int>(rc.bottom) + S(6));
+                    break;
+                }
+            }
+        }
+
+        auto measureChk = [S](CWnd* pW) {
+            return DarkMode::MeasureControlTextWidth(pW->GetSafeHwnd()) + S(26);
+        };
+        int wOnTop  = measureChk(pOnTop);
+        int wLock   = measureChk(pLock);
+        int wPenet  = measureChk(pPenet);
+        int wOutBdr = measureChk(pOutBdr);
+        int wFull   = measureChk(pFull);
+        int col1W   = (std::max)(wOnTop, wLock);
+        int col2W   = (std::max)(wPenet, wOutBdr);
+        int colGap  = S(14);
+        int rowH    = S(18);
+        int rowStep = S(20);
+        int curY    = startY;
+
+        if (col1W + colGap + col2W <= paneW)
+        {
+            int x2 = x1 + col1W + colGap;
+            pOnTop->SetWindowPos(nullptr, x1, curY, col1W, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+            pPenet->SetWindowPos(nullptr, x2, curY, col2W, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+            curY += rowStep;
+            pLock->SetWindowPos(nullptr, x1, curY, col1W, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+            pOutBdr->SetWindowPos(nullptr, x2, curY, col2W, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+            curY += rowStep;
+        }
+        else
+        {
+            auto placeFull = [&](CWnd* pW, int needW) {
+                pW->SetWindowPos(nullptr, x1, curY, (std::min)(paneW, needW), rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+                curY += rowStep;
+            };
+            placeFull(pOnTop, wOnTop);
+            placeFull(pLock, wLock);
+            placeFull(pPenet, wPenet);
+            placeFull(pOutBdr, wOutBdr);
+        }
+
+        pFull->SetWindowPos(nullptr, x1, curY, (std::min)(paneW, wFull), rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+        curY += rowStep + S(4);
+
+        if (pDblLbl && pDblCmb)
+        {
+            CRect rcLbl{}, rcCmb{};
+            pDblLbl->GetWindowRect(&rcLbl); pDlg->ScreenToClient(&rcLbl);
+            pDblCmb->GetWindowRect(&rcCmb); pDlg->ScreenToClient(&rcCmb);
+            int dy = curY - rcCmb.top;
+            pDblLbl->SetWindowPos(nullptr, x1, rcLbl.top + dy, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+            pDblCmb->SetWindowPos(nullptr, rcCmb.left, curY, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+            DarkMode::AlignLabelAndCombo(pDlg, IDC_DOUBLE_CLICK_ACTION_STATIC, IDC_DOUBLE_CLICK_COMBO, dpi, 100);
+            pDblCmb->GetWindowRect(&rcCmb); pDlg->ScreenToClient(&rcCmb);
+            if (rcCmb.right > leftLimit)
+            {
+                int newW = (std::max)(S(90), leftLimit - static_cast<int>(rcCmb.left));
+                pDblCmb->SetWindowPos(nullptr, rcCmb.left, rcCmb.top, newW, rcCmb.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+            int exeY = curY + rcCmb.Height() + S(8);
+            for (UINT id : { IDC_EXE_PATH_STATIC, IDC_EXE_PATH_EDIT, IDC_BROWSE_BUTTON })
+            {
+                if (CWnd* pW = pDlg->GetDlgItem(id))
+                {
+                    CRect rcW{}; pW->GetWindowRect(&rcW); pDlg->ScreenToClient(&rcW);
+                    int offsetY = (id == IDC_EXE_PATH_STATIC) ? S(3) : (id == IDC_BROWSE_BUTTON ? -S(1) : S(1));
+                    pW->SetWindowPos(nullptr, rcW.left, exeY + offsetY, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+                }
+            }
+        }
+    }
+
+    HWND FindColorAndFontGroupBox(CWnd* pDlg, HWND hOtherGroup)
+    {
+        if (!pDlg || !::IsWindow(pDlg->GetSafeHwnd()))
+            return nullptr;
+        CWnd* pFontEdit = pDlg->GetDlgItem(IDC_FONT_NAME_EDIT);
+        if (!pFontEdit)
+            return nullptr;
+        CRect rcF{};
+        pFontEdit->GetWindowRect(&rcF); pDlg->ScreenToClient(&rcF);
+        for (HWND h = ::GetWindow(pDlg->GetSafeHwnd(), GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
+        {
+            if (h == hOtherGroup)
+                continue;
+            wchar_t cls[32]{};
+            ::GetClassNameW(h, cls, _countof(cls));
+            if (_wcsicmp(cls, L"Button") != 0 || (::GetWindowLongW(h, GWL_STYLE) & BS_TYPEMASK) != BS_GROUPBOX)
+                continue;
+            CRect rc{};
+            ::GetWindowRect(h, &rc); pDlg->ScreenToClient(&rc);
+            if (rc.left <= rcF.left && rc.right >= rcF.left && rc.top <= rcF.top && rc.bottom >= rcF.top)
+                return h;
+        }
+        return nullptr;
+    }
+
+    // Shift the "Color and Font" section dynamically beneath "Display Text / Unit Settings / Double-click"
+    // so the top section never overlaps whether behavior checkboxes are 2x2 or stacked or Browse is visible.
+    HWND ShiftColorAndFontGroupBelow(CWnd* pDlg, HWND hOtherGroup)
+    {
+        HWND hColorGrp = FindColorAndFontGroupBox(pDlg, hOtherGroup);
+        if (!hColorGrp)
+            return nullptr;
+        int dpi = static_cast<int>(::GetDpiForWindow(pDlg->GetSafeHwnd()));
+        if (dpi <= 0) dpi = 96;
+        auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+
+        int topAnchorBottom = S(100);
+        for (UINT id : { IDC_DOUBLE_CLICK_COMBO, IDC_HIDE_PERCENTAGE_CHECK })
+        {
+            if (CWnd* pW = pDlg->GetDlgItem(id))
+            {
+                CRect rc{}; pW->GetWindowRect(&rc); pDlg->ScreenToClient(&rc);
+                topAnchorBottom = (std::max)(topAnchorBottom, static_cast<int>(rc.bottom));
+            }
+        }
+        if (CWnd* pBrowse = pDlg->GetDlgItem(IDC_BROWSE_BUTTON))
+        {
+            if (pBrowse->IsWindowVisible())
+            {
+                CRect rc{}; pBrowse->GetWindowRect(&rc); pDlg->ScreenToClient(&rc);
+                topAnchorBottom = (std::max)(topAnchorBottom, static_cast<int>(rc.bottom));
+            }
+        }
+        int targetTop = topAnchorBottom + S(16);
+        CRect rcGrp{};
+        ::GetWindowRect(hColorGrp, &rcGrp); pDlg->ScreenToClient(&rcGrp);
+        int dy = targetTop - rcGrp.top;
+        if (dy != 0)
+        {
+            static const UINT kColorIds[] = {
+                IDC_FONT_STATIC, IDC_FONT_NAME_EDIT, IDC_FONT_SIZE_STATIC, IDC_FONT_SIZE_EDIT, IDC_SET_FONT_BUTTON,
+                IDC_TXT_COLOR_LABEL_STATIC, IDC_TEXT_COLOR_STATIC, IDC_SPECIFY_EACH_ITEM_COLOR_CHECK, IDC_RESOTRE_SKIN_DEFAULT_BUTTON
+            };
+            ::SetWindowPos(hColorGrp, nullptr, rcGrp.left, rcGrp.top + dy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            for (UINT id : kColorIds)
+            {
+                if (CWnd* pW = pDlg->GetDlgItem(id))
+                {
+                    CRect rc{}; pW->GetWindowRect(&rc); pDlg->ScreenToClient(&rc);
+                    pW->SetWindowPos(nullptr, rc.left, rc.top + dy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                }
+            }
+            ::InvalidateRect(hColorGrp, nullptr, TRUE);
+        }
+        return hColorGrp;
+    }
+
+    // Extend the left vertical divider of "Unit Settings" down to the "Color and Font" divider,
+    // matching the Taskbar tab, while stopping cleanly above any visible control below it.
+    void ExtendUnitSettingsDivider(CWnd* pDlg, HWND hOtherGroup)
+    {
+        if (!pDlg || !::IsWindow(pDlg->GetSafeHwnd()) || !hOtherGroup || !::IsWindow(hOtherGroup))
+            return;
+        int dpi = static_cast<int>(::GetDpiForWindow(pDlg->GetSafeHwnd()));
+        if (dpi <= 0) dpi = 96;
+        CWnd* pHidePct = pDlg->GetDlgItem(IDC_HIDE_PERCENTAGE_CHECK);
+        HWND hUnitGrp = FindUnitSettingsGroupBox(pDlg, hOtherGroup);
+        if (!pHidePct || !hUnitGrp)
+            return;
+
+        auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+        CRect rcHidePct{}, rcStop{}, rcUnit{};
+        pHidePct->GetWindowRect(&rcHidePct);     pDlg->ScreenToClient(&rcHidePct);
+        HWND hStopGrp = FindColorAndFontGroupBox(pDlg, hOtherGroup);
+        if (!hStopGrp) hStopGrp = hOtherGroup;
+        ::GetWindowRect(hStopGrp, &rcStop);      pDlg->ScreenToClient(&rcStop);
+        ::GetWindowRect(hUnitGrp, &rcUnit);      pDlg->ScreenToClient(&rcUnit);
+
+        int minBottom = rcHidePct.bottom + S(8);
+        int targetBottom = rcStop.top - S(6);
+        for (HWND h = ::GetWindow(pDlg->GetSafeHwnd(), GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
+        {
+            if (h == hUnitGrp || h == hOtherGroup || h == hStopGrp || !::IsWindowVisible(h))
+                continue;
+            CRect rcCtrl{};
+            ::GetWindowRect(h, &rcCtrl); pDlg->ScreenToClient(&rcCtrl);
+            if (rcCtrl.top < rcHidePct.bottom - S(2) || rcCtrl.top >= rcStop.top)
+                continue;
+            if (rcCtrl.right > rcUnit.left - S(4) && rcCtrl.left < rcUnit.right)
+                targetBottom = (std::min)(targetBottom, static_cast<int>(rcCtrl.top) - S(4));
+        }
+
+        int newBottom = (std::max)(minBottom, targetBottom);
+        int newH = newBottom - rcUnit.top;
+        if (newH > 0)
+        {
+            int maxY = (std::max)(static_cast<int>(rcUnit.bottom), newBottom);
+            RECT rcStrip{ rcUnit.left - S(1), rcUnit.top, rcUnit.left + S(2), maxY };
+            if (newH != rcUnit.Height())
+                ::SetWindowPos(hUnitGrp, nullptr, rcUnit.left, rcUnit.top, rcUnit.Width(), newH, SWP_NOZORDER | SWP_NOACTIVATE);
+            ::InvalidateRect(pDlg->GetSafeHwnd(), &rcStrip, TRUE);
+            ::InvalidateRect(hUnitGrp, nullptr, TRUE);
+        }
+    }
 }
 
 void CMainWndSettingsDlg::CreateOtherFunctionsSection()
@@ -133,76 +438,117 @@ void CMainWndSettingsDlg::CreateOtherFunctionsSection()
 
     CFont* pFont = GetFont();
     DWORD btnStyle = WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON;
+    DWORD chkStyle = WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX;
     CRect rcZero(0, 0, 10, 10);
 
     m_other_funcs_group.Create(L"", WS_CHILD | WS_VISIBLE | BS_GROUPBOX, rcZero, this, IDC_MAIN_OTHER_FUNCS_GROUP);
     m_quick_skin_btn.Create(L"", btnStyle, rcZero, this, IDC_MAIN_QUICK_SKIN_BTN);
-    m_quick_icon_btn.Create(L"", btnStyle, rcZero, this, IDC_MAIN_QUICK_ICON_BTN);
-    m_quick_history_btn.Create(L"", btnStyle, rcZero, this, IDC_MAIN_QUICK_HISTORY_BTN);
-    m_quick_plugins_btn.Create(L"", btnStyle, rcZero, this, IDC_MAIN_QUICK_PLUGINS_BTN);
-    m_close_action_icon.Create(L"", WS_CHILD | WS_VISIBLE | SS_ICON | SS_CENTERIMAGE, rcZero, this, IDC_MAIN_CLOSE_ACTION_ICON);
-    m_close_action_label.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE, rcZero, this, IDC_MAIN_CLOSE_ACTION_LBL);
-    m_close_action_combo.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST, CRect(0, 0, 220, 120), this, IDC_MAIN_CLOSE_ACTION_CMB);
-    m_reset_factory_btn.Create(L"", btnStyle, rcZero, this, IDC_MAIN_RESET_FACTORY_BTN);
-    m_backup_btn.Create(L"", btnStyle, rcZero, this, IDC_MAIN_BACKUP_BTN);
+    m_reset_pos_btn.Create(L"", btnStyle, rcZero, this, IDC_MAIN_RESET_POS_BTN);
+    m_metric_texts_btn.Create(L"", btnStyle, rcZero, this, IDC_MAIN_METRIC_TEXTS_BTN);
+    m_toggle_vis_btn.Create(L"", btnStyle, rcZero, this, IDC_MAIN_TOGGLE_VIS_BTN);
+    m_chk_more_info.Create(L"", chkStyle, rcZero, this, IDC_MAIN_MORE_INFO_CHK);
+    m_chk_abbreviate.Create(L"", chkStyle, rcZero, this, IDC_MAIN_ABBREV_CHK);
+    m_lbl_opacity.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE, rcZero, this, IDC_MAIN_OPACITY_LBL);
+    m_slider_opacity.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | TBS_HORZ | TBS_NOTICKS, rcZero, this, IDC_MAIN_OPACITY_SLIDER);
+    m_lbl_opacity_val.Create(L"", WS_CHILD | WS_VISIBLE | SS_RIGHT | SS_CENTERIMAGE, rcZero, this, IDC_MAIN_OPACITY_VAL);
+    m_lbl_corner.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE, rcZero, this, IDC_MAIN_CORNER_LBL);
+    m_cmb_corner.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST, CRect(0, 0, 160, 140), this, IDC_MAIN_CORNER_CMB);
+    m_lbl_margin.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE, rcZero, this, IDC_MAIN_MARGIN_LBL);
+    m_cmb_margin.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST, CRect(0, 0, 80, 140), this, IDC_MAIN_MARGIN_CMB);
+
+    m_slider_opacity.SetRange(10, 100, FALSE);
+    m_cmb_corner.SetMouseWheelEnable(false);
+    m_cmb_margin.SetMouseWheelEnable(false);
 
     if (pFont)
     {
         m_other_funcs_group.SetFont(pFont);
         m_quick_skin_btn.SetFont(pFont);
-        m_quick_icon_btn.SetFont(pFont);
-        m_quick_history_btn.SetFont(pFont);
-        m_quick_plugins_btn.SetFont(pFont);
-        m_close_action_label.SetFont(pFont);
-        m_close_action_combo.SetFont(pFont);
-        m_reset_factory_btn.SetFont(pFont);
-        m_backup_btn.SetFont(pFont);
+        m_reset_pos_btn.SetFont(pFont);
+        m_metric_texts_btn.SetFont(pFont);
+        m_toggle_vis_btn.SetFont(pFont);
+        m_chk_more_info.SetFont(pFont);
+        m_chk_abbreviate.SetFont(pFont);
+        m_lbl_opacity.SetFont(pFont);
+        m_lbl_opacity_val.SetFont(pFont);
+        m_lbl_corner.SetFont(pFont);
+        m_cmb_corner.SetFont(pFont);
+        m_lbl_margin.SetFont(pFont);
+        m_cmb_margin.SetFont(pFont);
     }
 
     m_quick_skin_btn.SetIcon(theApp.GetMenuIcon(IDI_SKIN));
-    m_quick_icon_btn.SetIcon(theApp.GetMenuIcon(IDI_NOTIFY));
-    m_quick_history_btn.SetIcon(theApp.GetMenuIcon(IDI_STATISTICS));
-    m_quick_plugins_btn.SetIcon(theApp.GetMenuIcon(IDI_PLUGINS));
-    m_reset_factory_btn.SetIcon(DarkMode::CreateMonochromeMenuIcon(9, theApp.DPI(16)));
-    m_backup_btn.SetIcon(DarkMode::CreateMonochromeMenuIcon(8, theApp.DPI(16)));
-    m_close_action_icon.SetIcon(DarkMode::CreateMonochromeMenuIcon(10, theApp.DPI(16)));
-    m_close_action_combo.SetMouseWheelEnable(false);
+    m_reset_pos_btn.SetIcon(DarkMode::CreateMonochromeMenuIcon(9, theApp.DPI(16)));
+    m_metric_texts_btn.SetIcon(DarkMode::CreateMonochromeMenuIcon(7, theApp.DPI(16)));
+    m_toggle_vis_btn.SetIcon(theApp.GetMenuIcon(IDI_MAIN_WINDOW));
 
     DarkMode::ApplyToControl(m_other_funcs_group.GetSafeHwnd());
     DarkMode::ApplyToControl(m_quick_skin_btn.GetSafeHwnd());
-    DarkMode::ApplyToControl(m_quick_icon_btn.GetSafeHwnd());
-    DarkMode::ApplyToControl(m_quick_history_btn.GetSafeHwnd());
-    DarkMode::ApplyToControl(m_quick_plugins_btn.GetSafeHwnd());
-    DarkMode::ApplyToControl(m_close_action_combo.GetSafeHwnd());
-    DarkMode::ApplyToControl(m_reset_factory_btn.GetSafeHwnd());
-    DarkMode::ApplyToControl(m_backup_btn.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_reset_pos_btn.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_metric_texts_btn.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_toggle_vis_btn.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_chk_more_info.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_chk_abbreviate.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_slider_opacity.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_cmb_corner.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_cmb_margin.GetSafeHwnd());
 
     UpdateOtherFunctionsTexts();
+    LayoutUnitAndBehaviorControls(this, m_other_funcs_group.GetSafeHwnd());
+    ShiftColorAndFontGroupBelow(this, m_other_funcs_group.GetSafeHwnd());
     LayoutOtherFunctionsSection();
+    ExtendUnitSettingsDivider(this, m_other_funcs_group.GetSafeHwnd());
 }
 
 void CMainWndSettingsDlg::UpdateOtherFunctionsTexts()
 {
     if (!m_other_funcs_group.GetSafeHwnd())
         return;
+    auto wx = LocalizedExtras::GetWidgetExtrasTexts();
     m_other_funcs_group.SetWindowTextW(StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_OTHER_FUNCTIONS")));
     m_quick_skin_btn.SetWindowTextW(L" " + StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_CHANGE_SKIN")));
-    m_quick_icon_btn.SetWindowTextW(L" " + StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_CHANGE_NOTIFY_ICON")));
-    m_quick_history_btn.SetWindowTextW(L" " + StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_HISTORY_TRAFFIC_STATISTICS")));
-    m_quick_plugins_btn.SetWindowTextW(StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_PLUGIN_MANAGE")));
+    m_reset_pos_btn.SetWindowTextW(CString(L" ") + wx.btn_reset_pos);
+    CString txtBtn = theApp.m_str_table.LoadText(L"TXT_DISPLAY_TEXT_SETTING_BUTTON").c_str();
+    if (txtBtn.IsEmpty()) txtBtn = L"Textos das Métricas...";
+    m_metric_texts_btn.SetWindowTextW(L" " + txtBtn);
+    m_toggle_vis_btn.SetWindowTextW(CString(L" ") + LocalizedExtras::GetDesktopWidgetsToggleText(!theApp.m_cfg_data.m_hide_main_window));
+    m_chk_more_info.SetWindowTextW(wx.chk_more_info);
+    m_chk_abbreviate.SetWindowTextW(wx.chk_abbreviate);
+    m_lbl_opacity.SetWindowTextW(wx.lbl_opacity);
+    m_lbl_corner.SetWindowTextW(wx.lbl_corner);
+    m_lbl_margin.SetWindowTextW(wx.lbl_margin);
 
-    CString closeLbl, toTrayTxt, exitAppTxt;
-    LocalizedExtras::GetCloseActionTexts(closeLbl, toTrayTxt, exitAppTxt);
-    m_close_action_label.SetWindowTextW(closeLbl);
-    m_close_action_combo.ResetContent();
-    m_close_action_combo.AddString(toTrayTxt);
-    m_close_action_combo.AddString(exitAppTxt);
-    m_close_action_combo.SetCurSel(theApp.m_general_data.close_button_exits_app ? 1 : 0);
+    m_updating_widget_extras = true;
+    m_chk_more_info.SetCheck(theApp.m_cfg_data.m_show_more_info ? BST_CHECKED : BST_UNCHECKED);
+    m_chk_abbreviate.SetCheck(theApp.m_general_data.abbreviate_metric_names ? BST_CHECKED : BST_UNCHECKED);
+    int pct = (std::max)(10, (std::min)(100, theApp.m_cfg_data.m_transparency));
+    m_slider_opacity.SetPos(pct);
+    wchar_t pctBuf[16]{};
+    swprintf_s(pctBuf, L"%d%%", pct);
+    m_lbl_opacity_val.SetWindowTextW(pctBuf);
 
-    CString resetTxt, dummy1, dummy2;
-    LocalizedExtras::GetResetFactoryTexts(resetTxt, dummy1, dummy2);
-    m_reset_factory_btn.SetWindowTextW(L" " + resetTxt);
-    m_backup_btn.SetWindowTextW(CString(L" ") + LocalizedExtras::GetBackupTexts().btn_label);
+    m_cmb_corner.ResetContent();
+    m_cmb_corner.AddString(wx.corner_br);
+    m_cmb_corner.AddString(wx.corner_bl);
+    m_cmb_corner.AddString(wx.corner_tr);
+    m_cmb_corner.AddString(wx.corner_tl);
+    m_cmb_corner.SetCurSel((std::max)(0, (std::min)(3, theApp.m_cfg_data.m_widget_default_corner)));
+
+    m_cmb_margin.ResetContent();
+    const std::wstring bcp = LocalizedExtras::CurrentBcp47();
+    const bool useDot = (bcp.rfind(L"en", 0) == 0 || bcp.rfind(L"ja", 0) == 0 || bcp.rfind(L"ko", 0) == 0 || bcp.rfind(L"zh", 0) == 0 || bcp.rfind(L"he", 0) == 0);
+    const wchar_t* marginLabels[5] = {
+        useDot ? L"0.5 cm" : L"0,5 cm",
+        useDot ? L"1.0 cm" : L"1,0 cm",
+        useDot ? L"1.5 cm" : L"1,5 cm",
+        useDot ? L"2.0 cm" : L"2,0 cm",
+        useDot ? L"2.5 cm" : L"2,5 cm"
+    };
+    for (const wchar_t* lbl : marginLabels)
+        m_cmb_margin.AddString(lbl);
+    int mIdx = (std::max)(0, (std::min)(4, (theApp.m_cfg_data.m_widget_corner_margin_mm + 2) / 5 - 1));
+    m_cmb_margin.SetCurSel(mIdx);
+    m_updating_widget_extras = false;
 }
 
 void CMainWndSettingsDlg::LayoutOtherFunctionsSection()
@@ -211,7 +557,7 @@ void CMainWndSettingsDlg::LayoutOtherFunctionsSection()
         return;
     CWnd* pAnchor = GetDlgItem(IDC_DOUBLE_CLICK_COMBO);
     CWnd* pAnchorLbl = GetDlgItem(IDC_DOUBLE_CLICK_ACTION_STATIC);
-    CWnd* pRightRef = GetDlgItem(IDC_SET_FONT_BUTTON);
+    CWnd* pRightRef = GetDlgItem(IDC_RESOTRE_SKIN_DEFAULT_BUTTON);
     if (!pAnchor || !pAnchorLbl)
         return;
 
@@ -235,79 +581,87 @@ void CMainWndSettingsDlg::LayoutOtherFunctionsSection()
             grpRight = rcClient.right - S(6);
     }
     int grpTop = rcAnchor.bottom + S(18);
+    if (HWND hColorGrp = FindColorAndFontGroupBox(this, m_other_funcs_group.GetSafeHwnd()))
+    {
+        CRect rcC{}; ::GetWindowRect(hColorGrp, &rcC); ScreenToClient(&rcC);
+        grpLeft = rcC.left;
+        grpRight = rcC.right;
+        grpTop = rcC.bottom + S(12);
+    }
     int padX = S(10);
     int padTop = S(26);
+    int btnH = S(28);
     int colGap = S(12);
     int rowGap = S(10);
-    int btnH = S(28);
-    int minBtnW = S(160);
+    int availW = (std::max)(S(260), (grpRight - grpLeft) - padX * 2);
 
-    // Paired 3x2 grid: all 6 buttons share the exact same width and height, with icons.
-    // Row 1: Change Skin | Change Icon
-    // Row 2: Traffic History | Manage Plugins
-    // Row 3: Restore Factory Defaults | Backup
-    // Row 4 (last): [icon] Close button (x): [combo]
-    int colW = (std::max)({ minBtnW,
+    // Row 1: Change Skin | Reset Position
+    // Row 2: Metric Texts | Hide/Show Desktop Widget
+    int colW = (std::max)({ S(160),
         DarkMode::MeasureControlTextWidth(m_quick_skin_btn.GetSafeHwnd()) + S(46),
-        DarkMode::MeasureControlTextWidth(m_quick_icon_btn.GetSafeHwnd()) + S(46),
-        DarkMode::MeasureControlTextWidth(m_quick_history_btn.GetSafeHwnd()) + S(46),
-        DarkMode::MeasureControlTextWidth(m_quick_plugins_btn.GetSafeHwnd()) + S(46),
-        DarkMode::MeasureControlTextWidth(m_reset_factory_btn.GetSafeHwnd()) + S(46),
-        DarkMode::MeasureControlTextWidth(m_backup_btn.GetSafeHwnd()) + S(46) });
-
-    int availW = (grpRight - grpLeft) - padX * 2 - colGap;
-    if (availW > 160 && colW * 2 > availW)
-        colW = availW / 2;
+        DarkMode::MeasureControlTextWidth(m_reset_pos_btn.GetSafeHwnd()) + S(46),
+        DarkMode::MeasureControlTextWidth(m_metric_texts_btn.GetSafeHwnd()) + S(46),
+        DarkMode::MeasureControlTextWidth(m_toggle_vis_btn.GetSafeHwnd()) + S(46) });
+    if (colW * 2 + colGap > availW)
+        colW = (std::max)(S(120), (availW - colGap) / 2);
 
     int x1 = grpLeft + padX;
     int x2 = x1 + colW + colGap;
     int y1 = grpTop + padTop;
     int y2 = y1 + btnH + rowGap;
-    int y3 = y2 + btnH + rowGap;
 
-    // Close button row placed last: "Botão Fechar" [x] [combo]
-    int closeY = y3 + btnH + S(16);
-    int iconSz = S(16);
-    int lblH = S(18);
-    int cmbH = S(22);
-    int lblW = DarkMode::MeasureControlTextWidth(m_close_action_label.GetSafeHwnd()) + S(4);
-    int iconX = x1 + lblW + S(4);
-    int maxItemW = 0;
-    if (HDC hdc = ::GetDC(m_close_action_combo.GetSafeHwnd()))
+    int y3 = y2 + btnH + S(14);
+    int chkH = S(20);
+    int y4 = y3 + chkH + S(6);
+    int y5 = y4 + chkH + S(12);
+    int y6 = y5 + S(28) + S(8);
+
+    int lblOpW = (std::max)(S(90), DarkMode::MeasureControlTextWidth(m_lbl_opacity.GetSafeHwnd()) + S(8));
+    int valOpW = S(42);
+    int sliderX = x1 + lblOpW + S(6);
+    int sliderW = (std::max)(S(120), (std::min)(S(280), (x1 + availW) - sliderX - valOpW - S(8)));
+
+    int lblCornerW = (std::max)(S(72), DarkMode::MeasureControlTextWidth(m_lbl_corner.GetSafeHwnd()) + S(8));
+    int maxCornerW = S(130);
+    if (HDC hdc = ::GetDC(m_cmb_corner.GetSafeHwnd()))
     {
-        HFONT hFont = reinterpret_cast<HFONT>(::SendMessageW(m_close_action_combo.GetSafeHwnd(), WM_GETFONT, 0, 0));
-        HGDIOBJ oldF = hFont ? ::SelectObject(hdc, hFont) : nullptr;
-        int cnt = m_close_action_combo.GetCount();
-        for (int i = 0; i < cnt; ++i)
+        HFONT hF = reinterpret_cast<HFONT>(::SendMessageW(m_cmb_corner.GetSafeHwnd(), WM_GETFONT, 0, 0));
+        HGDIOBJ oldF = hF ? ::SelectObject(hdc, hF) : nullptr;
+        for (int i = 0; i < m_cmb_corner.GetCount(); ++i)
         {
-            CString item;
-            m_close_action_combo.GetLBText(i, item);
-            RECT rcM{};
-            ::DrawTextW(hdc, item, -1, &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
-            if ((rcM.right - rcM.left) > maxItemW)
-                maxItemW = rcM.right - rcM.left;
+            CString item; m_cmb_corner.GetLBText(i, item);
+            RECT rcM{}; ::DrawTextW(hdc, item, -1, &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+            maxCornerW = (std::max)(maxCornerW, static_cast<int>(rcM.right - rcM.left) + S(32));
         }
         if (oldF) ::SelectObject(hdc, oldF);
-        ::ReleaseDC(m_close_action_combo.GetSafeHwnd(), hdc);
+        ::ReleaseDC(m_cmb_corner.GetSafeHwnd(), hdc);
     }
-    int cmbX = iconX + iconSz + S(8);
-    int cmbW = (std::max)(S(130), maxItemW + S(36));
-    int maxRight = (std::max)(cmbX + S(120), grpRight - padX);
-    if (cmbX + cmbW > maxRight)
-        cmbW = maxRight - cmbX;
+    int lblMarginW = (std::max)(S(50), DarkMode::MeasureControlTextWidth(m_lbl_margin.GetSafeHwnd()) + S(8));
+    int cmbMarginW = S(76);
+    int cmbCornerX = x1 + lblCornerW + S(4);
+    int marginLblX = cmbCornerX + maxCornerW + S(16);
+    if (marginLblX + lblMarginW + S(4) + cmbMarginW > x1 + availW)
+    {
+        maxCornerW = (std::max)(S(100), (x1 + availW) - cmbCornerX - S(16) - lblMarginW - S(4) - cmbMarginW);
+        marginLblX = cmbCornerX + maxCornerW + S(12);
+    }
 
-    int grpH = (closeY + cmbH + S(14)) - grpTop;
+    int grpH = (y6 + S(24) + S(14)) - grpTop;
     m_other_funcs_group.SetWindowPos(nullptr, grpLeft, grpTop, grpRight - grpLeft, grpH, SWP_NOZORDER | SWP_NOACTIVATE);
 
     m_quick_skin_btn.SetWindowPos(nullptr, x1, y1, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_quick_icon_btn.SetWindowPos(nullptr, x2, y1, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_quick_history_btn.SetWindowPos(nullptr, x1, y2, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_quick_plugins_btn.SetWindowPos(nullptr, x2, y2, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_reset_factory_btn.SetWindowPos(nullptr, x1, y3, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_backup_btn.SetWindowPos(nullptr, x2, y3, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_close_action_label.SetWindowPos(nullptr, x1, closeY + (cmbH - lblH) / 2, lblW, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_close_action_icon.SetWindowPos(nullptr, iconX, closeY + (cmbH - iconSz) / 2, iconSz, iconSz, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_close_action_combo.SetWindowPos(nullptr, cmbX, closeY, cmbW, cmbH + S(80), SWP_NOZORDER | SWP_NOACTIVATE);
+    m_reset_pos_btn.SetWindowPos(nullptr, x2, y1, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_metric_texts_btn.SetWindowPos(nullptr, x1, y2, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_toggle_vis_btn.SetWindowPos(nullptr, x2, y2, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_chk_more_info.SetWindowPos(nullptr, x1, y3, availW, chkH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_chk_abbreviate.SetWindowPos(nullptr, x1, y4, availW, chkH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_lbl_opacity.SetWindowPos(nullptr, x1, y5, lblOpW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
+    m_slider_opacity.SetWindowPos(nullptr, sliderX, y5, sliderW, S(24), SWP_NOZORDER | SWP_NOACTIVATE);
+    m_lbl_opacity_val.SetWindowPos(nullptr, sliderX + sliderW + S(6), y5, valOpW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
+    m_lbl_corner.SetWindowPos(nullptr, x1, y6, lblCornerW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
+    m_cmb_corner.SetWindowPos(nullptr, cmbCornerX, y6, maxCornerW, S(120), SWP_NOZORDER | SWP_NOACTIVATE);
+    m_lbl_margin.SetWindowPos(nullptr, marginLblX, y6, lblMarginW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
+    m_cmb_margin.SetWindowPos(nullptr, marginLblX + lblMarginW + S(4), y6, cmbMarginW, S(120), SWP_NOZORDER | SWP_NOACTIVATE);
     m_other_funcs_group.Invalidate(FALSE);
 }
 
@@ -355,13 +709,109 @@ void CMainWndSettingsDlg::PostResizeLayout()
     DarkMode::AlignLabelAndCombo(this, IDC_MEMORY_DISPLAY_MODE_STATIC, IDC_MEMORY_DISPLAY_COMBO, dpi, 90, IDC_HIDE_PERCENTAGE_CHECK);
     DarkMode::AlignLabelAndCombo(this, IDC_DOUBLE_CLICK_ACTION_STATIC, IDC_DOUBLE_CLICK_COMBO, dpi, 100);
     DarkMode::AutoSizeTogglesSafe(this, dpi);
-    if (CWnd* pEditWnd = GetDlgItem(IDC_FONT_NAME_EDIT))
+    // Modular single-row font layout matching the Taskbar tab (keeps full font name unclipped and button beside spinner)
+    CWnd* pFontLbl  = GetDlgItem(IDC_FONT_STATIC);
+    CWnd* pEditWnd  = GetDlgItem(IDC_FONT_NAME_EDIT);
+    CWnd* pSizeLbl  = GetDlgItem(IDC_FONT_SIZE_STATIC);
+    CWnd* pSizeEdit = GetDlgItem(IDC_FONT_SIZE_EDIT);
+    CWnd* pSetBtn   = GetDlgItem(IDC_SET_FONT_BUTTON);
+    if (pFontLbl && pEditWnd && pSizeLbl && pSizeEdit && pSetBtn)
     {
+        auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+        CRect rcClient{}, rcLbl{}, rcEdit{}, rcSizeLbl{}, rcSizeEdit{}, rcBtn{};
+        GetClientRect(&rcClient);
+        pFontLbl->GetWindowRect(&rcLbl);       ScreenToClient(&rcLbl);
+        pEditWnd->GetWindowRect(&rcEdit);      ScreenToClient(&rcEdit);
+        pSizeLbl->GetWindowRect(&rcSizeLbl);   ScreenToClient(&rcSizeLbl);
+        pSizeEdit->GetWindowRect(&rcSizeEdit); ScreenToClient(&rcSizeEdit);
+        pSetBtn->GetWindowRect(&rcBtn);        ScreenToClient(&rcBtn);
+
+        int fontLblW  = DarkMode::MeasureControlTextWidth(pFontLbl->GetSafeHwnd()) + S(4);
+        int editTextW = DarkMode::MeasureControlTextWidth(pEditWnd->GetSafeHwnd()) + S(20);
+        int sizeLblW  = DarkMode::MeasureControlTextWidth(pSizeLbl->GetSafeHwnd()) + S(4);
+        int sizeEditW = (std::max)(S(48), rcSizeEdit.Width());
+        int btnW      = (std::max)(S(76), DarkMode::MeasureControlTextWidth(pSetBtn->GetSafeHwnd()) + S(22));
+        int gap       = S(6);
+
+        int rightLimit = rcClient.right - S(16);
+        if (CWnd* pRestoreBtn = GetDlgItem(IDC_RESOTRE_SKIN_DEFAULT_BUTTON))
+        {
+            CRect rcRestore{};
+            pRestoreBtn->GetWindowRect(&rcRestore); ScreenToClient(&rcRestore);
+            if (rcRestore.right > rightLimit - S(4))
+                rightLimit = rcRestore.right;
+        }
+        else if (rcBtn.right > rightLimit - S(4))
+        {
+            rightLimit = rcBtn.right;
+        }
+
+        int editX = rcLbl.left + fontLblW + gap;
+        int fixedTailW = gap + sizeLblW + gap + sizeEditW + gap + btnW;
+        int maxEditW = (std::max)(S(90), rightLimit - editX - fixedTailW);
+        int editW = (std::min)(maxEditW, (std::max)(S(120), editTextW));
+
+        int sizeLblX  = editX + editW + gap;
+        int sizeEditX = sizeLblX + sizeLblW + gap;
+        int btnX      = sizeEditX + sizeEditW + gap;
+
+        pFontLbl->SetWindowPos(nullptr, rcLbl.left, rcLbl.top, fontLblW, rcLbl.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+        pEditWnd->SetWindowPos(nullptr, editX, rcEdit.top, editW, rcEdit.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+        pSizeLbl->SetWindowPos(nullptr, sizeLblX, rcSizeLbl.top, sizeLblW, rcSizeLbl.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+        pSizeEdit->SetWindowPos(nullptr, sizeEditX, rcSizeEdit.top, sizeEditW, rcSizeEdit.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+        pSetBtn->SetWindowPos(nullptr, btnX, rcBtn.top, btnW, rcBtn.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+
         CEdit* pEdit = static_cast<CEdit*>(pEditWnd);
         pEdit->SetSel(0, 0);
         pEdit->SendMessage(EM_SCROLLCARET, 0, 0);
     }
+    // Enforce exact color swatch size (44x21 at 96 DPI, matching Taskbar tab) and crisp label/checkbox spacing
+    {
+        auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+        CWnd* pTxtLbl = GetDlgItem(IDC_TXT_COLOR_LABEL_STATIC);
+        CWnd* pSwatch = GetDlgItem(IDC_TEXT_COLOR_STATIC);
+        CWnd* pEachChk = GetDlgItem(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK);
+        if (pTxtLbl && pSwatch)
+        {
+            CRect rcLbl{}, rcSw{};
+            pTxtLbl->GetWindowRect(&rcLbl); ScreenToClient(&rcLbl);
+            pSwatch->GetWindowRect(&rcSw);  ScreenToClient(&rcSw);
+            int lblW = DarkMode::MeasureControlTextWidth(pTxtLbl->GetSafeHwnd()) + S(4);
+            int swW = S(44);
+            int swH = S(21);
+            int swX = rcLbl.left + lblW + S(8);
+            pTxtLbl->SetWindowPos(nullptr, rcLbl.left, rcLbl.top, lblW, rcLbl.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+            pSwatch->SetWindowPos(nullptr, swX, rcSw.top, swW, swH, SWP_NOZORDER | SWP_NOACTIVATE);
+            if (pEachChk)
+            {
+                CRect rcChk{};
+                pEachChk->GetWindowRect(&rcChk); ScreenToClient(&rcChk);
+                int chkW = DarkMode::MeasureControlTextWidth(pEachChk->GetSafeHwnd()) + S(24);
+                pEachChk->SetWindowPos(nullptr, swX + swW + S(10), rcChk.top, chkW, rcChk.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+        }
+    }
+    LayoutUnitAndBehaviorControls(this, m_other_funcs_group.GetSafeHwnd());
+    ShiftColorAndFontGroupBelow(this, m_other_funcs_group.GetSafeHwnd());
     LayoutOtherFunctionsSection();
+    ExtendUnitSettingsDivider(this, m_other_funcs_group.GetSafeHwnd());
+}
+
+int CMainWndSettingsDlg::GetDesiredHeight() const
+{
+    int dpi = ::IsWindow(m_hWnd) ? static_cast<int>(::GetDpiForWindow(m_hWnd)) : 96;
+    if (dpi <= 0) dpi = 96;
+    if (m_other_funcs_group.GetSafeHwnd())
+    {
+        RECT rc{};
+        ::GetWindowRect(m_other_funcs_group.GetSafeHwnd(), &rc);
+        ::MapWindowPoints(nullptr, m_hWnd, reinterpret_cast<LPPOINT>(&rc), 2);
+        return rc.bottom + m_last_pos + ::MulDiv(16, dpi, 96);
+    }
+    RECT rc{};
+    if (::IsWindow(m_hWnd))
+        ::GetWindowRect(m_hWnd, &rc);
+    return (rc.bottom - rc.top) + ::MulDiv(180, dpi, 96);
 }
 
 void CMainWndSettingsDlg::DrawStaticColor()
@@ -410,6 +860,20 @@ void CMainWndSettingsDlg::SyncSkinSettings(const SkinSettingData& data)
         SetDlgItemText(IDC_FONT_NAME_EDIT, m_data.font.name);
     if (m_font_size_edit.GetValue() != m_data.font.size)
         m_font_size_edit.SetValue(m_data.font.size);
+    if (CTrafficMonitorDlg* pMainWnd = CTrafficMonitorDlg::Instance())
+    {
+        m_text_disable = pMainWnd->GetCurSkin().GetLayoutInfo().no_label;
+        if (CWnd* pSwap = GetDlgItem(IDC_SWITCH_UP_DOWN_CHECK))
+        {
+            pSwap->EnableWindow(!m_text_disable);
+            if (m_text_disable)
+            {
+                m_data.swap_up_down = false;
+                static_cast<CButton*>(pSwap)->SetCheck(BST_UNCHECKED);
+            }
+        }
+    }
+    PostResizeLayout();
 }
 
 void CMainWndSettingsDlg::IniUnitCombo()
@@ -442,6 +906,9 @@ void CMainWndSettingsDlg::EnableControl()
     pWnd = GetDlgItem(IDC_BROWSE_BUTTON);
     if (pWnd != nullptr)
         pWnd->ShowWindow(exe_path_enable ? SW_SHOW : SW_HIDE);
+    ShiftColorAndFontGroupBelow(this, m_other_funcs_group.GetSafeHwnd());
+    LayoutOtherFunctionsSection();
+    ExtendUnitSettingsDivider(this, m_other_funcs_group.GetSafeHwnd());
 }
 
 void CMainWndSettingsDlg::DoDataExchange(CDataExchange* pDX)
@@ -487,12 +954,14 @@ BEGIN_MESSAGE_MAP(CMainWndSettingsDlg, CTabDlg)
     ON_BN_CLICKED(IDC_RESOTRE_SKIN_DEFAULT_BUTTON, &CMainWndSettingsDlg::OnBnClickedResotreSkinDefaultButton)
     ON_EN_CHANGE(IDC_FONT_SIZE_EDIT, &CMainWndSettingsDlg::OnEnChangeFontSizeEdit)
     ON_BN_CLICKED(IDC_MAIN_QUICK_SKIN_BTN, &CMainWndSettingsDlg::OnBnClickedQuickSkin)
-    ON_BN_CLICKED(IDC_MAIN_QUICK_ICON_BTN, &CMainWndSettingsDlg::OnBnClickedQuickIcon)
-    ON_BN_CLICKED(IDC_MAIN_QUICK_HISTORY_BTN, &CMainWndSettingsDlg::OnBnClickedQuickHistory)
-    ON_BN_CLICKED(IDC_MAIN_QUICK_PLUGINS_BTN, &CMainWndSettingsDlg::OnBnClickedQuickPlugins)
-    ON_CBN_SELCHANGE(IDC_MAIN_CLOSE_ACTION_CMB, &CMainWndSettingsDlg::OnCbnSelchangeMainCloseAction)
-    ON_BN_CLICKED(IDC_MAIN_RESET_FACTORY_BTN, &CMainWndSettingsDlg::OnBnClickedMainResetFactory)
-    ON_BN_CLICKED(IDC_MAIN_BACKUP_BTN, &CMainWndSettingsDlg::OnBnClickedMainBackup)
+    ON_BN_CLICKED(IDC_MAIN_RESET_POS_BTN, &CMainWndSettingsDlg::OnBnClickedResetWidgetPos)
+    ON_BN_CLICKED(IDC_MAIN_METRIC_TEXTS_BTN, &CMainWndSettingsDlg::OnBnClickedWidgetMetricTexts)
+    ON_BN_CLICKED(IDC_MAIN_TOGGLE_VIS_BTN, &CMainWndSettingsDlg::OnBnClickedToggleWidgetVis)
+    ON_BN_CLICKED(IDC_MAIN_MORE_INFO_CHK, &CMainWndSettingsDlg::OnBnClickedWidgetMoreInfo)
+    ON_BN_CLICKED(IDC_MAIN_ABBREV_CHK, &CMainWndSettingsDlg::OnBnClickedWidgetAbbreviate)
+    ON_CBN_SELCHANGE(IDC_MAIN_CORNER_CMB, &CMainWndSettingsDlg::OnCbnSelchangeWidgetCorner)
+    ON_CBN_SELCHANGE(IDC_MAIN_MARGIN_CMB, &CMainWndSettingsDlg::OnCbnSelchangeWidgetMargin)
+    ON_WM_HSCROLL()
 END_MESSAGE_MAP()
 
 
@@ -512,7 +981,7 @@ BOOL CMainWndSettingsDlg::OnInitDialog()
     //wchar_t buff[16];
     //swprintf_s(buff, L"%d", m_data.font_size);
     //SetDlgItemText(IDC_FONT_SIZE_EDIT, buff);
-    m_font_size_edit.SetRange(5, 72);
+    m_font_size_edit.SetRange(MIN_FONT_SIZE, MAX_FONT_SIZE);
     m_font_size_edit.SetValue(m_data.font.size);
 
     //SetDlgItemText(IDC_UPLOAD_EDIT, m_data.disp_str.Get(TDI_UP).c_str());
@@ -537,7 +1006,7 @@ BOOL CMainWndSettingsDlg::OnInitDialog()
 
     m_toolTip.Create(this);
     DarkMode::ApplyToTooltip(m_toolTip.GetSafeHwnd());
-    m_toolTip.SetMaxTipWidth(theApp.DPI(300));
+    m_toolTip.SetMaxTipWidth(theApp.DPI(900));
     m_toolTip.AddTool(GetDlgItem(IDC_SPEED_SHORT_MODE_CHECK2), CCommon::LoadText(IDS_SPEED_SHORT_MODE_TIP));
 
     if (m_data.unit_byte)
@@ -602,6 +1071,36 @@ BOOL CMainWndSettingsDlg::OnInitDialog()
         DarkMode::AutoSizeTogglesSafe(this, dpi);
     }
     CreateOtherFunctionsSection();
+    {
+        auto tips = LocalizedExtras::GetUiTips();
+        auto addTip = [&](CWnd* pW, const wchar_t* txt) {
+            if (pW && ::IsWindow(pW->GetSafeHwnd())) m_toolTip.AddTool(pW, txt);
+        };
+        addTip(&m_quick_skin_btn, tips.skin);
+        {
+            auto wx = LocalizedExtras::GetWidgetExtrasTexts();
+            addTip(&m_reset_pos_btn, wx.tip_reset_pos);
+            addTip(&m_metric_texts_btn, wx.tip_texts);
+            addTip(&m_toggle_vis_btn, wx.tip_toggle_vis);
+            addTip(&m_chk_more_info, wx.tip_more_info);
+            addTip(&m_chk_abbreviate, wx.tip_abbreviate);
+            addTip(&m_lbl_opacity, wx.tip_opacity);
+            addTip(&m_slider_opacity, wx.tip_opacity);
+            addTip(&m_lbl_corner, wx.tip_corner);
+            addTip(&m_cmb_corner, wx.tip_corner);
+            addTip(&m_lbl_margin, wx.tip_margin);
+            addTip(&m_cmb_margin, wx.tip_margin);
+        }
+        addTip(GetDlgItem(IDC_SET_FONT_BUTTON), tips.widget_font);
+        addTip(GetDlgItem(IDC_FONT_SIZE_EDIT), tips.widget_font_sz);
+        addTip(GetDlgItem(IDC_RESOTRE_SKIN_DEFAULT_BUTTON), tips.widget_reset_skin);
+        addTip(GetDlgItem(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK), tips.widget_each_color);
+        addTip(GetDlgItem(IDC_ALWAYS_ON_TOP_CHECK), tips.widget_ontop);
+        addTip(GetDlgItem(IDC_MOUSE_PENETRATE_CHECK), tips.widget_penetrate);
+        addTip(GetDlgItem(IDC_LOCK_WINDOW_POS_CHECK), tips.widget_lock);
+        addTip(GetDlgItem(IDC_ALOW_OUT_OF_BORDER_CHECK), tips.widget_outborder);
+        addTip(GetDlgItem(IDC_FULLSCREEN_HIDE_CHECK), tips.widget_fullscreen);
+    }
 
     ////Make control ignore mouse wheel messages
     //m_unit_combo.SetMouseWheelEnable(false);
@@ -684,34 +1183,33 @@ BOOL CMainWndSettingsDlg::OnInitDialog()
 
 void CMainWndSettingsDlg::OnBnClickedSetFontButton()
 {
-    // TODO: Add control notification handler code here
-    LOGFONT lf{};
-    lf.lfHeight = FontSizeToLfHeight(m_data.font.size);
-    lf.lfWeight = (m_data.font.bold ? FW_BOLD : FW_NORMAL);
-    lf.lfItalic = m_data.font.italic;
-    lf.lfUnderline = m_data.font.underline;
-    lf.lfStrikeOut = m_data.font.strike_out;
-    lf.lfPitchAndFamily = DEFAULT_PITCH | FF_SWISS;
-    //wcsncpy_s(lf.lfFaceName, m_data.font.name.GetString(), 32);
-    CCommon::WStringCopy(lf.lfFaceName, 32, m_data.font.name.GetString());
-    CCommon::NormalizeFont(lf);
-    CFontDialog fontDlg(&lf);   //Construct font dialog initialized with the previous font
-    fontDlg.m_cf.Flags |= CF_NOVERTFONTS;   //Filter out vertical fonts starting with "@"
-    if (IDOK == fontDlg.DoModal())     // Show font dialog
-    {
-        //Get font info
-        m_data.font.name = fontDlg.GetFaceName();
-        m_data.font.size = fontDlg.GetSize() / 10;
-        m_data.font.bold = (fontDlg.IsBold() != FALSE);
-        m_data.font.italic = (fontDlg.IsItalic() != FALSE);
-        m_data.font.underline = (fontDlg.IsUnderline() != FALSE);
-        m_data.font.strike_out = (fontDlg.IsStrikeOut() != FALSE);
-        //Display font info
-        SetDlgItemText(IDC_FONT_NAME_EDIT, m_data.font.name);
-    if (CEdit* pEdit = static_cast<CEdit*>(GetDlgItem(IDC_FONT_NAME_EDIT)))
-        pEdit->SetSel(0, 0);
-        SetDlgItemText(IDC_FONT_SIZE_EDIT, std::to_wstring(m_data.font.size).c_str());
-    }
+    std::wstring suffix = LocalizedExtras::GetScopeName(true);
+    CDarkFontDlg::OpenOrFocus(L"FontDlg_Widget", m_data.font, MIN_FONT_SIZE, MAX_FONT_SIZE, suffix,
+        [](const FontInfo& picked) {
+            theApp.m_main_wnd_data.font = picked;
+            HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+            if (hOpt != NULL && ::IsWindow(hOpt))
+            {
+                if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+                {
+                    auto& tab = pOpt->m_tab1_dlg;
+                    tab.m_data.font = picked;
+                    tab.SetDlgItemText(IDC_FONT_NAME_EDIT, picked.name);
+                    if (CEdit* pEdit = static_cast<CEdit*>(tab.GetDlgItem(IDC_FONT_NAME_EDIT)))
+                        pEdit->SetSel(0, 0);
+                    tab.SetDlgItemText(IDC_FONT_SIZE_EDIT, std::to_wstring(picked.size).c_str());
+                    tab.PostResizeLayout();
+                    pOpt->SnapshotSavedData();
+                }
+            }
+            if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
+            {
+                pMain->SetTextFont();
+                pMain->Invalidate(FALSE);
+                pMain->UpdateWindow();
+            }
+            theApp.SaveConfig();
+        });
 }
 
 
@@ -1036,13 +1534,16 @@ void CMainWndSettingsDlg::OnBnClickedResotreSkinDefaultButton()
             if (auto* pCol = dynamic_cast<CMainWndColorDlg*>(CWnd::FromHandlePermanent(hCol)))
                 pCol->ReloadColors(m_data.text_colors);
         }
+        PostResizeLayout();
     }
 }
 
 
 void CMainWndSettingsDlg::OnEnChangeFontSizeEdit()
 {
-    m_data.font.size = m_font_size_edit.GetValue();
+    int font_size = m_font_size_edit.GetValue();
+    if (font_size >= MIN_FONT_SIZE && font_size <= MAX_FONT_SIZE)
+        m_data.font.size = font_size;
 }
 
 void CMainWndSettingsDlg::RefreshComboTexts()
@@ -1074,9 +1575,42 @@ void CMainWndSettingsDlg::RefreshComboTexts()
     m_memory_display_combo.SetCurSel(mem_sel >= 0 ? mem_sel : static_cast<int>(m_data.memory_display));
 
     if (m_toolTip.GetSafeHwnd())
+    {
         m_toolTip.UpdateTipText(CCommon::LoadText(IDS_SPEED_SHORT_MODE_TIP), GetDlgItem(IDC_SPEED_SHORT_MODE_CHECK2));
+        auto tips = LocalizedExtras::GetUiTips();
+        auto updTip = [&](CWnd* pW, const wchar_t* txt) {
+            if (pW && ::IsWindow(pW->GetSafeHwnd())) m_toolTip.UpdateTipText(txt, pW);
+        };
+        updTip(&m_quick_skin_btn, tips.skin);
+        {
+            auto wx = LocalizedExtras::GetWidgetExtrasTexts();
+            updTip(&m_reset_pos_btn, wx.tip_reset_pos);
+            updTip(&m_metric_texts_btn, wx.tip_texts);
+            updTip(&m_toggle_vis_btn, wx.tip_toggle_vis);
+            updTip(&m_chk_more_info, wx.tip_more_info);
+            updTip(&m_chk_abbreviate, wx.tip_abbreviate);
+            updTip(&m_lbl_opacity, wx.tip_opacity);
+            updTip(&m_slider_opacity, wx.tip_opacity);
+            updTip(&m_lbl_corner, wx.tip_corner);
+            updTip(&m_cmb_corner, wx.tip_corner);
+            updTip(&m_lbl_margin, wx.tip_margin);
+            updTip(&m_cmb_margin, wx.tip_margin);
+        }
+        updTip(GetDlgItem(IDC_SET_FONT_BUTTON), tips.widget_font);
+        updTip(GetDlgItem(IDC_FONT_SIZE_EDIT), tips.widget_font_sz);
+        updTip(GetDlgItem(IDC_RESOTRE_SKIN_DEFAULT_BUTTON), tips.widget_reset_skin);
+        updTip(GetDlgItem(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK), tips.widget_each_color);
+        updTip(GetDlgItem(IDC_ALWAYS_ON_TOP_CHECK), tips.widget_ontop);
+        updTip(GetDlgItem(IDC_MOUSE_PENETRATE_CHECK), tips.widget_penetrate);
+        updTip(GetDlgItem(IDC_LOCK_WINDOW_POS_CHECK), tips.widget_lock);
+        updTip(GetDlgItem(IDC_ALOW_OUT_OF_BORDER_CHECK), tips.widget_outborder);
+        updTip(GetDlgItem(IDC_FULLSCREEN_HIDE_CHECK), tips.widget_fullscreen);
+    }
     UpdateOtherFunctionsTexts();
+    LayoutUnitAndBehaviorControls(this, m_other_funcs_group.GetSafeHwnd());
+    ShiftColorAndFontGroupBelow(this, m_other_funcs_group.GetSafeHwnd());
     LayoutOtherFunctionsSection();
+    ExtendUnitSettingsDivider(this, m_other_funcs_group.GetSafeHwnd());
 }
 
 void CMainWndSettingsDlg::OnBnClickedQuickSkin()
@@ -1085,131 +1619,145 @@ void CMainWndSettingsDlg::OnBnClickedQuickSkin()
         pMain->PostMessage(WM_COMMAND, ID_CHANGE_SKIN, 0);
 }
 
-void CMainWndSettingsDlg::OnBnClickedQuickIcon()
+void CMainWndSettingsDlg::OnBnClickedResetWidgetPos()
 {
+    theApp.m_cfg_data.m_widget_corner_margin_mm = 15;
+    SyncWidgetExtrasLive();
     if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
-        pMain->PostMessage(WM_COMMAND, ID_CHANGE_NOTIFY_ICON, 0);
+        pMain->ResetWidgetPositionLive();
 }
 
-void CMainWndSettingsDlg::OnBnClickedQuickHistory()
+void CMainWndSettingsDlg::OnBnClickedWidgetMetricTexts()
 {
     if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
-        pMain->PostMessage(WM_COMMAND, ID_TRAFFIC_HISTORY, 0);
+        pMain->PostMessage(WM_COMMAND, 0x7713, 0); // ID_OPEN_MAIN_TEXT_SETTINGS
 }
 
-void CMainWndSettingsDlg::OnBnClickedQuickPlugins()
+void CMainWndSettingsDlg::SyncWidgetExtrasLive()
 {
-    if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
-        pMain->PostMessage(WM_COMMAND, ID_PLUGIN_MANAGE, 0);
-}
-
-void CMainWndSettingsDlg::OnCbnSelchangeMainCloseAction()
-{
-    if (!m_close_action_combo.GetSafeHwnd())
+    if (!::IsWindow(m_hWnd))
         return;
-    bool exits = (m_close_action_combo.GetCurSel() == 1);
-    theApp.m_general_data.close_button_exits_app = exits;
-    if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(GetParentWindow()))
-        pOpt->m_tab3_dlg.m_data.close_button_exits_app = exits;
-    theApp.SaveConfig();
-}
+    // Sync all Widget behavior & color flags changed from context/tray menus in real time
+    m_data.m_always_on_top = theApp.m_main_wnd_data.m_always_on_top;
+    m_data.m_mouse_penetrate = theApp.m_main_wnd_data.m_mouse_penetrate;
+    m_data.m_lock_window_pos = theApp.m_main_wnd_data.m_lock_window_pos;
+    m_data.m_alow_out_of_border = theApp.m_main_wnd_data.m_alow_out_of_border;
+    m_data.specify_each_item_color = theApp.m_main_wnd_data.specify_each_item_color;
+    CheckDlgButton(IDC_ALWAYS_ON_TOP_CHECK, m_data.m_always_on_top ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(IDC_MOUSE_PENETRATE_CHECK, m_data.m_mouse_penetrate ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(IDC_LOCK_WINDOW_POS_CHECK, m_data.m_lock_window_pos ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(IDC_ALOW_OUT_OF_BORDER_CHECK, m_data.m_alow_out_of_border ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK, m_data.specify_each_item_color ? BST_CHECKED : BST_UNCHECKED);
+    DrawStaticColor();
 
-void CMainWndSettingsDlg::OnBnClickedMainBackup()
-{
-    CBackupManagerDlg::OpenOrFocus();
-}
-
-void CMainWndSettingsDlg::OnBnClickedMainResetFactory()
-{
-    CString btnTxt, confirmTxt, doneTxt;
-    LocalizedExtras::GetResetFactoryTexts(btnTxt, confirmTxt, doneTxt);
-    if (CCommon::MessageBoxDark(m_hWnd, confirmTxt, APP_NAME, MB_YESNO | MB_ICONWARNING) != IDYES)
+    if (!m_other_funcs_group.GetSafeHwnd())
         return;
-
-    std::wstring backupCfgPath;
-    if (!BackupManager::CreateBackup(&backupCfgPath, true))
-        backupCfgPath = BackupManager::GetBackupDir() + L"\\backup.env";
-
-    if (CCommon::FileExist(theApp.m_config_path.c_str()))
-        ::DeleteFileW(theApp.m_config_path.c_str());
-
-    CSkinManager::Instance().ClearSkinSettings();
-    theApp.m_cfg_data = MainConfigData();
-    theApp.m_main_wnd_data = MainWndSettingData();
-    theApp.m_taskbar_data = TaskBarSettingData();
-    theApp.m_general_data = GeneralSettingData();
-    theApp.LoadConfig();
-    theApp.m_general_data.portable_mode = theApp.m_module_dir_writable;
-    theApp.m_cfg_data.m_skin_name = L"Skin 00 (Default)";
-    theApp.m_cfg_data.m_show_more_info = true;
-    theApp.m_cfg_data.m_hide_main_window = false;
-    theApp.m_cfg_data.m_show_task_bar_wnd = true;
-    theApp.m_main_wnd_data.m_always_on_top = false;
-    theApp.m_cfg_data.skin_auto_adapt = true;
-    theApp.m_cfg_data.skin_name_dark_mode = L"Skin 00 (Default)";
-    theApp.m_cfg_data.skin_name_light_mode = L"Skin 01 (Blue)";
-    theApp.m_general_data.abbreviate_metric_names = true;
-    theApp.m_taskbar_data.show_status_bar = false;
-    theApp.m_taskbar_data.show_netspeed_figure = false;
-    theApp.m_general_data.hardware_monitor_item = HI_CPU | HI_GPU | HI_HDD | HI_MBD;
-    theApp.m_general_data.backup_auto_enable = true;
-    theApp.m_general_data.backup_max_count = 10;
-    theApp.m_general_data.language = LanguageInfo(); // Always follow Windows origin language on reset
-
-    for (const wchar_t* dlgName : { L"SetItemOrderDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_MainWnd", L"TaskbarColorDlg", L"MainWndColorDlg", L"SkinDlg" })
+    m_updating_widget_extras = true;
+    CString nextVis = CString(L" ") + LocalizedExtras::GetDesktopWidgetsToggleText(!theApp.m_cfg_data.m_hide_main_window);
+    CString curVis;
+    m_toggle_vis_btn.GetWindowTextW(curVis);
+    if (curVis != nextVis)
     {
-        HWND hDlg = CBaseDialog::GetUniqueHandel(dlgName);
-        if (hDlg != NULL && ::IsWindow(hDlg))
-            ::PostMessageW(hDlg, WM_CLOSE, 0, 0);
+        m_toggle_vis_btn.SetWindowTextW(nextVis);
+        m_toggle_vis_btn.Invalidate(FALSE);
+        m_toggle_vis_btn.UpdateWindow();
     }
+    m_chk_more_info.SetCheck(theApp.m_cfg_data.m_show_more_info ? BST_CHECKED : BST_UNCHECKED);
+    m_chk_abbreviate.SetCheck(theApp.m_general_data.abbreviate_metric_names ? BST_CHECKED : BST_UNCHECKED);
+    int pct = (std::max)(10, (std::min)(100, theApp.m_cfg_data.m_transparency));
+    if (m_slider_opacity.GetPos() != pct)
+        m_slider_opacity.SetPos(pct);
+    wchar_t pctBuf[16]{};
+    swprintf_s(pctBuf, L"%d%%", pct);
+    CString curPct;
+    m_lbl_opacity_val.GetWindowTextW(curPct);
+    if (curPct != pctBuf)
+        m_lbl_opacity_val.SetWindowTextW(pctBuf);
+    int cIdx = (std::max)(0, (std::min)(3, theApp.m_cfg_data.m_widget_default_corner));
+    if (m_cmb_corner.GetCurSel() != cIdx)
+        m_cmb_corner.SetCurSel(cIdx);
+    int mIdx = (std::max)(0, (std::min)(4, (theApp.m_cfg_data.m_widget_corner_margin_mm + 2) / 5 - 1));
+    if (m_cmb_margin.GetCurSel() != mIdx)
+        m_cmb_margin.SetCurSel(mIdx);
+    m_updating_widget_extras = false;
+}
 
-#ifndef WITHOUT_TEMPERATURE
-    if (theApp.m_pMonitor != nullptr)
-        theApp.UpdateOpenHardwareMonitorEnableState();
-    else if (CTrafficMonitorDlg::Instance() != nullptr)
-        theApp.InitOpenHardwareLibInThread();
-#endif
-
-    theApp.m_str_table.Reload();
-    CCommon::SetThreadLanguage(theApp.m_str_table.GetLanguageInfo().language_id);
-    theApp.ReloadMenusForLanguage();
-
+void CMainWndSettingsDlg::OnBnClickedToggleWidgetVis()
+{
     if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
     {
-        int defaultSkin = CSkinManager::Instance().FindSkinIndex(L"Skin 00 (Default)");
-        pMain->ApplySkin(defaultSkin, false);
-        pMain->MoveToDefaultCorner();
-        if (theApp.m_cfg_data.m_show_task_bar_wnd && !pMain->IsTaskbarWndValid())
-            pMain->OpenTaskBarWnd();
-        else if (!theApp.m_cfg_data.m_show_task_bar_wnd && pMain->IsTaskbarWndValid())
-            pMain->CloseTaskBarWnd();
-        pMain->ShowWindow(SW_SHOW);
-        pMain->RefreshLanguageLive();
+        pMain->OnShowMainWnd();
+        SyncWidgetExtrasLive();
     }
-    theApp.SaveConfig();
+}
 
-    if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(GetParentWindow()))
+void CMainWndSettingsDlg::OnBnClickedWidgetMoreInfo()
+{
+    if (m_updating_widget_extras) return;
+    if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
     {
-        pOpt->DisableAutoSaveForReset();
-        pOpt->m_tab1_dlg.m_data = theApp.m_main_wnd_data;
-        pOpt->m_tab2_dlg.m_data = theApp.m_taskbar_data;
-        pOpt->m_tab3_dlg.m_data = theApp.m_general_data;
-        if (theApp.m_pMainWnd && ::IsWindow(theApp.m_pMainWnd->GetSafeHwnd()))
-            ::SendMessage(theApp.m_pMainWnd->GetSafeHwnd(), WM_SETTINGS_APPLIED, (WPARAM)pOpt, 0);
-        pOpt->PostMessage(WM_CLOSE, 0, 0);
-        if (theApp.m_pMainWnd && ::IsWindow(theApp.m_pMainWnd->GetSafeHwnd()))
-            theApp.m_pMainWnd->PostMessage(WM_COMMAND, ID_OPTIONS, 0);
+        bool wantMore = (m_chk_more_info.GetCheck() == BST_CHECKED);
+        if (theApp.m_cfg_data.m_show_more_info != wantMore)
+            pMain->OnShowCpuMemory();
     }
-    CString msg = doneTxt + backupCfgPath.c_str();
-    // Pass nullptr owner so the restore confirmation popup centers on the desktop instead of the bottom-right widget
-    CCommon::MessageBoxDark(nullptr, msg, APP_NAME, MB_OK | MB_ICONINFORMATION);
+}
+
+void CMainWndSettingsDlg::OnBnClickedWidgetAbbreviate()
+{
+    if (m_updating_widget_extras) return;
+    bool wantAbbrev = (m_chk_abbreviate.GetCheck() == BST_CHECKED);
+    theApp.m_general_data.abbreviate_metric_names = wantAbbrev;
+    if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
+        pMain->ApplyMetricLabelMode(true);
+}
+
+void CMainWndSettingsDlg::OnCbnSelchangeWidgetCorner()
+{
+    if (m_updating_widget_extras) return;
+    int sel = m_cmb_corner.GetCurSel();
+    if (sel >= 0 && sel <= 3)
+    {
+        theApp.m_cfg_data.m_widget_default_corner = sel;
+        if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
+            pMain->ResetWidgetPositionLive();
+    }
+}
+
+void CMainWndSettingsDlg::OnCbnSelchangeWidgetMargin()
+{
+    if (m_updating_widget_extras) return;
+    int sel = m_cmb_margin.GetCurSel();
+    if (sel >= 0 && sel <= 4)
+    {
+        theApp.m_cfg_data.m_widget_corner_margin_mm = (sel + 1) * 5;
+        if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
+            pMain->ResetWidgetPositionLive();
+    }
+}
+
+void CMainWndSettingsDlg::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)
+{
+    if (pScrollBar && pScrollBar->GetSafeHwnd() == m_slider_opacity.GetSafeHwnd() && !m_updating_widget_extras)
+    {
+        int pct = (std::max)(10, (std::min)(100, m_slider_opacity.GetPos()));
+        wchar_t pctBuf[16]{};
+        swprintf_s(pctBuf, L"%d%%", pct);
+        m_lbl_opacity_val.SetWindowTextW(pctBuf);
+        if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
+            pMain->SetOpacityLive(pct, nSBCode != TB_THUMBTRACK);
+    }
+    CTabDlg::OnHScroll(nSBCode, nPos, pScrollBar);
 }
 
 void CMainWndSettingsDlg::SyncFromControlsSilent()
 {
     int font_size = m_font_size_edit.GetValue();
-    if (font_size >= MIN_FONT_SIZE && font_size <= MAX_FONT_SIZE)
+    if (font_size > 0)
+    {
+        if (font_size < MIN_FONT_SIZE) font_size = MIN_FONT_SIZE;
+        else if (font_size > MAX_FONT_SIZE) font_size = MAX_FONT_SIZE;
         m_data.font.size = font_size;
+    }
     CString font_name;
     GetDlgItemText(IDC_FONT_NAME_EDIT, font_name);
     if (!font_name.IsEmpty())

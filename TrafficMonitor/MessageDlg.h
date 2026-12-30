@@ -15,6 +15,9 @@ public:
 	void SetWindowTitle(LPCTSTR str);	//Set window title
 	void SetInfoText(LPCTSTR str);		//Set message title
 	void SetMessageText(LPCTSTR str);	//Set message text
+	void SetDialogName(LPCTSTR name) { m_dialog_name = name; }
+	void SetDefaultSize(int cx, int cy) { m_default_size = CSize(cx, cy); }
+	void SetSaveWindowSize(bool enable) { SetRememberDlgSize(enable); }
 	//void ShowLinkStatic(bool show = true) { m_show_link_ctrl = show; }
 	//void SetLinkInfo(LPCTSTR text, LPCTSTR url);
     void SetMessageIcon(HICON hIcon);
@@ -37,9 +40,10 @@ public:
 
 protected:
 	CEdit m_message_edit;
-	CSize m_min_size;		//Minimum window size
 	CStatic m_info_static;
+	CSize m_default_size{};
 
+	CString m_dialog_name;
 	CString m_title;
 	CString m_info;
 	CString m_message;
@@ -53,6 +57,7 @@ protected:
 	//bool m_show_link_ctrl{ false };
 
 protected:
+	virtual CString GetDialogName() const override { return m_dialog_name; }
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
 
 	DECLARE_MESSAGE_MAP()

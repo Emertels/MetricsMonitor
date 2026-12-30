@@ -264,7 +264,8 @@ afx_msg LRESULT CAboutDlg::OnLinkClicked(WPARAM wParam, LPARAM lParam)
         CString strContent = GetDonateList();
         //strContent += _T("\r\n");
         //strContent += CCommon::LoadText(IDS_ACKNOWLEDGEMENT_EXPLAIN);
-        CMessageDlg dlg;
+        CMessageDlg dlg(this);
+        dlg.SetDialogName(_T("AcknowledgeDlg"));
         dlg.SetWindowTitle(CCommon::LoadText(IDS_TITLE_ACKNOWLEDGEMENT));
         //dlg.SetInfoText(CCommon::LoadText(IDS_THANKS_DONORS));
         dlg.SetMessageText(strContent);
@@ -272,11 +273,11 @@ afx_msg LRESULT CAboutDlg::OnLinkClicked(WPARAM wParam, LPARAM lParam)
     }
     else if (pCtrl == &m_license)
     {
-        CMessageDlg dlg;
-        dlg.SetWindowTitle(CCommon::LoadText(IDS_LICENSE));
-        dlg.SetInfoText(CCommon::LoadText(IDS_LICENSE_EXPLAIN));
-        dlg.SetMessageText(CCommon::GetTextResource(IDR_LICENSE, 1));
-        dlg.DoModal();
+        DarkMode::OpenLicenseWindow(
+            CCommon::LoadText(IDS_LICENSE),
+            CCommon::LoadText(IDS_LICENSE_EXPLAIN),
+            CCommon::GetTextResource(IDR_LICENSE, 1),
+            theApp.m_str_table.LoadText(TXT_OK).c_str());
     }
 
     return 0;
@@ -458,7 +459,7 @@ void CAboutDlg::OnLButtonUp(UINT nFlags, CPoint point)
     int hit = HitTestPill(point);
     if (hit >= 0)
     {
-        ::ShellExecuteW(nullptr, L"open", kAboutSocialPills[hit].url, nullptr, nullptr, SW_SHOW);
+        DarkMode::OpenUrlAsync(kAboutSocialPills[hit].url);
         return;
     }
     CBaseDialog::OnLButtonUp(nFlags, point);

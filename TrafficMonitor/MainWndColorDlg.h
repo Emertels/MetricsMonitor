@@ -29,8 +29,12 @@ protected:
     CButton m_restore_btn;
     std::vector<CommonDisplayItem> m_ordered_items;
     bool m_picking_color{};
+    int m_flash_row{ -1 };
+    int m_flash_ticks{ 0 };
+    bool m_flash_on{ false };
 
     void PickColorAt(int index, int col);
+    void LayoutControls();
     virtual CString GetDialogName() const override;
 
 protected:
@@ -40,7 +44,11 @@ protected:
 public:
 	virtual BOOL OnInitDialog();
     void ReloadColors(const std::map<CommonDisplayItem, COLORREF>& colors);
+    void FlashItem(CommonDisplayItem item);
     afx_msg void OnBnClickedRestoreDefaultButton();
     afx_msg void OnNMClickList1(NMHDR *pNMHDR, LRESULT *pResult);
     afx_msg void OnNMDblclkList1(NMHDR *pNMHDR, LRESULT *pResult);
+    afx_msg void OnTimer(UINT_PTR nIDEvent);
+    afx_msg void OnSize(UINT nType, int cx, int cy);
+    afx_msg void OnDestroy();
 };

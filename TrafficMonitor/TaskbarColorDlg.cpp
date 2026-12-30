@@ -7,6 +7,8 @@
 #include "afxdialogex.h"
 #include "CMFCColorDialogEx.h"
 #include "DarkModeHelper.h"
+#include "TrafficMonitorDlg.h"
+#include "LocalizedExtras.h"
 
 
 // CTaskbarColorDlg dialog
@@ -58,6 +60,7 @@ BOOL CTaskbarColorDlg::OnInitDialog()
 	// TODO:  Add extra initialization here
 
     SetIcon(theApp.GetMenuIcon(IDI_TASKBAR_WINDOW), FALSE);		// Set small icon
+    SetWindowTextW(LocalizedExtras::GetMetricColorsTitle(false));
 
     //Initialize list control
     CRect rect;
@@ -331,6 +334,8 @@ void CTaskbarColorDlg::OnNMClickList1(NMHDR *pNMHDR, LRESULT *pResult)
         index = hit.iItem;
         col = hit.iSubItem;
     }
+    if (index >= 0 && index < static_cast<int>(m_ordered_items.size()))
+        CTrafficMonitorDlg::HighlightTaskbarMetricRow(m_ordered_items[index], m_hWnd);
     PickColorAt(index, col);
     *pResult = 0;
 }

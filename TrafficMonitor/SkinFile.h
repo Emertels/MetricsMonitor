@@ -108,6 +108,8 @@ public:
 
     const SkinInfo& GetSkinInfo() const { return m_skin_info; }
     const LayoutInfo& GetLayoutInfo() const { return m_layout_info; }
+    float GetFontScale() const;
+    int GetEffectiveTextHeight() const;
     Layout GetEffectiveLayout(bool show_more_info) const;
     const PreviewInfo& GetPreviewInfo() const { return m_preview_info; }
 

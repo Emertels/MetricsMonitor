@@ -112,6 +112,7 @@ CRect CSkinDlg::CalculateViewRect()
 BEGIN_MESSAGE_MAP(CSkinDlg, CBaseDialog)
     ON_LBN_SELCHANGE(IDC_LIST1, &CSkinDlg::OnLbnSelchangeList1)
     ON_WM_SIZE()
+    ON_WM_GETMINMAXINFO()
     ON_WM_TIMER()
     ON_WM_DESTROY()
     ON_MESSAGE(WM_LINK_CLICKED, &CSkinDlg::OnLinkClicked)
@@ -178,6 +179,13 @@ BOOL CSkinDlg::OnInitDialog()
         m_abbrev_metrics_chk.SetFont(pF);
     DarkMode::ApplyToControl(m_abbrev_metrics_chk.GetSafeHwnd());
     m_abbrev_metrics_chk.SetCheck(theApp.m_general_data.abbreviate_metric_names ? BST_CHECKED : BST_UNCHECKED);
+    // Add WS_CLIPSIBLINGS so checkbox and button never overdraw each other on hover
+    if (CWnd* pAutoChk = GetDlgItem(IDC_SKIN_AUTO_ADAPT_CHECK))
+        pAutoChk->ModifyStyle(0, WS_CLIPSIBLINGS);
+    if (CWnd* pAutoBtn = GetDlgItem(IDC_SKIN_AUTO_ADAPT_BUTTON))
+        pAutoBtn->ModifyStyle(0, WS_CLIPSIBLINGS);
+    m_abbrev_metrics_chk.ModifyStyle(0, WS_CLIPSIBLINGS);
+    EnsureMinimumSizeForLanguage();
     LayoutSkinControls();
 
     return TRUE;  // return TRUE unless you set the focus to a control
@@ -259,6 +267,7 @@ void CSkinDlg::RefreshLanguage()
         if (CWnd* pCancel = GetDlgItem(IDCANCEL))
             pCancel->SetWindowTextW(theApp.m_str_table.LoadText(L"TXT_CLOSE").c_str());
     }
+    EnsureMinimumSizeForLanguage();
     LayoutSkinControls();
     ShowPreview();
     Invalidate(TRUE);
@@ -272,6 +281,75 @@ void CSkinDlg::OnBnClickedAbbrevMetricsCheck()
     if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
         pMain->ApplyMetricLabelMode(true);
     ShowPreview();
+}
+
+void CSkinDlg::EnsureMinimumSizeForLanguage()
+{
+    if (!::IsWindow(m_hWnd) || !::IsWindow(m_abbrev_metrics_chk.GetSafeHwnd()))
+        return;
+    CWnd* pCancel = GetDlgItem(IDCANCEL);
+    CWnd* pAutoChk = GetDlgItem(IDC_SKIN_AUTO_ADAPT_CHECK);
+    CWnd* pAutoBtn = GetDlgItem(IDC_SKIN_AUTO_ADAPT_BUTTON);
+    if (!pCancel || !pAutoChk)
+        return;
+
+    int padL = DPI(12);
+    int padR = DPI(12);
+    int colGap = DPI(16);
+
+    CRect rcCancel{}, rcPrev{};
+    pCancel->GetWindowRect(&rcCancel); ScreenToClient(&rcCancel);
+    m_preview_static.GetWindowRect(&rcPrev); ScreenToClient(&rcPrev);
+
+    int autoChkW = DarkMode::MeasureControlTextWidth(pAutoChk->GetSafeHwnd()) + DPI(28);
+    int abW = pAutoBtn ? (std::max)(DPI(140), DarkMode::MeasureControlTextWidth(pAutoBtn->GetSafeHwnd()) + DPI(26)) : 0;
+    int autoRowW = padL + autoChkW + (pAutoBtn ? (colGap + abW) : 0) + padR;
+
+    int abbrevW = DarkMode::MeasureControlTextWidth(m_abbrev_metrics_chk.GetSafeHwnd()) + DPI(28);
+    int abbrevRowW = padL + abbrevW + padR;
+
+    int courseW = DarkMode::MeasureControlTextWidth(m_skin_course.GetSafeHwnd()) + DPI(6);
+    int openW = DarkMode::MeasureControlTextWidth(m_open_skin_dir_lnk.GetSafeHwnd()) + DPI(6);
+    int bottomRowW = padL + courseW + DPI(16) + openW + DPI(24) + rcCancel.Width() + padR;
+
+    int prevMinW = rcPrev.left + DPI(320) + padR;
+    int reqClientW = (std::max)({ autoRowW, abbrevRowW, bottomRowW, prevMinW });
+    int reqClientH = DPI(360);
+
+    RECT rcCalc{ 0, 0, reqClientW, reqClientH };
+    ::AdjustWindowRectEx(&rcCalc, GetStyle(), FALSE, GetExStyle());
+    m_min_win_w = rcCalc.right - rcCalc.left;
+    m_min_win_h = rcCalc.bottom - rcCalc.top;
+
+    CRect rcWnd{};
+    GetWindowRect(&rcWnd);
+    int newW = (std::max)(static_cast<int>(rcWnd.Width()), m_min_win_w);
+    int newH = (std::max)(static_cast<int>(rcWnd.Height()), m_min_win_h);
+    if (newW != rcWnd.Width() || newH != rcWnd.Height())
+    {
+        HMONITOR hMon = ::MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST);
+        MONITORINFO mi{ sizeof(mi) };
+        int posX = rcWnd.left;
+        int posY = rcWnd.top;
+        if (hMon && ::GetMonitorInfoW(hMon, &mi))
+        {
+            if (posX + newW > mi.rcWork.right)
+                posX = (std::max)(static_cast<int>(mi.rcWork.left), static_cast<int>(mi.rcWork.right) - newW);
+            if (posY + newH > mi.rcWork.bottom)
+                posY = (std::max)(static_cast<int>(mi.rcWork.top), static_cast<int>(mi.rcWork.bottom) - newH);
+        }
+        SetWindowPos(nullptr, posX, posY, newW, newH, SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+}
+
+void CSkinDlg::OnGetMinMaxInfo(MINMAXINFO* lpMMI)
+{
+    CBaseDialog::OnGetMinMaxInfo(lpMMI);
+    if (lpMMI != nullptr && m_min_win_w > 0 && m_min_win_h > 0)
+    {
+        lpMMI->ptMinTrackSize.x = (std::max)(lpMMI->ptMinTrackSize.x, static_cast<LONG>(m_min_win_w));
+        lpMMI->ptMinTrackSize.y = (std::max)(lpMMI->ptMinTrackSize.y, static_cast<LONG>(m_min_win_h));
+    }
 }
 
 void CSkinDlg::LayoutSkinControls()
@@ -305,23 +383,26 @@ void CSkinDlg::LayoutSkinControls()
     int courseW = DarkMode::MeasureControlTextWidth(m_skin_course.GetSafeHwnd()) + DPI(6);
     int openW = DarkMode::MeasureControlTextWidth(m_open_skin_dir_lnk.GetSafeHwnd()) + DPI(6);
     m_skin_course.SetWindowPos(nullptr, padL, linkY, courseW, linkH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_open_skin_dir_lnk.SetWindowPos(nullptr, padL + courseW + DPI(14), linkY, openW, linkH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_open_skin_dir_lnk.SetWindowPos(nullptr, padL + courseW + DPI(16), linkY, openW, linkH, SWP_NOZORDER | SWP_NOACTIVATE);
 
-    // Stack "Alternar automaticamente..." + button above the bottom row, and "Abreviar nomes das métricas" directly above it
+    // Stack "Alternar automaticamente..." + button with guaranteed gap (never overlapping or flickering)
     int autoH = DPI(20);
     int autoBtnH = DPI(22);
     int autoY = btnY - DPI(10) - autoBtnH;
-    int autoChkW = DarkMode::MeasureControlTextWidth(pAutoChk->GetSafeHwnd()) + DPI(26);
-    pAutoChk->SetWindowPos(nullptr, padL, autoY + (autoBtnH - autoH) / 2, autoChkW, autoH, SWP_NOZORDER | SWP_NOACTIVATE);
+    int colGap = DPI(16);
+    int abW = 0;
     if (pAutoBtn)
     {
-        pAutoBtn->GetWindowRect(&rcAutoBtn); ScreenToClient(&rcAutoBtn);
-        int abW = (std::max)(DPI(140), DarkMode::MeasureControlTextWidth(pAutoBtn->GetSafeHwnd()) + DPI(24));
-        pAutoBtn->SetWindowPos(nullptr, rcClient.right - padR - abW, autoY, abW, autoBtnH, SWP_NOZORDER | SWP_NOACTIVATE);
+        abW = (std::max)(DPI(140), DarkMode::MeasureControlTextWidth(pAutoBtn->GetSafeHwnd()) + DPI(26));
+        int abX = rcClient.right - padR - abW;
+        pAutoBtn->SetWindowPos(nullptr, abX, autoY, abW, autoBtnH, SWP_NOZORDER | SWP_NOACTIVATE);
     }
+    int maxChkW = rcClient.right - padL - padR - (pAutoBtn ? (abW + colGap) : 0);
+    int autoChkW = (std::max)(DPI(80), (std::min)(DarkMode::MeasureControlTextWidth(pAutoChk->GetSafeHwnd()) + DPI(28), maxChkW));
+    pAutoChk->SetWindowPos(nullptr, padL, autoY + (autoBtnH - autoH) / 2, autoChkW, autoH, SWP_NOZORDER | SWP_NOACTIVATE);
 
     int abbrevY = autoY - DPI(4) - autoH;
-    int abbrevW = DarkMode::MeasureControlTextWidth(m_abbrev_metrics_chk.GetSafeHwnd()) + DPI(26);
+    int abbrevW = (std::min)(DarkMode::MeasureControlTextWidth(m_abbrev_metrics_chk.GetSafeHwnd()) + DPI(28), rcClient.Width() - padL - padR);
     m_abbrev_metrics_chk.SetWindowPos(nullptr, padL, abbrevY, abbrevW, autoH, SWP_NOZORDER | SWP_NOACTIVATE);
 
     // Keep listbox and preview group box cleanly above the two checkbox rows
@@ -333,6 +414,9 @@ void CSkinDlg::LayoutSkinControls()
     m_preview_static.SetWindowPos(nullptr, rcPrev.left, rcPrev.top, prevW, prevH, SWP_NOZORDER | SWP_NOACTIVATE);
     if (m_view != nullptr && ::IsWindow(m_view->GetSafeHwnd()))
         m_view->MoveWindow(CalculateViewRect());
+
+    pAutoChk->Invalidate(FALSE);
+    if (pAutoBtn) pAutoBtn->Invalidate(FALSE);
 }
 
 void CSkinDlg::OnSize(UINT nType, int cx, int cy)

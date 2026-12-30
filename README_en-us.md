@@ -6,11 +6,11 @@
 [![Languages](https://img.shields.io/badge/languages-21-60CDFF?style=flat-square)](#-21-supported-languages)
 [![License](https://img.shields.io/badge/license-Anti%20996-blue?style=flat-square)](./LICENSE)
 
-# MetricsMonitor V1.0.0
+# MetricsMonitor V1.1.0
 
 Portable Windows network and hardware monitor (**complete standard x64 edition**, no installer) featuring a customizable floating window, embedded taskbar display, skins, traffic history, plugin support, and **complete dark mode**.
 
-> This is the **first official release (`V1.0.0`)** of this independent edition, **based on the original `V1.86` codebase** with hundreds of improvements across security, visuals, stability, data persistence, updates, and localization.
+> **Current release: `V1.1.0`** — independent edition based on the original `V1.86` codebase with hundreds of improvements across security, dark UI, cross-dialog parity, single-file `.zip` backups, integrated GitHub updates, and 21 complete languages.
 >
 > **Why standard complete `x64` only (no Lite)?** Unlike the original project (which shipped **6 separate packages** — `x64`, `x64_Lite`, `x86`, `x86_Lite`, `arm64ec`, and `arm64ec_Lite`), this edition prioritizes a **single complete `x64` build**. The program itself is already ultra-lightweight and tiny, making a **Lite** edition completely unnecessary; focusing strictly on standard `x64` also makes maintenance sustainable and delivers better stability and faster updates.
 
@@ -24,16 +24,16 @@ Portable Windows network and hardware monitor (**complete standard x64 edition**
   <tr>
     <td align="center" width="50%">
       <a href="./docs/screenshots/options-main-window.png">
-        <img src="./docs/screenshots/options-main-window.png" alt="MetricsMonitor — Main Window tab" width="100%" />
+        <img src="./docs/screenshots/options-main-window.png" alt="MetricsMonitor — Desktop Widget tab" width="100%" />
       </a>
-      <br /><strong>Main Window</strong>
+      <br /><strong>Desktop Widget</strong>
       <br /><sub>Font, per-item colors, speed units, window behavior, and double-click action.</sub>
     </td>
     <td align="center" width="50%">
       <a href="./docs/screenshots/options-taskbar.png">
-        <img src="./docs/screenshots/options-taskbar.png" alt="MetricsMonitor — Taskbar Window tab" width="100%" />
+        <img src="./docs/screenshots/options-taskbar.png" alt="MetricsMonitor — Taskbar Metrics tab" width="100%" />
       </a>
-      <br /><strong>Taskbar Window</strong>
+      <br /><strong>Taskbar Metrics</strong>
       <br /><sub>Presets, light/dark auto-adaptation, spacing, monitor selection, and resource usage graph.</sub>
     </td>
   </tr>
@@ -55,13 +55,21 @@ Portable Windows network and hardware monitor (**complete standard x64 edition**
   </tr>
 </table>
 
+<p align="center">
+  <a href="./docs/screenshots/widget-tooltip-showcase.jpg">
+    <img src="./docs/screenshots/widget-tooltip-showcase.jpg" alt="MetricsMonitor — Skin 00 widget, dark hover tooltip with blue indicators, and taskbar metrics" width="75%" />
+  </a>
+  <br /><strong>Floating widget, dark tooltip, and taskbar metrics</strong>
+  <br /><sub>Skin 00 (Default) in the bottom-right corner with organized hover tooltip (<code>#60CDFF</code> blue dots) and real-time taskbar metrics.</sub>
+</p>
+
 ---
 
 ## 🛡️ Clean Windows Defender scan (no false positive)
 
 In the **original complete `V1.86` build**, Windows Defender frequently flagged the executable as a virus/threat because it bundled `LibreHardwareMonitorLib.dll` `0.9.4.0` with legacy `WinRing0` and `InpOut` drivers (`CVE-2020-14979`).
 
-In **`V1.0.0`**, the library has been upgraded to **`LibreHardwareMonitorLib.dll` `0.9.6.0`** (9 runtime DLLs), **completely removing embedded `.sys`, `WinRing0`, and `InpOut` drivers**. The release passes Microsoft Defender cleanly:
+In **`V1.1.0`**, the library remains on **`LibreHardwareMonitorLib.dll` `0.9.6.0`** (9 runtime DLLs), **completely removing embedded `.sys`, `WinRing0`, and `InpOut` drivers**. The release passes Microsoft Defender cleanly:
 
 - **Network, CPU, RAM, GPU, and storage** monitoring work without legacy drivers.
 - For kernel-level sensors (CPU/motherboard temperature via MSR/SuperIO), you can optionally install the signed **PawnIO** driver separately.
@@ -70,26 +78,26 @@ In **`V1.0.0`**, the library has been upgraded to **`LibreHardwareMonitorLib.dll
 
 ## ✨ Key improvements over base `V1.86`
 
-| Area | Original base (`V1.86`) | This edition (`V1.0.0`) |
+| Area | Original base (`V1.86`) | This edition (`V1.1.0`) |
 | --- | --- | --- |
 | **Security / Antivirus** | `LibreHardwareMonitorLib.dll` `0.9.4.0` embedding `WinRing0`/`InpOut` (`CVE-2020-14979`), flagged by Windows Defender | **`LibreHardwareMonitorLib.dll` `0.9.6.0`** + optional signed PawnIO support; zero embedded legacy drivers and clean Defender scan |
 | **Target edition** | 6 separate packages (`x64`, `x64_Lite`, `x86`, `x86_Lite`, `arm64ec`, `arm64ec_Lite`) | **Single package: portable complete `x64` edition** (focused on maintaining one standard architecture with higher stability and quality instead of splitting effort across `x86`, `arm64ec`, and Lite variants) |
-| **Complete dark mode** | Light-mode menus, settings dialogs, popups, tooltips, and icon | **Unified dark UI**: dark title bars (`DWMWA_USE_IMMERSIVE_DARK_MODE`), native dark menus (`ForceDark`), dark `MessageBox`/`AfxMessageBox`/`SHMessageBoxCheck` popups, dark in-app tooltips (`CToolTipCtrl` with subtle `#464646` border via `DarkTooltipSubclassProc`) **and dark system tray tooltip** (`NOTIFYICON_VERSION_4` + custom popup with no 128-char cutoff), dark **Displayed Metrics** and **Select Network Connections** checklists (`CDarkCheckListBox` with zero duplicate checkbox, subtle `#464646` frame, and accurate clicks), dark numeric spinners, blue radio dots (`#60CDFF`) in context menus, **dark circular app icon without white square**, and streamlined **About** dialog (`v1.0.0`, no OK button or grey footer strip) |
+| **Complete dark mode** | Light-mode menus, settings dialogs, popups, tooltips, and icon | **Unified dark UI**: dark title bars (`DWMWA_USE_IMMERSIVE_DARK_MODE`), native dark menus (`ForceDark`), **unlocked owner-centered** dark `MessageBox`/`AfxMessageBox`/`SHMessageBoxCheck` popups (every window stays movable), dark in-app and tray tooltips (`#464646`, **`3.5 s` auto-dismiss** on widget and taskbar), dark **Displayed Metrics** and **Select Connections** checklists (`CDarkCheckListBox` with **double-click anywhere on row**), native dark font picker (`CDarkFontDlg`), dark numeric spinners, thin blue scrollbars, modeless dark **License** window, and `v1.1.0` **About** tab with **30 tips and suggestions** |
 | **Visuals, dividers & blue titles** | Misaligned white groupbox borders and blurry disabled text | **Subtle horizontal/vertical separation lines (`#464646`)** between sections, **accent blue section titles (`#60CDFF`)** for clear hierarchy, and **GDI+ Fluent vector checkboxes/radios** with crisp single-pass `ClearType` text |
 | **Overlap fixes** | Overlapping controls when resizing or switching languages | **Fully responsive layout** (`AFX_DIALOG_LAYOUT` `59/59` + `PostResizeLayout()` after resize with column barriers and `PushRowBelow()` vertical clearance), snug per-language comboboxes/buttons (including full **`Português (Portugal)`**), zero tab/control overlap, and flicker-free live switches |
 | **Metrics, colors & parity** | Fixed order, double-click colors, blocking modal dialogs, no cross-highlight | **Full real-time parity** across **Displayed Metrics**, **Metric Texts**, and **Taskbar Window Color Settings** (canonical default order `0,1,12,10,2,4,3,9,5,6,8,7,11` — always showing all 13 items including temperatures even when hardware monitoring is off — and 6 default metrics: **Upload**, **Download**, **CPU Usage**, **GPU Usage**, **CPU Temperature**, and **GPU Temperature**, with resource/network usage bars off by default), all **modeless**, **centered**, **mathematically identical in size with zero scrollbar**; **single-click** (`NM_CLICK`) + `IDC_HAND` cursor color pickers, **3-pulse `#60CDFF` row flash** when clicking a metric, **all-white defaults** with dedicated **Restore default** buttons on both color dialogs, **`Displayed Metrics...`** first / **`Metric Texts...`** second (distinct white pencil icon) / **`Window Color Settings...`** third, global **`Enter`** key toggling, and **Show Desktop Widgets** across all 21 languages |
-| **Auto-save & `.env` backup** | `OK`, `Cancel`, and `Apply` buttons; no full scheduled backup | **Automatic real-time save & apply** (200 ms in **Options**; instant on graph toggles and secondary dialogs with **Close** and **Restore default** only), green `✓ Settings saved automatically` status (shown for 5 s), and full **Backup...** manager (`backup.env` + rolling timestamped snapshots in `config-backup\`, automatic scheduler enabled by default at **7 days / 12:00 / 10 backups**, **Sort** dropdown, localized **Scope** column across all 21 languages, real total size, automatic return to Windows' origin language on restore, plus `global_cfg.ini`, plugin configs, and active/custom skins) |
-| **21 independent languages** | 18 files with missing keys, abbreviations, third-party credits, and Chinese defaults | **21 complete languages** (`440/440` exact key parity, adding **Portuguese (Portugal)**, **Dutch**, and **Ukrainian**), native names (`Polski`, `Русский`, `Türkçe`, `Tiếng Việt`, etc.), Title Case metric names, full **Memory**, **Disk**, and **Motherboard** labels, dynamic **`Show More/Less Info`** and **`Show Compact/Full Text`** toggles (matching **`Aa`** icon), **Abbreviate metric names on widget** in **Change Skin**, **10 Quick tips** in `LocalizedExtras.h`, hardened OS auto-detection, live switching without restart, and `en-US` fallback |
+| **Auto-save & `.zip` backup** | `OK`, `Cancel`, and `Apply` buttons; no full scheduled backup | **Automatic real-time save & apply** (200 ms in **Options**; instant on secondary dialogs and live-synced with context menus) and full **Backup...** manager using **single-file `.zip` archives** (`backup_YYYYMMDD_HHMMSS.zip`, legacy `.env` compatible) bundling settings, `global_cfg.ini`, `history_traffic.dat`, `plugins\`, and `skins\`: **Select Manual Backup...**, multi-select (`Ctrl+Click`, `Shift+Click`, `Ctrl+A`, `Delete`), **right-click context menu**, **auto folder watcher + `F5`**, modular **Scope** column width, unlocked owner-centered restore confirmation on both button and double-click, and faithful language restoration |
+| **21 independent languages** | 18 files with missing keys, abbreviations, third-party credits, and Chinese defaults | **21 complete languages** (`437/437` exact key parity, including **Portuguese (Portugal)**, **Dutch**, and **Ukrainian**), native names, Title Case labels, independent **Widget** vs **Taskbar** abbreviation, **30 tips and suggestions** in `LocalizedExtras.h`, hardened OS auto-detection, live switching without restart, and `en-US` fallback |
 | **Atomic config & backup** | Risk of truncated or reset `config.ini` and traffic history | Binary reads with UTF-8 BOM stripping and `\r\n` normalization; **atomic writes** (`.tmp` + `flush()` + `MoveFileExW` `MOVEFILE_WRITE_THROUGH`) for `config.ini` and `history_traffic.dat`, guarded `.bak` backups, and **automatic startup recovery** |
-| **Independent updater** | Gitee, legacy links, and string-based version comparison | **GitHub Releases API only (`Emertels/MetricsMonitor`)**, strict HTTPS validation, automatic x64 `.zip` asset selection, and numeric `SemVer` comparison |
+| **Independent updater** | Gitee, legacy links, and string-based version comparison | **GitHub Releases API only (`Emertels/MetricsMonitor`)**, **native dark in-app updater (`UpdateDlg.h`)** with real-time blue progress bar, assisted close, automatic extraction/replacement in place, and **Force update** option |
 | **Stability & logging** | Null-value reads, divide-by-zero, repeated error dialogs, limited diagnostics | Safe `Nullable<float>` checks (`HasValue`/`IsNaN`/`IsInfinity`), cleared clock/temperature buffers, divide-by-zero guard in `GetCPUFreq`, `GetCpuUsage`/`GetGpuUsage` fixes, deduplicated hardware error popups, classical-taskbar gap guard preventing brief mid-taskbar jumps on startup, **real-time flushed UTF-8 `error.log`**, and **3,408 English-standardized comments** across 166 C/C++ files |
-| **Cleanup & independence** | External emails, Gitee links, external downloads, and Chinese docs | Independent UI, PE metadata, update channel, and documentation (external plugin/skin download links and Chinese IP lookup endpoints removed); **integrated `About` tab** next to `General Settings`, **modeless simultaneous dialogs** (tray right-click always available), **`Other Functions` section** in **Main Window** (**Change Skin...**, **Change Icon...**, **Traffic History**, **Plugin Management...**, **Reset to factory defaults...**, **Backup...**, and **`Close Button [×]`** on the last row), **Save to program directory** as primary/default storage, **16 English-named skins** (**`Skin 00 (Default)`** `#F0F0F0` starting bottom-right with ~1 cm margin, `show_task_bar_wnd = true`, `always_on_top = false`, `transparency = 80`, `abbreviate_metric_names = true`, `skin_auto_adapt = true`, and **`Skin 01 (Blue)`** `#8CE2FF` at `262 px` full / `232 px` compact with crisp 1:1 PNGs, **`Skin 03`** fixed, **`Skin 13`** high contrast, **`Skin 14`** icon-only, and **`Skin 15`** `CPU`/`MEM` localizing the abbreviated Memory header across all 21 languages), and external links kept only for `LibreHardwareMonitor` and `TinyXML2` |
+| **Cleanup & independence** | External emails, Gitee links, external downloads, and Chinese docs | Independent UI, PE metadata, update channel, and documentation; **reorganized tabs** (**General Settings** → **Taskbar Metrics** → **Desktop Widget** → **About** with zero scrollbar), **native dark font picker (`CDarkFontDlg`)** (default `10`, limits `5–50` Widget / `5–15` Taskbar), **6 paired metric dialogs** (with 3-pulse `#60CDFF` sibling flash), symmetrical context menus (**`Metric Options`** → **`Other Functions`** → **`General Options...`**), **modular metric and icon reflow** across all 16 skins (`Skin 00`/`01` at **`236 px`** full / **`206 px`** compact), **default `1.5 cm` corner margin** (**`0.5–2.5 cm`** gradual scale, EDID physical cm math), widget open + **6 default taskbar metrics**, and external links kept only for `LibreHardwareMonitor` and `TinyXML2` |
 
 ---
 
 ## 🌍 21 supported languages
 
-All **21 languages** maintain **440/440 exact key parity**, display their **native names in the selector**, were independently reviewed and refined (zero third-party ties or translator credits inside the UI), switch **live without restarting**, and **auto-detect your Windows UI language** on first launch (`en-US` base fallback):
+All **21 languages** maintain **437/437 exact key parity**, display their **native names in the selector**, were independently reviewed and refined (zero third-party ties or translator credits inside the UI), switch **live without restarting**, and **auto-detect your Windows UI language** on first launch (`en-US` base fallback):
 
 | Language | Code (`BCP 47`) | File |
 | --- | :---: | --- |
@@ -123,18 +131,18 @@ All **21 languages** maintain **440/440 exact key parity**, display their **nati
 - Automatic or manual network adapter selection across multiple interfaces.
 - Customizable floating window with skins (`.ini` / `.xml`, transparent PNG support).
 - Embedded taskbar display with usage/speed graphs, Windows 11 alignment options, and secondary monitor support.
-- **Single-click** (`IDC_HAND`) per-item color customization with all-white defaults and dedicated **Restore default** buttons on both **Main Window Color Settings** (enabled via **Options → Main Window → Specify color for each item**) and **Taskbar Window Color Settings** (with a 3-pulse `#60CDFF` row flash synced from **Displayed Metrics** and **Metric Texts**).
-- Full **Backup...** manager under **Options → Main Window → Other Functions** (`backup.env` + rolling timestamped snapshots in `config-backup\`, automatic scheduler, granular scopes per window, `global_cfg.ini`, `history_traffic.dat`, and plugin configs).
+- **Single-click** (`IDC_HAND`) per-item color customization with all-white defaults and dedicated **Restore default** buttons on both **Main Window Color Settings** (enabled via **Options → Desktop Widget → Specify color for each item**) and **Taskbar Window Color Settings** (with a 3-pulse `#60CDFF` row flash synced from **Displayed Metrics** and **Metric Texts**).
+- Full **Backup...** manager under **Options → General Settings → Other Options** (single-file `backup_YYYYMMDD_HHMMSS.zip` archives in `config-backup\`, legacy `.env` compatible, **Select Manual Backup...**, `Ctrl+Click`/`Ctrl+A`/`Delete` multi-select, right-click menu, automatic folder watcher + `F5`, scheduler, granular scopes per window, `global_cfg.ini`, `history_traffic.dat`, plugin configs, and skins).
 - Customizable skins (`.ini`/`.xml` and transparent PNG) with **Show Compact / Full Text** toggling (automatic label vs. icon-only detection and optional `compact_width`, `compact_x`, `supports_compact_text`, and `baked_memory_rect_l` attributes).
 - Historical traffic statistics (list, chart, and calendar views).
 - Plugin support (`plugins\*.dll`).
-- Portable mode enabled by default (`global_cfg.ini` with `portable_mode = true`), with safe factory reset under **Options → Main Window → Other Functions** (automatic backup inside `config-backup\` without overwriting `config.ini`).
+- Portable mode enabled by default (`global_cfg.ini` with `portable_mode = true`), with safe factory reset under **Options → General Settings → Other Options** (automatic backup inside `config-backup\` without overwriting `config.ini`).
 
 ---
 
 ## 🚀 Quick start
 
-1. Download `MetricsMonitor-V1.0.0-x64-Portable.zip` from [Releases](https://github.com/Emertels/MetricsMonitor/releases/latest).
+1. Download `MetricsMonitor-V1.1.0-x64-Portable.zip` from [Releases](https://github.com/Emertels/MetricsMonitor/releases/latest).
 2. Extract to any writable folder and run `MetricsMonitor.exe`.
 3. Your Windows display language is detected automatically on first launch and can be changed live under **Options → General Settings → Language** without restarting.
 4. Right-click the floating window or tray icon to open **Options**, **Show Taskbar Window**, **Change Skin**, or **Historical Traffic Statistics**.
@@ -143,7 +151,7 @@ All **21 languages** maintain **440/440 exact key parity**, display their **nati
 
 ---
 
-## 📦 Portable package layout (`MetricsMonitor-V1.0.0-x64-Portable.zip`)
+## 📦 Portable package layout (`MetricsMonitor-V1.1.0-x64-Portable.zip`)
 
 ```text
 MetricsMonitor/
@@ -151,7 +159,7 @@ MetricsMonitor/
 ├── OpenHardwareMonitorApi.dll
 ├── LibreHardwareMonitorLib.dll (+ 8 runtime DLLs)
 ├── global_cfg.ini              # portable_mode = true
-├── language/                   # 21 languages (.ini, 440 keys each)
+├── language/                   # 21 languages (.ini, 437 keys each)
 └── skins/                      # 16 English-named bundled skins (Skin 00 (Default)..Skin 15)
 ```
 
