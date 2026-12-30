@@ -7,6 +7,7 @@ class CDarkCheckListBox : public CCheckListBox
 {
 public:
     void SetFlashRow(int row, bool on);
+    void SetShowActiveDot(bool show) { m_show_active_dot = show; }
     virtual BOOL OnChildNotify(UINT message, WPARAM wParam, LPARAM lParam, LRESULT* pResult) override;
     virtual void DrawItem(LPDRAWITEMSTRUCT lpDIS) override;
     virtual void DrawCheck(CDC* pDC, CRect rect, INT nCheck);
@@ -19,6 +20,7 @@ public:
 private:
     int m_flash_row{ -1 };
     bool m_flash_on{ false };
+    bool m_show_active_dot{ false };
 };
 
 // CSetItemOrderDlg dialog

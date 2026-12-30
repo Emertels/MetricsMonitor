@@ -615,6 +615,20 @@ namespace DarkMode
                 ::InvalidateRect(hWnd, nullptr, FALSE);
             return res;
         }
+        case WM_KEYDOWN:
+        {
+            if (wParam == VK_RETURN)
+            {
+                DWORD btype = static_cast<DWORD>(::GetWindowLongPtrW(hWnd, GWL_STYLE)) & BS_TYPEMASK;
+                if (btype == BS_CHECKBOX || btype == BS_AUTOCHECKBOX || btype == BS_3STATE || btype == BS_AUTO3STATE
+                    || btype == BS_RADIOBUTTON || btype == BS_AUTORADIOBUTTON)
+                {
+                    ::SendMessageW(hWnd, BM_CLICK, 0, 0);
+                    return 0;
+                }
+            }
+            break;
+        }
         case WM_NCDESTROY:
             ::RemoveWindowSubclass(hWnd, DarkToggleButtonSubclassProc, uIdSubclass);
             break;
@@ -1677,6 +1691,37 @@ namespace DarkMode
             ::ReleaseDC(hWnd, hdc);
         }
         return textW;
+    }
+
+    // Draws a crisp DPI-scaled #60CDFF dot immediately after a metric label to indicate it is currently in use
+    inline void DrawActiveDot(HDC hdc, int textLeft, int rowTop, int rowBottom, const wchar_t* text, HFONT hFont, int maxRight, HWND hWnd)
+    {
+        if (!hdc || !text || text[0] == L'\0')
+            return;
+        int dpi = (hWnd && ::IsWindow(hWnd)) ? static_cast<int>(::GetDpiForWindow(hWnd)) : 96;
+        if (dpi <= 0) dpi = 96;
+        auto S = [dpi](int px) { return ::MulDiv(px, dpi, 96); };
+        int dotD = (std::max)(5, S(6));
+        int reserveRight = dotD + S(10);
+        int textMaxRight = (std::max)(textLeft, maxRight - reserveRight);
+
+        HGDIOBJ oldF = hFont ? ::SelectObject(hdc, hFont) : nullptr;
+        RECT rcCalc{ textLeft, rowTop, textMaxRight, rowBottom };
+        ::DrawTextW(hdc, text, -1, &rcCalc, DT_CALCRECT | DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
+        if (oldF) ::SelectObject(hdc, oldF);
+
+        int drawRight = (std::min)(static_cast<int>(rcCalc.right), textMaxRight);
+        int dotX = drawRight + S(6);
+        int dotY = rowTop + ((rowBottom - rowTop) - dotD) / 2;
+        if (dotX + dotD > maxRight - S(2))
+            dotX = maxRight - S(2) - dotD;
+        if (dotX <= textLeft)
+            return;
+
+        Gdiplus::Graphics g(hdc);
+        g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+        Gdiplus::SolidBrush br(Gdiplus::Color(255, 96, 205, 255));
+        g.FillEllipse(&br, static_cast<float>(dotX), static_cast<float>(dotY), static_cast<float>(dotD), static_cast<float>(dotD));
     }
 
     // Shared exact mathematical window size + desktop work-area centering for "Displayed metrics" and "Metric texts"
@@ -3297,6 +3342,21 @@ namespace DarkMode
                 if (msg.wParam == VK_RETURN)
                 {
                     HWND hFocus = ::GetFocus();
+                    if (hFocus)
+                    {
+                        wchar_t cls[32]{};
+                        ::GetClassNameW(hFocus, cls, 32);
+                        if (_wcsicmp(cls, L"Button") == 0)
+                        {
+                            DWORD btype = static_cast<DWORD>(::GetWindowLongPtrW(hFocus, GWL_STYLE)) & BS_TYPEMASK;
+                            if (btype == BS_CHECKBOX || btype == BS_AUTOCHECKBOX || btype == BS_3STATE || btype == BS_AUTO3STATE
+                                || btype == BS_RADIOBUTTON || btype == BS_AUTORADIOBUTTON)
+                            {
+                                ::SendMessageW(hFocus, BM_CLICK, 0, 0);
+                                continue;
+                            }
+                        }
+                    }
                     int focusId = hFocus ? ::GetDlgCtrlID(hFocus) : 0;
                     int sendId = (focusId == IDOK || focusId == IDCANCEL || focusId == IDYES || focusId == IDNO) ? focusId : st.defaultResult;
                     ::PostMessageW(hDlg, WM_COMMAND, MAKEWPARAM(sendId, BN_CLICKED), 0);

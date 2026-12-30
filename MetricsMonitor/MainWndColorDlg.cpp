@@ -72,6 +72,11 @@ BOOL CMainWndColorDlg::OnInitDialog()
     m_list_ctrl.InsertColumn(0, CCommon::LoadText(IDS_ITEM), LVCFMT_LEFT, width0);		//Insert column 0
     m_list_ctrl.InsertColumn(1, CCommon::LoadText(IDS_COLOR), LVCFMT_LEFT, width1);		//Insert column 1
     m_list_ctrl.SetDrawItemRangMargin(theApp.DPI(2));
+    m_list_ctrl.SetActiveCallback([this](int row) -> bool {
+        if (row < 0 || row >= static_cast<int>(m_ordered_items.size()))
+            return false;
+        return CMetricsMonitorDlg::IsWidgetMetricInUse(m_ordered_items[row]);
+    });
 
     std::set<CommonDisplayItem> all_skin_items;
     CMetricsMonitorDlg::Instance()->GetCurSkin().GetSkinDisplayItems(all_skin_items);

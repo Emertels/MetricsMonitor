@@ -153,6 +153,7 @@ namespace WidgetDisplayItemsDlg
         if (::SendMessageW(st.hList, LB_GETITEMRECT, idx, reinterpret_cast<LPARAM>(&rcItem)) != LB_ERR)
             ::InvalidateRect(st.hList, &rcItem, FALSE);
         ApplyWidgetRedrawAndSave();
+        CMetricsMonitorDlg::RefreshMetricActiveDots(true);
         CMetricsMonitorDlg::HighlightWidgetMetricRow(CommonDisplayItem(di), st.hWnd);
     }
 
@@ -309,12 +310,16 @@ namespace WidgetDisplayItemsDlg
         }
 
         CString text = CommonDisplayItem(st.items[idx]).GetItemName();
-        RECT rcText{ boxX + boxSz + S(7), 0, w - S(4), h };
+        bool showDot = (checked && CMetricsMonitorDlg::IsWidgetMetricInUse(CommonDisplayItem(st.items[idx])));
+        int dotReserve = showDot ? (S(6) + S(10)) : 0;
+        RECT rcText{ boxX + boxSz + S(7), 0, w - S(4) - dotReserve, h };
         HGDIOBJ oldF = st.hFont ? ::SelectObject(memDC, st.hFont) : nullptr;
         ::SetBkMode(memDC, TRANSPARENT);
         ::SetTextColor(memDC, DarkMode::TEXT_COLOR);
         ::DrawTextW(memDC, text, -1, &rcText, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
         if (oldF) ::SelectObject(memDC, oldF);
+        if (showDot)
+            DarkMode::DrawActiveDot(memDC, rcText.left, 0, h, text, st.hFont, w - S(2), lpDIS->hwndItem);
 
         if (flashing)
         {
@@ -385,6 +390,7 @@ namespace WidgetDisplayItemsDlg
                 theApp.m_cfg_data.m_widget_hidden_items.FromInt(0);
                 ::InvalidateRect(st.hList, nullptr, FALSE);
                 ApplyWidgetRedrawAndSave();
+                CMetricsMonitorDlg::RefreshMetricActiveDots(true);
                 return 0;
             }
             if (id == IDC_WDI_CLOSE || id == IDCANCEL)
@@ -558,6 +564,16 @@ namespace WidgetDisplayItemsDlg
         LayoutControls(st);
         ::ShowWindow(st.hWnd, SW_SHOW);
         ::UpdateWindow(st.hWnd);
+    }
+
+    inline void InvalidateListIfOpen()
+    {
+        State& st = GetState();
+        if (st.hWnd && ::IsWindow(st.hWnd) && st.hList && ::IsWindow(st.hList))
+        {
+            ::InvalidateRect(st.hList, nullptr, FALSE);
+            ::UpdateWindow(st.hList);
+        }
     }
 
     inline void RefreshIfOpen()

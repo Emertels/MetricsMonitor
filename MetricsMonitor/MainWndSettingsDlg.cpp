@@ -843,7 +843,10 @@ void CMainWndSettingsDlg::DrawStaticColor()
 
 void CMainWndSettingsDlg::ApplyMainWndColorsLive(const std::map<CommonDisplayItem, COLORREF>& colors)
 {
+    m_data.specify_each_item_color = true;
     m_data.text_colors = colors;
+    if (::IsWindow(GetSafeHwnd()))
+        CheckDlgButton(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK, BST_CHECKED);
     DrawStaticColor();
 }
 
@@ -1316,12 +1319,15 @@ afx_msg LRESULT CMainWndSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
             CMainWndColorDlg* pDlg = new CMainWndColorDlg(m_data.text_colors, CWnd::GetDesktopWindow());
             pDlg->SetModeless(true);
             pDlg->SetApplyCallback([](const std::map<CommonDisplayItem, COLORREF>& colors) {
+                theApp.m_main_wnd_data.specify_each_item_color = true;
                 theApp.m_main_wnd_data.text_colors = colors;
                 HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
                 if (hOpt != NULL && ::IsWindow(hOpt))
                 {
                     if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
                     {
+                        pOpt->m_tab1_dlg.m_data.specify_each_item_color = true;
+                        pOpt->m_tab1_dlg.CheckDlgButton(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK, BST_CHECKED);
                         pOpt->m_tab1_dlg.ApplyMainWndColorsLive(colors);
                         pOpt->SnapshotSavedData();
                     }
@@ -1330,6 +1336,7 @@ afx_msg LRESULT CMainWndSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
                 {
                     pMain->SetTextFont();
                     pMain->Invalidate(FALSE);
+                    pMain->UpdateWindow();
                 }
                 theApp.SaveConfig();
             });

@@ -282,6 +282,9 @@ public:
     static void HighlightTaskbarMetricColor(CommonDisplayItem item);
     static void HighlightTaskbarMetricRow(CommonDisplayItem item, HWND sourceWnd);
     static void HighlightWidgetMetricRow(CommonDisplayItem item, HWND sourceWnd);
+    static bool IsTaskbarMetricInUse(const CommonDisplayItem& item);
+    static bool IsWidgetMetricInUse(const CommonDisplayItem& item);
+    static void RefreshMetricActiveDots(bool is_desktop);
     afx_msg void OnDisplaySettings();
     afx_msg void OnOpenMainDisplaySettings();
     afx_msg void OnOpenTaskbarTextSettings();

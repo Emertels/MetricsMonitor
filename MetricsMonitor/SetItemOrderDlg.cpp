@@ -222,9 +222,11 @@ void CDarkCheckListBox::DrawItem(LPDRAWITEMSTRUCT lpDIS)
 
     CString text;
     GetText(lpDIS->itemID, text);
+    bool showDot = (m_show_active_dot && isChecked);
+    int dotReserve = showDot ? (S(6) + S(10)) : 0;
     CRect rcText = rcItem;
     rcText.left = boxX + boxSz + S(7);
-    rcText.right -= S(4);
+    rcText.right -= (S(4) + dotReserve);
     pDC->SetBkMode(TRANSPARENT);
     pDC->SetTextColor(DarkMode::TEXT_COLOR);
     CFont* pFont = GetFont();
@@ -232,6 +234,8 @@ void CDarkCheckListBox::DrawItem(LPDRAWITEMSTRUCT lpDIS)
     pDC->DrawTextW(text, &rcText, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
     if (pOldFont)
         pDC->SelectObject(pOldFont);
+    if (showDot)
+        DarkMode::DrawActiveDot(pDC->GetSafeHdc(), rcText.left, rcItem.top, rcItem.bottom, text, pFont ? static_cast<HFONT>(pFont->GetSafeHandle()) : nullptr, rcItem.right - S(2), m_hWnd);
 
     if (isFlashing)
     {
@@ -330,6 +334,7 @@ BOOL CSetItemOrderDlg::OnInitDialog()
     SetWindowTextW(LocalizedExtras::GetDisplayedMetricsTitle(false));
 
     m_list_ctrl.SetItemHeight(0, DPI(22));
+    m_list_ctrl.SetShowActiveDot(true);
     EnableCtrl(-1);
     ShowItem();
     // Live auto-apply when modeless: hide OK button and rename Cancel to Close
@@ -520,6 +525,7 @@ void CSetItemOrderDlg::ApplyLive()
 {
     if (IsModeless() && m_apply_cb)
         m_apply_cb(m_item_order.GetItemOrderConst(), m_display_item, m_plugin_item);
+    CMetricsMonitorDlg::RefreshMetricActiveDots(false);
 }
 
 void CSetItemOrderDlg::OnBnClickedMoveUpButton()

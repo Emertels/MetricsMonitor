@@ -800,7 +800,8 @@ BOOL CBaseDialog::PreTranslateMessage(MSG* pMsg)
             if (_wcsicmp(cls, L"Button") == 0)
             {
                 DWORD btype = static_cast<DWORD>(::GetWindowLongPtrW(hFocus, GWL_STYLE)) & BS_TYPEMASK;
-                if (btype == BS_CHECKBOX || btype == BS_AUTOCHECKBOX || btype == BS_RADIOBUTTON || btype == BS_AUTORADIOBUTTON)
+                if (btype == BS_CHECKBOX || btype == BS_AUTOCHECKBOX || btype == BS_3STATE || btype == BS_AUTO3STATE
+                    || btype == BS_RADIOBUTTON || btype == BS_AUTORADIOBUTTON)
                 {
                     ::SendMessageW(hFocus, BM_CLICK, 0, 0);
                     return TRUE;

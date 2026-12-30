@@ -151,7 +151,52 @@ void CColorSettingListCtrl::OnNMCustomdraw(NMHDR *pNMHDR, LRESULT *pResult)
             CDrawCommon::SetDrawRect(pDC, rect1);
 
 		}
-		*pResult = (m_flash_on && static_cast<int>(nmcd.dwItemSpec) == m_flash_row) ? CDRF_NEWFONT : CDRF_DODEFAULT;
+		*pResult = ((m_flash_on && static_cast<int>(nmcd.dwItemSpec) == m_flash_row) ? CDRF_NEWFONT : CDRF_DODEFAULT) | CDRF_NOTIFYPOSTPAINT;
+		break;
+	case CDDS_ITEMPOSTPAINT:
+		if (m_active_cb && nmcd.dwItemSpec >= 0 && static_cast<int>(nmcd.dwItemSpec) < GetItemCount())
+		{
+			int row = static_cast<int>(nmcd.dwItemSpec);
+			bool isActive = m_active_cb(row);
+			bool isFlashing = (m_flash_on && row == m_flash_row);
+			COLORREF rowBg = isFlashing ? RGB(34, 92, 130) : DarkMode::CTRL_BG_COLOR;
+
+			CRect rcCol0{}, rcCol1{}, rcLabel{};
+			GetSubItemRect(row, 0, LVIR_BOUNDS, rcCol0);
+			if (GetSubItemRect(row, 1, LVIR_BOUNDS, rcCol1))
+				rcCol0.right = rcCol1.left;
+			GetSubItemRect(row, 0, LVIR_LABEL, rcLabel);
+
+			int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+			if (dpi <= 0) dpi = 96;
+			auto S = [dpi](int px) { return ::MulDiv(px, dpi, 96); };
+
+			::SelectClipRgn(nmcd.hdc, nullptr);
+			HRGN rgn = ::CreateRectRgnIndirect(&rcCol0);
+			::SelectClipRgn(nmcd.hdc, rgn);
+
+			HBRUSH brBg = ::CreateSolidBrush(rowBg);
+			::FillRect(nmcd.hdc, &rcCol0, brBg);
+			::DeleteObject(brBg);
+
+			CString itemText = GetItemText(row, 0);
+			int textLeft = (std::max)(static_cast<int>(rcCol0.left) + S(6), static_cast<int>(rcLabel.left));
+			int dotReserve = isActive ? (S(6) + S(10)) : 0;
+			RECT rcText{ textLeft, rcCol0.top, rcCol0.right - S(4) - dotReserve, rcCol0.bottom };
+			HFONT hFont = reinterpret_cast<HFONT>(::SendMessageW(m_hWnd, WM_GETFONT, 0, 0));
+			HGDIOBJ oldFont = hFont ? ::SelectObject(nmcd.hdc, hFont) : nullptr;
+			::SetBkMode(nmcd.hdc, TRANSPARENT);
+			::SetTextColor(nmcd.hdc, DarkMode::TEXT_COLOR);
+			::DrawTextW(nmcd.hdc, itemText, -1, &rcText, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+			if (oldFont) ::SelectObject(nmcd.hdc, oldFont);
+
+			if (isActive)
+				DarkMode::DrawActiveDot(nmcd.hdc, textLeft, rcCol0.top, rcCol0.bottom, itemText, hFont, rcCol0.right - S(2), m_hWnd);
+
+			::SelectClipRgn(nmcd.hdc, nullptr);
+			::DeleteObject(rgn);
+		}
+		*pResult = CDRF_DODEFAULT;
 		break;
 	}
 }

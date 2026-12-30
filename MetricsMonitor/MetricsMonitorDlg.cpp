@@ -1328,6 +1328,7 @@ void CMetricsMonitorDlg::ApplySkin(int skin_index, bool save_config)
     Invalidate(FALSE);
     UpdateWindow();
     WidgetDisplayItemsDlg::RefreshIfOpen();
+    RefreshMetricActiveDots(true);
 
     if (save_config)
         theApp.SaveConfig();
@@ -3056,6 +3057,7 @@ void CMetricsMonitorDlg::OnShowCpuMemory()
         if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
             pOpt->m_tab1_dlg.SyncWidgetExtrasLive();
     }
+    RefreshMetricActiveDots(true);
     theApp.SaveConfig();
 }
 
@@ -3216,6 +3218,7 @@ void CMetricsMonitorDlg::OnShowMainWnd()
         if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
             pOpt->m_tab1_dlg.SyncWidgetExtrasLive();
     }
+    RefreshMetricActiveDots(true);
     theApp.SaveConfig();
 }
 
@@ -3407,6 +3410,7 @@ void CMetricsMonitorDlg::SetOpacityLive(int transparency, bool save_config)
         if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
             pOpt->m_tab1_dlg.SyncWidgetExtrasLive();
     }
+    RefreshMetricActiveDots(true);
     theApp.SaveConfig();
 }
 
@@ -3640,6 +3644,64 @@ void CMetricsMonitorDlg::SyncTaskbarMetricDialogsOrder(const std::vector<int>& o
         if (auto* pCol = dynamic_cast<CTaskbarColorDlg*>(CWnd::FromHandlePermanent(hCol)))
             pCol->ReloadOrder(order);
     }
+    RefreshMetricActiveDots(false);
+}
+
+bool CMetricsMonitorDlg::IsTaskbarMetricInUse(const CommonDisplayItem& item)
+{
+    if (item.IsPlugin())
+    {
+        return item.PluginItem() != nullptr
+            && theApp.m_taskbar_data.plugin_display_item.Contains(item.PluginItem()->GetItemId());
+    }
+    return theApp.m_taskbar_data.display_item.Contains(item.ItemType());
+}
+
+bool CMetricsMonitorDlg::IsWidgetMetricInUse(const CommonDisplayItem& item)
+{
+    CMetricsMonitorDlg* pMain = Instance();
+    if (!pMain)
+        return false;
+    CSkinFile::Layout layout = pMain->GetCurSkin().GetEffectiveLayout(theApp.m_cfg_data.m_show_more_info);
+    CommonDisplayItem layout_key = item;
+    if (!item.IsPlugin() && theApp.m_main_wnd_data.swap_up_down)
+    {
+        if (item.ItemType() == TDI_UP)
+            layout_key = CommonDisplayItem(TDI_DOWN);
+        else if (item.ItemType() == TDI_DOWN)
+            layout_key = CommonDisplayItem(TDI_UP);
+    }
+    if (!layout.GetItem(layout_key).show)
+        return false;
+    if (item.IsPlugin())
+        return true;
+    return !theApp.m_cfg_data.m_widget_hidden_items.Contains(item.ItemType());
+}
+
+void CMetricsMonitorDlg::RefreshMetricActiveDots(bool is_desktop)
+{
+    auto redrawList = [](HWND hDlg) {
+        if (hDlg != NULL && ::IsWindow(hDlg))
+        {
+            if (HWND hList = ::GetDlgItem(hDlg, IDC_LIST1))
+            {
+                ::InvalidateRect(hList, nullptr, FALSE);
+                ::UpdateWindow(hList);
+            }
+        }
+    };
+    if (is_desktop)
+    {
+        redrawList(CBaseDialog::GetUniqueHandel(_T("MainWndColorDlg")));
+        redrawList(CBaseDialog::GetUniqueHandel(_T("DisplayTextSettingDlg_Main")));
+        WidgetDisplayItemsDlg::InvalidateListIfOpen();
+    }
+    else
+    {
+        redrawList(CBaseDialog::GetUniqueHandel(_T("TaskbarColorDlg")));
+        redrawList(CBaseDialog::GetUniqueHandel(_T("DisplayTextSettingDlg_Taskbar")));
+        redrawList(CBaseDialog::GetUniqueHandel(_T("SetItemOrderDlg")));
+    }
 }
 
 void CMetricsMonitorDlg::HighlightTaskbarMetricColor(CommonDisplayItem item)
@@ -3868,12 +3930,15 @@ void CMetricsMonitorDlg::OnOpenTaskbarColorSettings()
     CTaskbarColorDlg* pDlg = new CTaskbarColorDlg(theApp.m_taskbar_data.text_colors, CWnd::GetDesktopWindow());
     pDlg->SetModeless(true);
     pDlg->SetApplyCallback([](const std::map<CommonDisplayItem, TaskbarItemColor>& colors) {
+        theApp.m_taskbar_data.specify_each_item_color = true;
         theApp.m_taskbar_data.text_colors = colors;
         HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
         if (hOpt != NULL && ::IsWindow(hOpt))
         {
             if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
             {
+                pOpt->m_tab2_dlg.m_data.specify_each_item_color = true;
+                pOpt->m_tab2_dlg.CheckDlgButton(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK, BST_CHECKED);
                 pOpt->m_tab2_dlg.ApplyTaskbarColorsLive(colors);
                 pOpt->SnapshotSavedData();
             }
@@ -3881,7 +3946,10 @@ void CMetricsMonitorDlg::OnOpenTaskbarColorSettings()
         if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
         {
             if (pMain->GetTaskbarWindow())
+            {
                 pMain->GetTaskbarWindow()->Invalidate(FALSE);
+                pMain->GetTaskbarWindow()->UpdateWindow();
+            }
         }
         theApp.SaveConfig();
     });

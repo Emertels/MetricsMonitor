@@ -809,12 +809,15 @@ afx_msg LRESULT CTaskBarSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
             CTaskbarColorDlg* pDlg = new CTaskbarColorDlg(m_data.text_colors, CWnd::GetDesktopWindow());
             pDlg->SetModeless(true);
             pDlg->SetApplyCallback([](const std::map<CommonDisplayItem, TaskbarItemColor>& colors) {
+                theApp.m_taskbar_data.specify_each_item_color = true;
                 theApp.m_taskbar_data.text_colors = colors;
                 HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
                 if (hOpt != NULL && ::IsWindow(hOpt))
                 {
                     if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
                     {
+                        pOpt->m_tab2_dlg.m_data.specify_each_item_color = true;
+                        pOpt->m_tab2_dlg.CheckDlgButton(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK, BST_CHECKED);
                         pOpt->m_tab2_dlg.ApplyTaskbarColorsLive(colors);
                         pOpt->SnapshotSavedData();
                     }
@@ -822,7 +825,10 @@ afx_msg LRESULT CTaskBarSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
                 if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
                 {
                     if (pMain->GetTaskbarWindow())
+                    {
                         pMain->GetTaskbarWindow()->Invalidate(FALSE);
+                        pMain->GetTaskbarWindow()->UpdateWindow();
+                    }
                 }
                 theApp.SaveConfig();
             });
@@ -901,8 +907,19 @@ afx_msg LRESULT CTaskBarSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
 
 void CTaskBarSettingsDlg::OnBnClickedSpecifyEachItemColorCheck()
 {
-    // TODO: Add control notification handler code here
     m_data.specify_each_item_color = (((CButton*)GetDlgItem(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK))->GetCheck() != 0);
+    if (m_data.specify_each_item_color)
+    {
+        // Fill any missing built-in entries with white instead of black while keeping existing custom colors
+        constexpr COLORREF kWhite = RGB(255, 255, 255);
+        CTaskbarItemOrderHelper orderHelper(false);
+        orderHelper.Init();
+        for (const auto& item : orderHelper.GetAllDisplayItemsWithOrder())
+        {
+            if (m_data.text_colors.find(item) == m_data.text_colors.end())
+                m_data.text_colors[item] = TaskbarItemColor{ kWhite, kWhite };
+        }
+    }
     DrawStaticColor();
     m_style_modified = true;
 }
@@ -1311,7 +1328,10 @@ void CTaskBarSettingsDlg::OnBnClickedWin11SettingsButton()
 
 void CTaskBarSettingsDlg::ApplyTaskbarColorsLive(const std::map<CommonDisplayItem, TaskbarItemColor>& colors)
 {
+    m_data.specify_each_item_color = true;
     m_data.text_colors = colors;
+    if (::IsWindow(GetSafeHwnd()))
+        CheckDlgButton(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK, BST_CHECKED);
     DrawStaticColor();
     m_style_modified = true;
 }

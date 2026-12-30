@@ -570,16 +570,66 @@ void CDisplayTextSettingDlg::OnListCustomDraw(NMHDR* pNMHDR, LRESULT* pResult)
             lplvcd->clrText = RGB(255, 255, 255);
             *pResult = CDRF_NEWFONT | CDRF_NOTIFYPOSTPAINT;
         }
+        else
+        {
+            *pResult = CDRF_NOTIFYPOSTPAINT;
+        }
     }
     else if (lplvcd->nmcd.dwDrawStage == CDDS_ITEMPOSTPAINT)
     {
-        if (m_flash_on && static_cast<int>(lplvcd->nmcd.dwItemSpec) == m_flash_row)
+        int row = static_cast<int>(lplvcd->nmcd.dwItemSpec);
+        if (row >= 0 && row < static_cast<int>(m_ordered_items.size()))
         {
-            CRect rcItem{};
-            m_list_ctrl.GetItemRect(m_flash_row, &rcItem, LVIR_BOUNDS);
-            HBRUSH br = ::CreateSolidBrush(RGB(96, 205, 255));
-            ::FrameRect(lplvcd->nmcd.hdc, &rcItem, br);
-            ::DeleteObject(br);
+            bool isFlashing = (m_flash_on && row == m_flash_row);
+            bool isActive = m_main_window_text
+                ? CMetricsMonitorDlg::IsWidgetMetricInUse(m_ordered_items[row])
+                : CMetricsMonitorDlg::IsTaskbarMetricInUse(m_ordered_items[row]);
+            if (isActive)
+            {
+                CRect rcCol0{}, rcCol1{}, rcLabel{};
+                m_list_ctrl.GetSubItemRect(row, 0, LVIR_BOUNDS, rcCol0);
+                if (m_list_ctrl.GetSubItemRect(row, 1, LVIR_BOUNDS, rcCol1))
+                    rcCol0.right = rcCol1.left;
+                m_list_ctrl.GetSubItemRect(row, 0, LVIR_LABEL, rcLabel);
+
+                bool isSel = ((m_list_ctrl.GetItemState(row, LVIS_SELECTED) & LVIS_SELECTED) != 0);
+                COLORREF rowBg = isFlashing ? RGB(34, 92, 130) : (isSel ? RGB(58, 70, 84) : DarkMode::CTRL_BG_COLOR);
+
+                int dpi = static_cast<int>(::GetDpiForWindow(m_list_ctrl.GetSafeHwnd()));
+                if (dpi <= 0) dpi = 96;
+                auto S = [dpi](int px) { return ::MulDiv(px, dpi, 96); };
+
+                HRGN rgn = ::CreateRectRgnIndirect(&rcCol0);
+                ::SelectClipRgn(lplvcd->nmcd.hdc, rgn);
+
+                HBRUSH brBg = ::CreateSolidBrush(rowBg);
+                ::FillRect(lplvcd->nmcd.hdc, &rcCol0, brBg);
+                ::DeleteObject(brBg);
+
+                CString itemText = m_list_ctrl.GetItemText(row, 0);
+                int textLeft = (std::max)(static_cast<int>(rcCol0.left) + S(6), static_cast<int>(rcLabel.left));
+                int dotReserve = S(6) + S(10);
+                RECT rcText{ textLeft, rcCol0.top, rcCol0.right - S(4) - dotReserve, rcCol0.bottom };
+                HFONT hFont = reinterpret_cast<HFONT>(::SendMessageW(m_list_ctrl.GetSafeHwnd(), WM_GETFONT, 0, 0));
+                HGDIOBJ oldFont = hFont ? ::SelectObject(lplvcd->nmcd.hdc, hFont) : nullptr;
+                ::SetBkMode(lplvcd->nmcd.hdc, TRANSPARENT);
+                ::SetTextColor(lplvcd->nmcd.hdc, DarkMode::TEXT_COLOR);
+                ::DrawTextW(lplvcd->nmcd.hdc, itemText, -1, &rcText, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+                if (oldFont) ::SelectObject(lplvcd->nmcd.hdc, oldFont);
+
+                DarkMode::DrawActiveDot(lplvcd->nmcd.hdc, textLeft, rcCol0.top, rcCol0.bottom, itemText, hFont, rcCol0.right - S(2), m_list_ctrl.GetSafeHwnd());
+
+                ::SelectClipRgn(lplvcd->nmcd.hdc, nullptr);
+                ::DeleteObject(rgn);
+            }
+            if (isFlashing)
+            {
+                CRect rcItem{};
+                m_list_ctrl.GetItemRect(m_flash_row, &rcItem, LVIR_BOUNDS);
+                HBRUSH br = ::CreateSolidBrush(RGB(96, 205, 255));
+                ::FrameRect(lplvcd->nmcd.hdc, &rcItem, br);
+                ::DeleteObject(br);
+            }
         }
     }
 }
