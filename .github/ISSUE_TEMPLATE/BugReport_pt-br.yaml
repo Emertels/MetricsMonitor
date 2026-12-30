@@ -1,0 +1,37 @@
+name: Relato de bug
+description: Enviar um relato de bug
+body:
+  - type: checkboxes
+    attributes: 
+      label: Pré-requisitos
+      options:
+        - label: Já pesquisei problemas relacionados na lista de [issues](https://github.com/Emertels/MetricsMonitor/issues).
+          required: true
+        - label: Li com atenção as [perguntas frequentes](https://github.com/Emertels/MetricsMonitor/blob/master/Help.md) e pesquisei o problema nessa lista.
+          required: true
+  - type: input
+    attributes:
+      label: Versão atual do MetricsMonitor
+      description: Clique com o botão direito no ícone do MetricsMonitor na bandeja e escolha `Ajuda` → `Sobre`.
+    validations: 
+      required: true
+  - type: input
+    attributes:
+      label: Versão atual do sistema operacional
+    validations: 
+      required: true
+  - type: textarea
+    attributes:
+      label: O que aconteceu?
+      description: "Para facilitar o gerenciamento, não relate vários problemas sem relação na mesma issue."
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Saída de log
+      description: "Os logs de erro ficam no diretório raiz do MetricsMonitor.<br>O conteúdo será formatado automaticamente como código, então não é preciso usar crases."
+      render: shell
+  - type: textarea
+    attributes:
+      label: Informações adicionais
+      description: "Se houver outras informações para enviar, preencha aqui."

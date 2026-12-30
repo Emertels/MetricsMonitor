@@ -1,0 +1,605 @@
+#pragma once
+#include "stdafx.h"
+#include "TrafficMonitor.h"
+#include "Common.h"
+#include <algorithm>
+#include <ctime>
+#include <fstream>
+#include <map>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace BackupManager
+{
+    struct BackupEntry
+    {
+        std::wstring file_name;
+        std::wstring full_path;
+        std::wstring timestamp;
+        std::wstring scopes;
+        std::wstring history_file;
+        std::wstring global_cfg_file;
+        std::wstring plugins_dir;
+        std::wstring skins_dir;
+        ULONGLONG size_bytes{};
+        FILETIME write_time{};
+    };
+
+    inline std::wstring GetBackupDir()
+    {
+        std::wstring dir = theApp.m_config_dir;
+        if (!dir.empty() && dir.back() != L'\\' && dir.back() != L'/')
+            dir.push_back(L'\\');
+        dir += L"config-backup";
+        ::CreateDirectoryW(dir.c_str(), nullptr);
+        return dir;
+    }
+
+    inline std::wstring EscapeEnvValue(const std::wstring& s)
+    {
+        std::wstring out;
+        out.reserve(s.size() + 8);
+        for (wchar_t ch : s)
+        {
+            if (ch == L'\\') out += L"\\\\";
+            else if (ch == L'"') out += L"\\\"";
+            else if (ch == L'\r') out += L"\\r";
+            else if (ch == L'\n') out += L"\\n";
+            else out.push_back(ch);
+        }
+        return out;
+    }
+
+    inline std::wstring UnescapeEnvValue(const std::wstring& s)
+    {
+        std::wstring out;
+        out.reserve(s.size());
+        for (size_t i = 0; i < s.size(); ++i)
+        {
+            if (s[i] == L'\\' && i + 1 < s.size())
+            {
+                wchar_t nx = s[++i];
+                if (nx == L'\\') out.push_back(L'\\');
+                else if (nx == L'"') out.push_back(L'"');
+                else if (nx == L'r') out.push_back(L'\r');
+                else if (nx == L'n') out.push_back(L'\n');
+                else { out.push_back(L'\\'); out.push_back(nx); }
+            }
+            else
+            {
+                out.push_back(s[i]);
+            }
+        }
+        return out;
+    }
+
+    inline int SectionScope(const std::wstring& section)
+    {
+        // 0 = main, 1 = taskbar, 2 = general
+        if (section == L"config" || section == L"skins" || section.rfind(L"skin_", 0) == 0)
+            return 0;
+        if (section == L"task_bar" || section == L"taskbar_default_style")
+            return 1;
+        return 2;
+    }
+
+    inline bool ReadUtf8FileLines(const std::wstring& path, std::vector<std::wstring>& outLines, bool& outHasBom)
+    {
+        outLines.clear();
+        outHasBom = false;
+        std::ifstream ifs(path, std::ios::binary);
+        if (!ifs.is_open())
+            return false;
+        std::string bytes((std::istreambuf_iterator<char>(ifs)), std::istreambuf_iterator<char>());
+        ifs.close();
+        size_t offset = 0;
+        if (bytes.size() >= 3 && static_cast<unsigned char>(bytes[0]) == 0xEF && static_cast<unsigned char>(bytes[1]) == 0xBB && static_cast<unsigned char>(bytes[2]) == 0xBF)
+        {
+            outHasBom = true;
+            offset = 3;
+        }
+        std::wstring text = CCommon::StrToUnicode(bytes.substr(offset).c_str(), true);
+        std::wstring cur;
+        for (wchar_t ch : text)
+        {
+            if (ch == L'\r') continue;
+            if (ch == L'\n') { outLines.push_back(cur); cur.clear(); }
+            else cur.push_back(ch);
+        }
+        if (!cur.empty()) outLines.push_back(cur);
+        return true;
+    }
+
+    inline bool WriteUtf8FileAtomic(const std::wstring& path, const std::wstring& text, bool withBom)
+    {
+        std::wstring tmpPath = path + L".tmp";
+        std::string utf8 = CCommon::UnicodeToStr(text.c_str(), true);
+        std::ofstream ofs(tmpPath, std::ios::binary | std::ios::trunc);
+        if (!ofs.is_open())
+            return false;
+        if (withBom)
+        {
+            const unsigned char bom[3] = { 0xEF, 0xBB, 0xBF };
+            ofs.write(reinterpret_cast<const char*>(bom), 3);
+        }
+        ofs.write(utf8.data(), static_cast<std::streamsize>(utf8.size()));
+        ofs.flush();
+        bool ok = ofs.good();
+        ofs.close();
+        if (!ok)
+        {
+            ::DeleteFileW(tmpPath.c_str());
+            return false;
+        }
+        if (!::MoveFileExW(tmpPath.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+        {
+            ::DeleteFileW(tmpPath.c_str());
+            return false;
+        }
+        return true;
+    }
+
+    inline std::wstring GetHistoryDataPath()
+    {
+        std::wstring dir = theApp.m_config_dir;
+        if (!dir.empty() && dir.back() != L'\\' && dir.back() != L'/')
+            dir.push_back(L'\\');
+        return dir + L"history_traffic.dat";
+    }
+
+    inline std::vector<BackupEntry> ListBackups()
+    {
+        std::vector<BackupEntry> list;
+        std::wstring dir = GetBackupDir();
+        WIN32_FIND_DATAW fd{};
+        HANDLE hFind = ::FindFirstFileW((dir + L"\\backup_*.env").c_str(), &fd);
+        if (hFind == INVALID_HANDLE_VALUE)
+            return list;
+        do
+        {
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+                continue;
+            BackupEntry e;
+            e.file_name = fd.cFileName;
+            e.full_path = dir + L"\\" + e.file_name;
+            e.write_time = fd.ftLastWriteTime;
+            LARGE_INTEGER li{};
+            li.LowPart = fd.nFileSizeLow;
+            li.HighPart = static_cast<LONG>(fd.nFileSizeHigh);
+            e.size_bytes = static_cast<ULONGLONG>(li.QuadPart);
+
+            std::vector<std::wstring> lines;
+            bool dummyBom = false;
+            if (ReadUtf8FileLines(e.full_path, lines, dummyBom))
+            {
+                for (const auto& ln : lines)
+                {
+                    if (ln.rfind(L"MM_BACKUP_TIMESTAMP=\"", 0) == 0 && ln.size() > 22)
+                        e.timestamp = UnescapeEnvValue(ln.substr(21, ln.size() - 22));
+                    else if (ln.rfind(L"MM_BACKUP_SCOPES=\"", 0) == 0 && ln.size() > 19)
+                        e.scopes = UnescapeEnvValue(ln.substr(18, ln.size() - 19));
+                    else if (ln.rfind(L"MM_BACKUP_HISTORY_FILE=\"", 0) == 0 && ln.size() > 25)
+                        e.history_file = UnescapeEnvValue(ln.substr(24, ln.size() - 25));
+                    else if (ln.rfind(L"MM_BACKUP_GLOBAL_CFG=\"", 0) == 0 && ln.size() > 23)
+                        e.global_cfg_file = UnescapeEnvValue(ln.substr(22, ln.size() - 23));
+                    else if (ln.rfind(L"MM_BACKUP_PLUGINS_DIR=\"", 0) == 0 && ln.size() > 24)
+                        e.plugins_dir = UnescapeEnvValue(ln.substr(23, ln.size() - 24));
+                    else if (ln.rfind(L"MM_BACKUP_SKINS_DIR=\"", 0) == 0 && ln.size() > 22)
+                        e.skins_dir = UnescapeEnvValue(ln.substr(21, ln.size() - 22));
+                    else if (!ln.empty() && ln[0] != L'#' && ln.rfind(L"MM_BACKUP_", 0) != 0)
+                        break;
+                }
+            }
+            if (e.timestamp.empty())
+            {
+                SYSTEMTIME stUtc{}, stLocal{};
+                ::FileTimeToSystemTime(&fd.ftLastWriteTime, &stUtc);
+                ::SystemTimeToTzSpecificLocalTime(nullptr, &stUtc, &stLocal);
+                wchar_t buf[64]{};
+                swprintf_s(buf, L"%04d-%02d-%02d %02d:%02d:%02d", stLocal.wYear, stLocal.wMonth, stLocal.wDay, stLocal.wHour, stLocal.wMinute, stLocal.wSecond);
+                e.timestamp = buf;
+            }
+            list.push_back(std::move(e));
+        } while (::FindNextFileW(hFind, &fd));
+        ::FindClose(hFind);
+
+        std::sort(list.begin(), list.end(), [](const BackupEntry& a, const BackupEntry& b) {
+            int cmp = ::CompareFileTime(&a.write_time, &b.write_time);
+            if (cmp != 0) return cmp > 0;
+            return a.file_name > b.file_name;
+        });
+        return list;
+    }
+
+    inline void RemoveDirRecursive(const std::wstring& dir)
+    {
+        WIN32_FIND_DATAW fd{};
+        HANDLE h = ::FindFirstFileW((dir + L"\\*").c_str(), &fd);
+        if (h != INVALID_HANDLE_VALUE)
+        {
+            do
+            {
+                if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0) continue;
+                std::wstring child = dir + L"\\" + fd.cFileName;
+                if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) RemoveDirRecursive(child);
+                else ::DeleteFileW(child.c_str());
+            } while (::FindNextFileW(h, &fd));
+            ::FindClose(h);
+        }
+        ::RemoveDirectoryW(dir.c_str());
+    }
+
+    inline void CopyDirRecursive(const std::wstring& src, const std::wstring& dst)
+    {
+        ::CreateDirectoryW(dst.c_str(), nullptr);
+        WIN32_FIND_DATAW fd{};
+        HANDLE h = ::FindFirstFileW((src + L"\\*").c_str(), &fd);
+        if (h != INVALID_HANDLE_VALUE)
+        {
+            do
+            {
+                if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0) continue;
+                std::wstring sChild = src + L"\\" + fd.cFileName;
+                std::wstring dChild = dst + L"\\" + fd.cFileName;
+                if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) CopyDirRecursive(sChild, dChild);
+                else ::CopyFileW(sChild.c_str(), dChild.c_str(), FALSE);
+            } while (::FindNextFileW(h, &fd));
+            ::FindClose(h);
+        }
+    }
+
+    inline bool IsBuiltinSkinFolder(const std::wstring& name)
+    {
+        if (name == L"Skin 00 (Default)" || name == L"Skin 01 (Blue)")
+            return true;
+        for (int i = 2; i <= 15; ++i)
+        {
+            wchar_t buf[16]{};
+            swprintf_s(buf, L"Skin %02d", i);
+            if (name == buf) return true;
+        }
+        return false;
+    }
+
+    inline bool DeleteBackup(const BackupEntry& entry)
+    {
+        std::wstring dir = GetBackupDir();
+        if (!entry.history_file.empty())
+            ::DeleteFileW((dir + L"\\" + entry.history_file).c_str());
+        if (!entry.global_cfg_file.empty())
+            ::DeleteFileW((dir + L"\\" + entry.global_cfg_file).c_str());
+        if (!entry.plugins_dir.empty())
+            RemoveDirRecursive(dir + L"\\" + entry.plugins_dir);
+        if (!entry.skins_dir.empty())
+            RemoveDirRecursive(dir + L"\\" + entry.skins_dir);
+        return ::DeleteFileW(entry.full_path.c_str()) != FALSE;
+    }
+
+    inline void PruneOldBackups(int maxCount)
+    {
+        if (maxCount < 1) maxCount = 1;
+        auto items = ListBackups();
+        for (size_t i = static_cast<size_t>(maxCount); i < items.size(); ++i)
+            DeleteBackup(items[i]);
+    }
+
+    inline bool CreateBackup(std::wstring* outMasterPath = nullptr)
+    {
+        const auto& gd = theApp.m_general_data;
+        if (!gd.backup_scope_main && !gd.backup_scope_taskbar && !gd.backup_scope_general && !gd.backup_scope_history)
+            return false;
+
+        // Flush latest settings to config.ini first
+        theApp.SaveConfig();
+
+        std::vector<std::wstring> cfgLines;
+        bool hasBom = true;
+        ReadUtf8FileLines(theApp.m_config_path, cfgLines, hasBom);
+
+        SYSTEMTIME st{};
+        ::GetLocalTime(&st);
+        wchar_t tsHuman[64]{}, tsFile[64]{};
+        swprintf_s(tsHuman, L"%04d-%02d-%02d %02d:%02d:%02d", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+        swprintf_s(tsFile, L"%04d%02d%02d_%02d%02d%02d", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+
+        std::wstring scopes;
+        auto addScope = [&](const wchar_t* s) { if (!scopes.empty()) scopes += L","; scopes += s; };
+        if (gd.backup_scope_main) addScope(L"main");
+        if (gd.backup_scope_taskbar) addScope(L"taskbar");
+        if (gd.backup_scope_general) addScope(L"general");
+
+        std::wstring dir = GetBackupDir();
+        std::wstring historyName;
+        if (gd.backup_scope_history)
+        {
+            std::wstring srcHist = GetHistoryDataPath();
+            if (::GetFileAttributesW(srcHist.c_str()) != INVALID_FILE_ATTRIBUTES)
+            {
+                historyName = std::wstring(L"history_") + tsFile + L".dat";
+                ::CopyFileW(srcHist.c_str(), (dir + L"\\" + historyName).c_str(), FALSE);
+                ::CopyFileW(srcHist.c_str(), (dir + L"\\history_latest.dat").c_str(), FALSE);
+                addScope(L"history");
+            }
+        }
+        // Also archive global_cfg.ini and plugin configuration files for comprehensive full-app backup
+        std::wstring globalCfgName;
+        std::wstring pluginBakDir;
+        if (gd.backup_scope_general)
+        {
+            std::wstring srcGlobal = theApp.m_module_dir;
+            if (!srcGlobal.empty() && srcGlobal.back() != L'\\' && srcGlobal.back() != L'/')
+                srcGlobal.push_back(L'\\');
+            srcGlobal += L"global_cfg.ini";
+            if (::GetFileAttributesW(srcGlobal.c_str()) != INVALID_FILE_ATTRIBUTES)
+            {
+                globalCfgName = std::wstring(L"global_cfg_") + tsFile + L".ini";
+                ::CopyFileW(srcGlobal.c_str(), (dir + L"\\" + globalCfgName).c_str(), FALSE);
+            }
+            std::wstring pluginsSrc = theApp.m_module_dir;
+            if (!pluginsSrc.empty() && pluginsSrc.back() != L'\\' && pluginsSrc.back() != L'/')
+                pluginsSrc.push_back(L'\\');
+            pluginsSrc += L"plugins";
+            WIN32_FIND_DATAW pfd{};
+            HANDLE hP = ::FindFirstFileW((pluginsSrc + L"\\*").c_str(), &pfd);
+            if (hP != INVALID_HANDLE_VALUE)
+            {
+                do
+                {
+                    if (pfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+                    std::wstring fn = pfd.cFileName;
+                    std::wstring low = fn;
+                    std::transform(low.begin(), low.end(), low.begin(), ::towlower);
+                    bool isCfg = (low.size() > 4 && (low.substr(low.size() - 4) == L".ini" || low.substr(low.size() - 4) == L".cfg" || low.substr(low.size() - 4) == L".xml")) ||
+                                 (low.size() > 5 && low.substr(low.size() - 5) == L".json");
+                    if (!isCfg) continue;
+                    if (pluginBakDir.empty())
+                    {
+                        pluginBakDir = std::wstring(L"plugins_") + tsFile;
+                        ::CreateDirectoryW((dir + L"\\" + pluginBakDir).c_str(), nullptr);
+                    }
+                    ::CopyFileW((pluginsSrc + L"\\" + fn).c_str(), (dir + L"\\" + pluginBakDir + L"\\" + fn).c_str(), FALSE);
+                } while (::FindNextFileW(hP, &pfd));
+                ::FindClose(hP);
+            }
+        }
+
+        // Archive active/auto-adapt skins AND all custom user-created skin folders
+        std::wstring skinsBakDir;
+        if (gd.backup_scope_main)
+        {
+            std::wstring skinsRoot = theApp.m_skin_path;
+            while (!skinsRoot.empty() && (skinsRoot.back() == L'\\' || skinsRoot.back() == L'/'))
+                skinsRoot.pop_back();
+            WIN32_FIND_DATAW sfd{};
+            HANDLE hS = ::FindFirstFileW((skinsRoot + L"\\*").c_str(), &sfd);
+            if (hS != INVALID_HANDLE_VALUE)
+            {
+                do
+                {
+                    if (!(sfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
+                    std::wstring sName = sfd.cFileName;
+                    if (sName == L"." || sName == L"..") continue;
+                    bool shouldCopy = !IsBuiltinSkinFolder(sName)
+                        || sName == theApp.m_cfg_data.m_skin_name
+                        || sName == theApp.m_cfg_data.skin_name_dark_mode
+                        || sName == theApp.m_cfg_data.skin_name_light_mode;
+                    if (!shouldCopy) continue;
+                    if (skinsBakDir.empty())
+                    {
+                        skinsBakDir = std::wstring(L"skins_") + tsFile;
+                        ::CreateDirectoryW((dir + L"\\" + skinsBakDir).c_str(), nullptr);
+                    }
+                    CopyDirRecursive(skinsRoot + L"\\" + sName, dir + L"\\" + skinsBakDir + L"\\" + sName);
+                } while (::FindNextFileW(hS, &sfd));
+                ::FindClose(hS);
+            }
+        }
+
+        std::wstring env;
+        env += L"# MetricsMonitor V1.0.0 Full Configuration Backup (.env)\r\n";
+        env += L"MM_BACKUP_TIMESTAMP=\"" + std::wstring(tsHuman) + L"\"\r\n";
+        env += L"MM_BACKUP_SCOPES=\"" + scopes + L"\"\r\n";
+        if (!historyName.empty())
+            env += L"MM_BACKUP_HISTORY_FILE=\"" + historyName + L"\"\r\n";
+        if (!globalCfgName.empty())
+            env += L"MM_BACKUP_GLOBAL_CFG=\"" + globalCfgName + L"\"\r\n";
+        if (!pluginBakDir.empty())
+            env += L"MM_BACKUP_PLUGINS_DIR=\"" + pluginBakDir + L"\"\r\n";
+        if (!skinsBakDir.empty())
+            env += L"MM_BACKUP_SKINS_DIR=\"" + skinsBakDir + L"\"\r\n";
+        env += L"# Settings encoded as section__key=\"value\"\r\n";
+
+        std::wstring curSec;
+        for (const auto& ln : cfgLines)
+        {
+            if (ln.empty() || ln[0] == L';' || ln[0] == L'#')
+                continue;
+            if (ln.front() == L'[' && ln.back() == L']')
+            {
+                curSec = ln.substr(1, ln.size() - 2);
+                continue;
+            }
+            if (curSec.empty()) continue;
+            int sc = SectionScope(curSec);
+            if ((sc == 0 && !gd.backup_scope_main) ||
+                (sc == 1 && !gd.backup_scope_taskbar) ||
+                (sc == 2 && !gd.backup_scope_general))
+                continue;
+            size_t eq = ln.find(L'=');
+            if (eq == std::wstring::npos) continue;
+            std::wstring key = ln.substr(0, eq);
+            std::wstring val = ln.substr(eq + 1);
+            while (!key.empty() && (key.back() == L' ' || key.back() == L'\t')) key.pop_back();
+            while (!val.empty() && (val.front() == L' ' || val.front() == L'\t')) val.erase(val.begin());
+            env += EscapeEnvValue(curSec) + L"__" + EscapeEnvValue(key) + L"=\"" + EscapeEnvValue(val) + L"\"\r\n";
+        }
+
+        std::wstring masterPath = dir + L"\\backup.env";
+        std::wstring stampedPath = dir + L"\\backup_" + tsFile + L".env";
+        bool ok1 = WriteUtf8FileAtomic(masterPath, env, false);
+        bool ok2 = WriteUtf8FileAtomic(stampedPath, env, false);
+        if (ok1 && ok2)
+        {
+            theApp.m_general_data.backup_last_run_unix = static_cast<__int64>(std::time(nullptr));
+            theApp.SaveConfig();
+            PruneOldBackups(theApp.m_general_data.backup_max_count);
+            if (outMasterPath) *outMasterPath = masterPath;
+            return true;
+        }
+        return false;
+    }
+
+    inline bool RestoreBackup(const BackupEntry& entry, bool rMain, bool rTaskbar, bool rGeneral, bool rHistory)
+    {
+        if (!rMain && !rTaskbar && !rGeneral && !rHistory)
+            return false;
+
+        std::vector<std::wstring> envLines;
+        bool envBom = false;
+        if (!ReadUtf8FileLines(entry.full_path, envLines, envBom))
+            return false;
+
+        // Parse .env entries into section -> (key -> raw value)
+        std::map<std::wstring, std::vector<std::pair<std::wstring, std::wstring>>> restoredSections;
+        for (const auto& ln : envLines)
+        {
+            if (ln.empty() || ln[0] == L'#' || ln.rfind(L"MM_BACKUP_", 0) == 0)
+                continue;
+            size_t sep = ln.find(L"__");
+            size_t eq = ln.find(L"=\"", sep == std::wstring::npos ? 0 : sep + 2);
+            if (sep == std::wstring::npos || eq == std::wstring::npos || ln.back() != L'"')
+                continue;
+            std::wstring sec = UnescapeEnvValue(ln.substr(0, sep));
+            std::wstring key = UnescapeEnvValue(ln.substr(sep + 2, eq - (sep + 2)));
+            std::wstring val = UnescapeEnvValue(ln.substr(eq + 2, ln.size() - eq - 3));
+            int sc = SectionScope(sec);
+            if ((sc == 0 && rMain) || (sc == 1 && rTaskbar) || (sc == 2 && rGeneral))
+                restoredSections[sec].emplace_back(key, val);
+        }
+
+        // Merge selected sections into existing config.ini while keeping unselected sections intact
+        if (rMain || rTaskbar || rGeneral)
+        {
+            std::vector<std::wstring> cfgLines;
+            bool cfgBom = true;
+            ReadUtf8FileLines(theApp.m_config_path, cfgLines, cfgBom);
+
+            std::vector<std::wstring> merged;
+            std::wstring curSec;
+            bool skipSec = false;
+            for (const auto& ln : cfgLines)
+            {
+                if (!ln.empty() && ln.front() == L'[' && ln.back() == L']')
+                {
+                    curSec = ln.substr(1, ln.size() - 2);
+                    int sc = SectionScope(curSec);
+                    skipSec = ((sc == 0 && rMain) || (sc == 1 && rTaskbar) || (sc == 2 && rGeneral)) &&
+                              restoredSections.count(curSec) > 0;
+                    if (!skipSec) merged.push_back(ln);
+                    continue;
+                }
+                if (!skipSec) merged.push_back(ln);
+            }
+
+            for (const auto& kv : restoredSections)
+            {
+                merged.push_back(L"[" + kv.first + L"]");
+                for (const auto& p : kv.second)
+                    merged.push_back(p.first + L" = " + p.second);
+            }
+
+            std::wstring outText;
+            for (const auto& ln : merged) outText += ln + L"\r\n";
+            if (!WriteUtf8FileAtomic(theApp.m_config_path, outText, true))
+                return false;
+        }
+
+        if (rHistory && !entry.history_file.empty())
+        {
+            std::wstring srcHist = GetBackupDir() + L"\\" + entry.history_file;
+            if (::GetFileAttributesW(srcHist.c_str()) != INVALID_FILE_ATTRIBUTES)
+                ::CopyFileW(srcHist.c_str(), GetHistoryDataPath().c_str(), FALSE);
+        }
+        // Restore backed-up active and custom widget skins when main scope is selected
+        if (rMain && !entry.skins_dir.empty())
+        {
+            std::wstring srcSkins = GetBackupDir() + L"\\" + entry.skins_dir;
+            std::wstring dstSkins = theApp.m_skin_path;
+            while (!dstSkins.empty() && (dstSkins.back() == L'\\' || dstSkins.back() == L'/'))
+                dstSkins.pop_back();
+            ::CreateDirectoryW(dstSkins.c_str(), nullptr);
+            WIN32_FIND_DATAW sfd{};
+            HANDLE hS = ::FindFirstFileW((srcSkins + L"\\*").c_str(), &sfd);
+            if (hS != INVALID_HANDLE_VALUE)
+            {
+                do
+                {
+                    if (!(sfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
+                    std::wstring sName = sfd.cFileName;
+                    if (sName == L"." || sName == L"..") continue;
+                    CopyDirRecursive(srcSkins + L"\\" + sName, dstSkins + L"\\" + sName);
+                } while (::FindNextFileW(hS, &sfd));
+                ::FindClose(hS);
+            }
+        }
+        // Restore companion global_cfg.ini & plugin config files when general scope is selected
+        if (rGeneral)
+        {
+            std::wstring dir = GetBackupDir();
+            for (const auto& ln : envLines)
+            {
+                if (ln.rfind(L"MM_BACKUP_GLOBAL_CFG=\"", 0) == 0 && ln.size() > 23)
+                {
+                    std::wstring gName = UnescapeEnvValue(ln.substr(22, ln.size() - 23));
+                    std::wstring dstG = theApp.m_module_dir;
+                    if (!dstG.empty() && dstG.back() != L'\\' && dstG.back() != L'/') dstG.push_back(L'\\');
+                    dstG += L"global_cfg.ini";
+                    ::CopyFileW((dir + L"\\" + gName).c_str(), dstG.c_str(), FALSE);
+                }
+                else if (ln.rfind(L"MM_BACKUP_PLUGINS_DIR=\"", 0) == 0 && ln.size() > 24)
+                {
+                    std::wstring pDir = UnescapeEnvValue(ln.substr(23, ln.size() - 24));
+                    std::wstring srcP = dir + L"\\" + pDir;
+                    std::wstring dstP = theApp.m_module_dir;
+                    if (!dstP.empty() && dstP.back() != L'\\' && dstP.back() != L'/') dstP.push_back(L'\\');
+                    dstP += L"plugins";
+                    ::CreateDirectoryW(dstP.c_str(), nullptr);
+                    WIN32_FIND_DATAW pfd{};
+                    HANDLE hP = ::FindFirstFileW((srcP + L"\\*").c_str(), &pfd);
+                    if (hP != INVALID_HANDLE_VALUE)
+                    {
+                        do
+                        {
+                            if (pfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+                            ::CopyFileW((srcP + L"\\" + pfd.cFileName).c_str(), (dstP + L"\\" + pfd.cFileName).c_str(), FALSE);
+                        } while (::FindNextFileW(hP, &pfd));
+                        ::FindClose(hP);
+                    }
+                }
+                else if (!ln.empty() && ln[0] != L'#' && ln.rfind(L"MM_BACKUP_", 0) != 0)
+                    break;
+            }
+        }
+
+        theApp.LoadConfig();
+        return true;
+    }
+
+    inline void CheckAndRunScheduledBackup()
+    {
+        const auto& gd = theApp.m_general_data;
+        if (!gd.backup_auto_enable)
+            return;
+        __int64 nowUnix = static_cast<__int64>(std::time(nullptr));
+        __int64 intervalSec = static_cast<__int64>((std::max)(1, gd.backup_interval_days)) * 86400LL;
+        if (gd.backup_last_run_unix > 0 && (nowUnix - gd.backup_last_run_unix) < intervalSec)
+            return;
+        SYSTEMTIME st{};
+        ::GetLocalTime(&st);
+        int curMinOfDay = st.wHour * 60 + st.wMinute;
+        int targetMinOfDay = gd.backup_time_hour * 60 + gd.backup_time_min;
+        if (curMinOfDay >= targetMinOfDay)
+            CreateBackup();
+    }
+}

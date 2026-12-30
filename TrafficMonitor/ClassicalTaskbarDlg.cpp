@@ -1,0 +1,137 @@
+﻿#include "stdafx.h"
+#include "ClassicalTaskbarDlg.h"
+
+void CClassicalTaskbarDlg::AdjustTaskbarWndPos(bool force_adjust)
+{
+    ::GetWindowRect(m_hMin, m_rcMin); //Get region of minimized window
+    ::GetWindowRect(m_hBar, m_rcBar); //Get region of secondary container
+
+    if (m_taskbar_on_top_or_bottom)     //When the taskbar is at the top or bottom of the desktop
+    {
+        //Set window size
+        m_rect.right = m_rect.left + m_window_width;
+        m_rect.bottom = m_rect.top + m_window_height;
+
+        if (force_adjust || m_rcMin.Width() != m_last_width)   //If the width changed, reposition the taskbar window
+        {
+            m_rcMinOri = m_rcMin;
+            m_left_space = m_rcMin.left - m_rcBar.left;
+            //Save the previous width
+            m_last_width = m_rcMin.Width() - m_rect.Width();
+            //When the taskbar window is displayed on the right side
+            if (!theApp.m_taskbar_data.tbar_wnd_on_left)
+            {
+                // On initial attach after an unclean exit/crash, Explorer may still have MSTaskSwWClass shrunk;
+                // reuse that existing gap instead of double-shrinking into the middle of the taskbar
+                int existingRightGap = m_rcBar.right - m_rcMin.right;
+                if (m_last_width == 0 && existingRightGap >= m_rect.Width() - 4 && existingRightGap <= m_rect.Width() * 2 + 16)
+                {
+                    m_last_width = m_rcMin.Width();
+                    m_rect.MoveToX(m_left_space + m_rcMin.Width() + 2);
+                }
+                else
+                {
+                    ::MoveWindow(m_hMin, m_left_space, 0, m_rcMin.Width() - m_rect.Width(), m_rcMin.Height(), TRUE);    //Set minimized window position
+                    m_rect.MoveToX(m_left_space + m_rcMin.Width() - m_rect.Width() + 2);
+                }
+            }
+            //When the taskbar window is displayed on the left side
+            else
+            {
+                ::MoveWindow(m_hMin, m_left_space + m_rect.Width(), 0, m_rcMin.Width() - m_rect.Width(), m_rcMin.Height(), TRUE);
+                m_rect.MoveToX(m_left_space);
+            }
+
+            //Set vertical position of taskbar window
+            m_rect.MoveToY((m_rcBar.Height() - m_rect.Height()) / 2);
+            if (theApp.m_taskbar_data.horizontal_arrange && theApp.m_win_version.IsWindows7())
+                m_rect.MoveToY(m_rect.top + DPI(1));
+            MoveWindow(m_rect);
+        }
+    }
+    else        //When the taskbar is on the left or right side of the screen
+    {
+        //Set window size
+        if (force_adjust || m_rcMin.Height() != m_last_height)     //If the height changed, reposition the taskbar window
+        {
+            m_rcMinOri = m_rcMin;
+            m_top_space = m_rcMin.top - m_rcBar.top;
+            //Save the previous width
+            m_last_height = m_rcMin.Height() - m_rect.Height();
+
+            if (!theApp.m_taskbar_data.tbar_wnd_on_left)
+            {
+                ::MoveWindow(m_hMin, 0, m_top_space, m_rcMin.Width(), m_rcMin.Height() - m_rect.Height(), TRUE);    //Set minimized window position
+                m_rect.MoveToY(m_top_space + m_rcMin.Height() - m_rect.Height() + 2);
+            }
+            else
+            {
+                ::MoveWindow(m_hMin, 0, m_top_space + m_rect.Height(), m_rcMin.Width(), m_rcMin.Height() - m_rect.Height(), TRUE);  //Set minimized window position
+                m_rect.MoveToY(m_top_space);
+            }
+            m_rect.MoveToX((m_rcMin.Width() - m_window_width) / 2);
+            int left_space = DPI(2);
+            if (m_rect.left < left_space)
+                m_rect.MoveToX(left_space);
+            MoveWindow(m_rect);
+        }
+    }
+}
+
+void CClassicalTaskbarDlg::InitTaskbarWnd()
+{
+    m_hBar = ::FindWindowEx(m_hTaskbar, 0, L"ReBarWindow32", NULL); //Find the handle of the secondary container
+    if (m_hBar == NULL)
+        m_hBar = ::FindWindowEx(m_hTaskbar, nullptr, L"WorkerW", NULL);
+    m_hMin = ::FindWindowEx(m_hBar, 0, L"MSTaskSwWClass", NULL);    //Find the handle of the minimize window
+    if (m_hMin == NULL)
+        m_hMin = ::FindWindowEx(m_hBar, 0, L"MSTaskListWClass", NULL);    //Find the handle of the minimize window
+
+    ::GetWindowRect(m_hMin, m_rcMin);   //Get region of minimized window
+    ::GetWindowRect(m_hBar, m_rcBar);   //Get region of secondary container
+
+    m_left_space = m_rcMin.left - m_rcBar.left;
+    m_top_space = m_rcMin.top - m_rcBar.top;
+}
+
+void CClassicalTaskbarDlg::ResetTaskbarPos()
+{
+    //Restore the minimized window's width when the application exits
+    if (!m_rcMinOri.IsRectEmpty())
+    {
+        if (m_taskbar_on_top_or_bottom)
+            ::MoveWindow(m_hMin, m_left_space, 0, m_rcMinOri.Width(), m_rcMinOri.Height(), TRUE);
+        else
+
+            ::MoveWindow(m_hMin, 0, m_top_space, m_rcMinOri.Width(), m_rcMinOri.Height(), TRUE);
+    }
+}
+
+HWND CClassicalTaskbarDlg::GetParentHwnd()
+{
+    return m_hBar;
+}
+
+void CClassicalTaskbarDlg::CheckTaskbarOnTopOrBottom()
+{
+    CRect rect;
+    CRect rcMin;
+    CRect rcBar;
+    if (m_hTaskbar != 0)
+    {
+        //::GetWindowRect(m_hMin, rcMin); //Get minimized window rect
+        //::GetWindowRect(m_hBar, rcBar); //Get secondary container rect
+        //if (m_left_space == 0)
+        //    m_left_space = rcMin.left - rcBar.left;
+        //if (m_top_space == 0)
+        //    m_top_space = rcMin.top - rcBar.top;
+
+        ::GetWindowRect(m_hTaskbar, rect);          //Get taskbar rectangle
+        m_taskbar_on_top_or_bottom = (rect.Width() >= rect.Height());     //If the taskbar width is greater than its height, the taskbar is at the top or bottom of the screen
+    }
+    else
+    {
+        m_taskbar_on_top_or_bottom = true;
+    }
+}
+

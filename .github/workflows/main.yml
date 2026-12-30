@@ -1,0 +1,64 @@
+name: Release CI
+on:
+  push:
+    tags: ['v*', 'V*']
+  workflow_dispatch:
+
+jobs:
+  x64_build:
+    runs-on: windows-2022
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Add msbuild to PATH
+      uses: microsoft/setup-msbuild@v2
+
+    - name: Build MetricsMonitor (Release x64)
+      run: msbuild TrafficMonitor.sln -t:TrafficMonitor -p:configuration="Release" -p:platform=x64 -p:platformToolset=v143 -m
+
+    - name: Stage portable release package
+      shell: pwsh
+      run: |
+        $verMatch = Select-String -Path "TrafficMonitor/stdafx.h" -Pattern '#define\s+VERSION\s+L"([^"]+)"'
+        $ver = if ($verMatch) { $verMatch.Matches[0].Groups[1].Value } else { "1.0.0" }
+        $zipName = "MetricsMonitor-V${ver}-x64-Portable.zip"
+        $stage = "dist/MetricsMonitor"
+        New-Item -ItemType Directory -Force -Path $stage, "$stage/language", "$stage/skins" | Out-Null
+        Copy-Item "Bin/x64/Release/MetricsMonitor.exe" $stage
+        Copy-Item "Bin/x64/Release/*.dll" $stage
+        Copy-Item "TrafficMonitor/TrafficMonitor.VisualElementsManifest.xml" $stage -ErrorAction SilentlyContinue
+        Copy-Item "TrafficMonitor/language/*.ini" "$stage/language/"
+        Copy-Item "TrafficMonitor/skins/*" "$stage/skins/" -Recurse
+        if (Test-Path "TrafficMonitor/Logo") {
+          Copy-Item "TrafficMonitor/Logo" "$stage/Logo" -Recurse
+        }
+        "[config]`r`nportable_mode = true`r`n" | Set-Content -Path "$stage/global_cfg.ini" -Encoding ascii -NoNewline
+        Compress-Archive -Path $stage -DestinationPath "dist/$zipName" -Force
+        "ZIP_PATH=dist/$zipName" | Out-File -FilePath $env:GITHUB_ENV -Append
+        "STAMP=$(Get-Date -Format 'yyyyMMdd_HHmmss')" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+    - name: Scan package with Microsoft Defender
+      shell: pwsh
+      run: |
+        $mp = "C:\Program Files\Windows Defender\MpCmdRun.exe"
+        if (Test-Path $mp) {
+          & $mp -Scan -ScanType 3 -File (Resolve-Path "dist/MetricsMonitor").Path
+          if ($LASTEXITCODE -ne 0) {
+            throw "Microsoft Defender detected an issue (exit code $LASTEXITCODE)."
+          }
+        } else {
+          Write-Warning "MpCmdRun.exe not found on runner."
+        }
+
+    - name: Upload release package artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: x64_${{ env.STAMP }}_MetricsMonitor
+        path: ${{ env.ZIP_PATH }}
+
+    - name: Upload debug symbols artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: x64_${{ env.STAMP }}_pdb
+        path: Bin/x64/Release/*.pdb

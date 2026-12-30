@@ -1,0 +1,394 @@
+﻿// SkinDlg.cpp : implementation file
+//
+
+#include "stdafx.h"
+#include "DarkModeHelper.h"
+#include "TrafficMonitor.h"
+#include "TrafficMonitorDlg.h"
+#include "SkinDlg.h"
+#include "afxdialogex.h"
+#include "SkinAutoAdaptSettingDlg.h"
+#include "SkinManager.h"
+#include "LocalizedExtras.h"
+
+namespace
+{
+    constexpr UINT IDC_SKIN_ABBREV_CHECK = 0x7711;
+}
+
+
+// CSkinDlg dialog
+
+IMPLEMENT_DYNAMIC(CSkinDlg, CBaseDialog)
+
+CSkinDlg::CSkinDlg(CWnd* pParent /*=NULL*/)
+    : CBaseDialog(IDD_SKIN_DIALOG, pParent)
+{
+
+}
+
+CSkinDlg::~CSkinDlg()
+{
+}
+
+CString CSkinDlg::GetDialogName() const
+{
+    return _T("SkinDlg");
+}
+
+bool CSkinDlg::InitializeControls()
+{
+    RepositionTextBasedControls({
+        { CtrlTextInfo::L4, IDC_SKIN_AUTO_ADAPT_CHECK, CtrlTextInfo::W32 },
+        { CtrlTextInfo::L3, IDC_SKIN_AUTO_ADAPT_BUTTON, CtrlTextInfo::W16 }
+    });
+    RepositionTextBasedControls({
+        { CtrlTextInfo::L4, IDC_SKIN_DOWNLOAD_STATIC },
+        { CtrlTextInfo::L3, IDC_SKIN_COURSE_STATIC },
+        { CtrlTextInfo::L2, IDC_OPEN_SKIN_DIR_STATIC }
+    });
+
+    return true;
+}
+
+void CSkinDlg::DoDataExchange(CDataExchange* pDX)
+{
+    CBaseDialog::DoDataExchange(pDX);
+    DDX_Control(pDX, IDC_SKIN_COURSE_STATIC, m_skin_course);
+    DDX_Control(pDX, IDC_SKIN_DOWNLOAD_STATIC, m_skin_download);
+    DDX_Control(pDX, IDC_PREVIEW_GROUP_STATIC, m_preview_static);
+    DDX_Control(pDX, IDC_NOTIFY_STATIC, m_notify_static);
+    DDX_Control(pDX, IDC_OPEN_SKIN_DIR_STATIC, m_open_skin_dir_lnk);
+    DDX_Control(pDX, IDC_LIST1, m_skin_list_box);
+}
+
+
+void CSkinDlg::ShowPreview()
+{
+    //Load layout data
+    m_skin_data.Load(CSkinManager::Instance().GetSkinName(m_skin_selected));
+    //Get user-customized font for the current skin
+    SkinSettingData cur_skin_data;
+    if (CSkinManager::Instance().GetSkinSettingDataByIndex(m_skin_selected, cur_skin_data))
+    {
+        m_skin_data.SetSettingData(cur_skin_data);
+    }
+    //Get preview area size
+    m_view->SetSize(m_skin_data.GetPreviewInfo().width, m_skin_data.GetPreviewInfo().height);
+    //Refresh preview image
+    m_view->Invalidate();
+
+    // Hide skin author line (credits removed)
+    if (CWnd* pInfo = GetDlgItem(IDC_SKIN_INFO))
+        pInfo->ShowWindow(SW_HIDE);
+    ////Set tooltip text
+    //bool cover_font_setting{ !m_skin_data.GetSkinInfo().font_info.name.IsEmpty() || (m_skin_data.GetSkinInfo().font_info.size >= MIN_FONT_SIZE && m_skin_data.GetSkinInfo().font_info.size <= MAX_FONT_SIZE) };
+    //bool cover_str_setting{ !m_skin_data.GetSkinInfo().display_text.IsInvalid() };
+    //cover_font_setting = cover_font_setting && theApp.m_general_data.allow_skin_cover_font;
+    //cover_str_setting = cover_str_setting && theApp.m_general_data.allow_skin_cover_text;
+    //if (cover_font_setting && cover_str_setting)
+    //    m_notify_static.SetWindowTextEx(CCommon::LoadText(IDS_OVERWRITE_FONT_TEXT_WARNING));
+    //else if (cover_font_setting)
+    //    m_notify_static.SetWindowTextEx(CCommon::LoadText(IDS_OVERWRITE_FONT_WARNING));
+    //else if (cover_str_setting)
+    //    m_notify_static.SetWindowTextEx(CCommon::LoadText(IDS_OVERWRITE_TEXT_WARNING));
+    //else
+    //m_notify_static.SetWindowTextEx(_T(""));
+}
+
+
+CRect CSkinDlg::CalculateViewRect()
+{
+    CRect rect;
+    m_preview_static.GetWindowRect(rect);		//Get the position of the "Preview" group box
+    ScreenToClient(&rect);
+    CRect scroll_view_rect{ rect };
+    scroll_view_rect.DeflateRect(DPI(12), DPI(40));
+    scroll_view_rect.top = rect.top + DPI(28);
+    return scroll_view_rect;
+}
+
+
+BEGIN_MESSAGE_MAP(CSkinDlg, CBaseDialog)
+    ON_LBN_SELCHANGE(IDC_LIST1, &CSkinDlg::OnLbnSelchangeList1)
+    ON_WM_SIZE()
+    ON_WM_TIMER()
+    ON_WM_DESTROY()
+    ON_MESSAGE(WM_LINK_CLICKED, &CSkinDlg::OnLinkClicked)
+    ON_BN_CLICKED(IDC_SKIN_AUTO_ADAPT_BUTTON, &CSkinDlg::OnBnClickedSkinAutoAdaptButton)
+    ON_BN_CLICKED(IDC_SKIN_AUTO_ADAPT_CHECK, &CSkinDlg::OnBnClickedSkinAutoAdaptCheck)
+    ON_BN_CLICKED(IDC_SKIN_ABBREV_CHECK, &CSkinDlg::OnBnClickedAbbrevMetricsCheck)
+END_MESSAGE_MAP()
+
+
+// CSkinDlg message handlers
+
+BOOL CSkinDlg::OnInitDialog()
+{
+    CBaseDialog::OnInitDialog();
+
+    // TODO:  Add extra initialization here
+    SetIcon(theApp.GetMenuIcon(IDI_SKIN), FALSE);		// Set small icon
+    //Initialize checkbox
+    m_skin_list_box.SetItemHeight(0, DPI(18));
+    for (const auto& skin_name : CSkinManager::Instance().GetSkinNames())
+    {
+        m_skin_list_box.AddString(skin_name.c_str());
+    }
+    m_skin_list_box.SetCurSel(m_skin_selected);
+    //Initialize preview view
+    m_view = (CSkinPreviewView*)RUNTIME_CLASS(CSkinPreviewView)->CreateObject();
+    m_view->Create(NULL, NULL, WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL, CalculateViewRect(), this, 3000);
+    m_view->InitialUpdate();
+    m_view->SetSkinData(&m_skin_data);
+    m_view->ShowWindow(SW_SHOW);
+
+    //Set tooltip text
+    m_notify_static.SetTextColor(RGB(252, 128, 45));
+    m_notify_static.SetBackColor(DarkMode::BG_COLOR);
+    m_notify_static.SetWindowTextEx(_T(""));
+
+    //Show preview image
+    ShowPreview();
+
+    //Initialize controls
+    CheckDlgButton(IDC_SKIN_AUTO_ADAPT_CHECK, theApp.m_cfg_data.skin_auto_adapt);
+    EnableDlgCtrl(IDC_SKIN_AUTO_ADAPT_BUTTON, theApp.m_cfg_data.skin_auto_adapt);
+
+    // Keep only our GitHub skin tutorial and local skin directory shortcut (no external skin downloads)
+    m_skin_course.SetURL(_T("https://github.com/Emertels/MetricsMonitor/blob/master/TutorialDeSkins.md"));
+    m_skin_download.ShowWindow(SW_HIDE);
+    m_skin_download.EnableWindow(FALSE);
+    m_open_skin_dir_lnk.SetLinkIsURL(false);
+
+    // Real-time auto-apply on keyboard/mouse selection: hide the redundant Apply button, keep only Close
+    if (CWnd* pOk = GetDlgItem(IDOK))
+    {
+        pOk->ShowWindow(SW_HIDE);
+        pOk->EnableWindow(FALSE);
+    }
+
+    // Add "Abbreviate metric names" checkbox above the auto-adapt checkbox
+    const wchar_t* showCompact = nullptr;
+    const wchar_t* showExpanded = nullptr;
+    const wchar_t* chkLbl = nullptr;
+    LocalizedExtras::GetCompactTextToggleLabels(showCompact, showExpanded, chkLbl);
+    m_abbrev_metrics_chk.Create(chkLbl, WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, CRect(0, 0, 220, 20), this, IDC_SKIN_ABBREV_CHECK);
+    if (CFont* pF = GetFont())
+        m_abbrev_metrics_chk.SetFont(pF);
+    DarkMode::ApplyToControl(m_abbrev_metrics_chk.GetSafeHwnd());
+    m_abbrev_metrics_chk.SetCheck(theApp.m_general_data.abbreviate_metric_names ? BST_CHECKED : BST_UNCHECKED);
+    LayoutSkinControls();
+
+    return TRUE;  // return TRUE unless you set the focus to a control
+                  // Exception: OCX property pages should return FALSE
+}
+
+
+void CSkinDlg::ApplyCurrentSkin(bool save_config)
+{
+    if (m_skin_selected < 0)
+        return;
+    theApp.m_cfg_data.skin_auto_adapt = (IsDlgButtonChecked(IDC_SKIN_AUTO_ADAPT_CHECK) != FALSE);
+    if (IsModeless())
+    {
+        if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
+            pMain->ApplySkin(m_skin_selected, save_config);
+    }
+}
+
+void CSkinDlg::OnLbnSelchangeList1()
+{
+    int sel = m_skin_list_box.GetCurSel();
+    if (sel == LB_ERR)
+        return;
+    m_skin_selected = sel;
+    ShowPreview();
+    // Apply immediately in real time without stealing keyboard focus from the listbox
+    ApplyCurrentSkin(false);
+    m_dirty_save = true;
+    KillTimer(1);
+    SetTimer(1, 300, nullptr);
+    if (::GetFocus() != m_skin_list_box.GetSafeHwnd())
+        m_skin_list_box.SetFocus();
+}
+
+
+void CSkinDlg::OnTimer(UINT_PTR nIDEvent)
+{
+    if (nIDEvent == 1)
+    {
+        KillTimer(1);
+        if (m_dirty_save)
+        {
+            m_dirty_save = false;
+            ApplyCurrentSkin(true);
+        }
+        return;
+    }
+    CBaseDialog::OnTimer(nIDEvent);
+}
+
+
+void CSkinDlg::OnDestroy()
+{
+    KillTimer(1);
+    CBaseDialog::OnDestroy();
+}
+
+
+void CSkinDlg::SyncCompactCheckbox()
+{
+    if (m_abbrev_metrics_chk.GetSafeHwnd())
+        m_abbrev_metrics_chk.SetCheck(theApp.m_general_data.abbreviate_metric_names ? BST_CHECKED : BST_UNCHECKED);
+}
+
+void CSkinDlg::OnBnClickedAbbrevMetricsCheck()
+{
+    if (!m_abbrev_metrics_chk.GetSafeHwnd())
+        return;
+    theApp.m_general_data.abbreviate_metric_names = (m_abbrev_metrics_chk.GetCheck() == BST_CHECKED);
+    if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
+        pMain->ApplyMetricLabelMode(true);
+    ShowPreview();
+}
+
+void CSkinDlg::LayoutSkinControls()
+{
+    if (!::IsWindow(m_hWnd) || !::IsWindow(m_abbrev_metrics_chk.GetSafeHwnd()))
+        return;
+    CRect rcClient{};
+    GetClientRect(&rcClient);
+    CWnd* pCancel = GetDlgItem(IDCANCEL);
+    CWnd* pAutoChk = GetDlgItem(IDC_SKIN_AUTO_ADAPT_CHECK);
+    CWnd* pAutoBtn = GetDlgItem(IDC_SKIN_AUTO_ADAPT_BUTTON);
+    if (!pCancel || !pAutoChk)
+        return;
+
+    int padL = DPI(12);
+    int padR = DPI(12);
+    int padB = DPI(12);
+    CRect rcCancel{}, rcAutoBtn{}, rcAutoChk{}, rcList{}, rcPrev{};
+    pCancel->GetWindowRect(&rcCancel); ScreenToClient(&rcCancel);
+    pAutoChk->GetWindowRect(&rcAutoChk); ScreenToClient(&rcAutoChk);
+    m_skin_list_box.GetWindowRect(&rcList); ScreenToClient(&rcList);
+    m_preview_static.GetWindowRect(&rcPrev); ScreenToClient(&rcPrev);
+
+    int btnY = rcClient.bottom - padB - rcCancel.Height();
+    int btnX = rcClient.right - padR - rcCancel.Width();
+    pCancel->SetWindowPos(nullptr, btnX, btnY, rcCancel.Width(), rcCancel.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+
+    // Move "Tutorial de criação de skins" and "Abrir pasta de skins" to the bottom-left corner
+    int linkH = DPI(16);
+    int linkY = btnY + (rcCancel.Height() - linkH) / 2;
+    int courseW = DarkMode::MeasureControlTextWidth(m_skin_course.GetSafeHwnd()) + DPI(6);
+    int openW = DarkMode::MeasureControlTextWidth(m_open_skin_dir_lnk.GetSafeHwnd()) + DPI(6);
+    m_skin_course.SetWindowPos(nullptr, padL, linkY, courseW, linkH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_open_skin_dir_lnk.SetWindowPos(nullptr, padL + courseW + DPI(14), linkY, openW, linkH, SWP_NOZORDER | SWP_NOACTIVATE);
+
+    // Stack "Alternar automaticamente..." + button above the bottom row, and "Abreviar nomes das métricas" directly above it
+    int autoH = DPI(20);
+    int autoBtnH = DPI(22);
+    int autoY = btnY - DPI(10) - autoBtnH;
+    int autoChkW = DarkMode::MeasureControlTextWidth(pAutoChk->GetSafeHwnd()) + DPI(26);
+    pAutoChk->SetWindowPos(nullptr, padL, autoY + (autoBtnH - autoH) / 2, autoChkW, autoH, SWP_NOZORDER | SWP_NOACTIVATE);
+    if (pAutoBtn)
+    {
+        pAutoBtn->GetWindowRect(&rcAutoBtn); ScreenToClient(&rcAutoBtn);
+        int abW = (std::max)(DPI(140), DarkMode::MeasureControlTextWidth(pAutoBtn->GetSafeHwnd()) + DPI(24));
+        pAutoBtn->SetWindowPos(nullptr, rcClient.right - padR - abW, autoY, abW, autoBtnH, SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+
+    int abbrevY = autoY - DPI(4) - autoH;
+    int abbrevW = DarkMode::MeasureControlTextWidth(m_abbrev_metrics_chk.GetSafeHwnd()) + DPI(26);
+    m_abbrev_metrics_chk.SetWindowPos(nullptr, padL, abbrevY, abbrevW, autoH, SWP_NOZORDER | SWP_NOACTIVATE);
+
+    // Keep listbox and preview group box cleanly above the two checkbox rows
+    int areaBottom = abbrevY - DPI(10);
+    int listH = (std::max)(DPI(80), static_cast<int>(areaBottom - rcList.top));
+    m_skin_list_box.SetWindowPos(nullptr, rcList.left, rcList.top, rcList.Width(), listH, SWP_NOZORDER | SWP_NOACTIVATE);
+    int prevH = (std::max)(DPI(80), static_cast<int>(areaBottom - rcPrev.top));
+    int prevW = (std::max)(DPI(120), static_cast<int>(rcClient.right - padR - rcPrev.left));
+    m_preview_static.SetWindowPos(nullptr, rcPrev.left, rcPrev.top, prevW, prevH, SWP_NOZORDER | SWP_NOACTIVATE);
+    if (m_view != nullptr && ::IsWindow(m_view->GetSafeHwnd()))
+        m_view->MoveWindow(CalculateViewRect());
+}
+
+void CSkinDlg::OnSize(UINT nType, int cx, int cy)
+{
+    CBaseDialog::OnSize(nType, cx, cy);
+
+    // TODO: Add message handler code here
+    if (m_preview_static.m_hWnd != NULL && nType != SIZE_MINIMIZED && m_view != nullptr)
+    {
+        if (m_abbrev_metrics_chk.GetSafeHwnd())
+            LayoutSkinControls();
+        else
+            m_view->MoveWindow(CalculateViewRect());
+    }
+}
+
+
+afx_msg LRESULT CSkinDlg::OnLinkClicked(WPARAM wParam, LPARAM lParam)
+{
+    CWnd* pCtrl = (CWnd*)wParam;
+    //"Open skin folder" clicked
+    if (pCtrl == &m_open_skin_dir_lnk)
+    {
+        CreateDirectory(theApp.m_skin_path.c_str(), NULL);       //Create the skin directory if it does not exist
+        ShellExecute(NULL, _T("open"), _T("explorer"), theApp.m_skin_path.c_str(), NULL, SW_SHOWNORMAL);
+    }
+    return 0;
+}
+
+
+void CSkinDlg::OnBnClickedSkinAutoAdaptButton()
+{
+    HWND existing = CBaseDialog::GetUniqueHandel(_T("SkinAutoAdaptSettingDlg"));
+    if (existing != NULL && ::IsWindow(existing))
+    {
+        ::ShowWindow(existing, SW_RESTORE);
+        ::SetForegroundWindow(existing);
+        return;
+    }
+    CSkinAutoAdaptSettingDlg* pDlg = new CSkinAutoAdaptSettingDlg(CWnd::GetDesktopWindow());
+    pDlg->SetModeless(true);
+    pDlg->SetApplyCallback([](int dark_mode_skin, int light_mode_skin) {
+        const auto& skins{ CSkinManager::Instance().GetSkinNames() };
+        if (dark_mode_skin >= 0 && dark_mode_skin < static_cast<int>(skins.size()))
+            theApp.m_cfg_data.skin_name_dark_mode = skins[dark_mode_skin];
+        if (light_mode_skin >= 0 && light_mode_skin < static_cast<int>(skins.size()))
+            theApp.m_cfg_data.skin_name_light_mode = skins[light_mode_skin];
+        theApp.SaveConfig();
+    });
+    if (pDlg->Create(IDD_SKIN_AUTO_ADAPT_DLG, CWnd::GetDesktopWindow()))
+        pDlg->ShowWindow(SW_SHOW);
+    else
+        delete pDlg;
+}
+
+
+void CSkinDlg::OnOK()
+{
+    // Enter key: flush pending save and keep the dialog open
+    KillTimer(1);
+    m_dirty_save = false;
+    ApplyCurrentSkin(true);
+}
+
+
+void CSkinDlg::OnCancel()
+{
+    // "Close" button: persist current live skin and close cleanly
+    KillTimer(1);
+    m_dirty_save = false;
+    ApplyCurrentSkin(true);
+    CBaseDialog::OnCancel();
+}
+
+
+void CSkinDlg::OnBnClickedSkinAutoAdaptCheck()
+{
+    bool skin_auto_adapt_checked = (IsDlgButtonChecked(IDC_SKIN_AUTO_ADAPT_CHECK) != FALSE);
+    EnableDlgCtrl(IDC_SKIN_AUTO_ADAPT_BUTTON, skin_auto_adapt_checked);
+}

@@ -1,0 +1,27 @@
+name: Pedido de recurso
+description: Solicitar um novo recurso
+body:
+  - type: checkboxes
+    attributes: 
+      label: Pré-requisitos
+      options:
+        - label: Já pesquisei problemas relacionados na lista de [issues](https://github.com/Emertels/MetricsMonitor/issues).
+          required: true
+        - label: Li a página de perguntas frequentes e confirmei que a versão atual do MetricsMonitor ainda não oferece este recurso.
+          required: true
+  - type: input
+    attributes:
+      label: Versão atual do MetricsMonitor
+      description: Clique com o botão direito no ícone do MetricsMonitor na bandeja e escolha `Ajuda` → `Sobre`.
+    validations: 
+      required: true
+  - type: textarea
+    attributes:   
+      label: Descreva o recurso
+      description: "Para facilitar o gerenciamento, não envie vários recursos sem relação na mesma issue."
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Informações adicionais
+      description: "Se houver outras informações para enviar, preencha aqui."

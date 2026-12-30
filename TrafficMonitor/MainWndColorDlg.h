@@ -1,0 +1,46 @@
+﻿#pragma once
+#include "ColorStatic.h"
+#include "afxwin.h"
+#include "ColorSettingListCtrl.h"
+#include "BaseDialog.h"
+#include <functional>
+
+// CMainWndColorDlg dialog
+
+class CMainWndColorDlg : public CBaseDialog
+{
+	DECLARE_DYNAMIC(CMainWndColorDlg)
+
+public:
+	CMainWndColorDlg(const std::map<CommonDisplayItem, COLORREF>& colors, CWnd* pParent = NULL);   // Standard constructor
+	virtual ~CMainWndColorDlg();
+
+    const std::map<CommonDisplayItem, COLORREF>& GetColors() const { return m_colors; }
+    void SetApplyCallback(std::function<void(const std::map<CommonDisplayItem, COLORREF>&)> cb) { m_apply_cb = std::move(cb); }
+
+// Dialog data
+#ifdef AFX_DESIGN_TIME
+	enum { IDD = IDD_MAIN_COLOR_DIALOG };
+#endif
+protected:
+    std::map<CommonDisplayItem, COLORREF> m_colors;
+    std::function<void(const std::map<CommonDisplayItem, COLORREF>&)> m_apply_cb;
+    CColorSettingListCtrl m_list_ctrl;
+    CButton m_restore_btn;
+    std::vector<CommonDisplayItem> m_ordered_items;
+    bool m_picking_color{};
+
+    void PickColorAt(int index, int col);
+    virtual CString GetDialogName() const override;
+
+protected:
+	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
+
+	DECLARE_MESSAGE_MAP()
+public:
+	virtual BOOL OnInitDialog();
+    void ReloadColors(const std::map<CommonDisplayItem, COLORREF>& colors);
+    afx_msg void OnBnClickedRestoreDefaultButton();
+    afx_msg void OnNMClickList1(NMHDR *pNMHDR, LRESULT *pResult);
+    afx_msg void OnNMDblclkList1(NMHDR *pNMHDR, LRESULT *pResult);
+};
