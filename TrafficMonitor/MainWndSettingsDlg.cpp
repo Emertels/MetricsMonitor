@@ -186,9 +186,9 @@ void CMainWndSettingsDlg::UpdateOtherFunctionsTexts()
     if (!m_other_funcs_group.GetSafeHwnd())
         return;
     m_other_funcs_group.SetWindowTextW(StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_OTHER_FUNCTIONS")));
-    m_quick_skin_btn.SetWindowTextW(StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_CHANGE_SKIN")));
-    m_quick_icon_btn.SetWindowTextW(StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_CHANGE_NOTIFY_ICON")));
-    m_quick_history_btn.SetWindowTextW(StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_HISTORY_TRAFFIC_STATISTICS")));
+    m_quick_skin_btn.SetWindowTextW(L" " + StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_CHANGE_SKIN")));
+    m_quick_icon_btn.SetWindowTextW(L" " + StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_CHANGE_NOTIFY_ICON")));
+    m_quick_history_btn.SetWindowTextW(L" " + StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_HISTORY_TRAFFIC_STATISTICS")));
     m_quick_plugins_btn.SetWindowTextW(StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_PLUGIN_MANAGE")));
 
     CString closeLbl, toTrayTxt, exitAppTxt;
@@ -201,8 +201,8 @@ void CMainWndSettingsDlg::UpdateOtherFunctionsTexts()
 
     CString resetTxt, dummy1, dummy2;
     LocalizedExtras::GetResetFactoryTexts(resetTxt, dummy1, dummy2);
-    m_reset_factory_btn.SetWindowTextW(resetTxt);
-    m_backup_btn.SetWindowTextW(LocalizedExtras::GetBackupTexts().btn_label);
+    m_reset_factory_btn.SetWindowTextW(L" " + resetTxt);
+    m_backup_btn.SetWindowTextW(CString(L" ") + LocalizedExtras::GetBackupTexts().btn_label);
 }
 
 void CMainWndSettingsDlg::LayoutOtherFunctionsSection()
@@ -1171,6 +1171,8 @@ void CMainWndSettingsDlg::OnBnClickedMainResetFactory()
         int defaultSkin = CSkinManager::Instance().FindSkinIndex(L"Skin 00 (Default)");
         pMain->ApplySkin(defaultSkin, false);
         pMain->MoveToDefaultCorner();
+        if (theApp.m_cfg_data.m_show_task_bar_wnd && !pMain->IsTaskbarWndValid())
+            pMain->PostMessage(WM_COMMAND, ID_SHOW_TASK_BAR_WND, 0);
     }
     theApp.SaveConfig();
 

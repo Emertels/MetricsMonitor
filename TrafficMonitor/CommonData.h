@@ -186,9 +186,9 @@ struct LanguageInfo
 //Option settings data
 struct MainConfigData
 {
-    int m_transparency{ 100 };          //Window transparency
+    int m_transparency{ 80 };           //Window transparency
     bool m_show_more_info{ true };      //Show more info (default: full widget including temperatures)
-    bool m_show_task_bar_wnd{ false };  //Show taskbar window
+    bool m_show_task_bar_wnd{ true };   //Show taskbar window by default
     bool m_hide_main_window;            //Hide main window
     //bool m_tbar_show_cpu_memory;      //Show CPU and memory usage in the taskbar window
 
@@ -263,7 +263,7 @@ struct MainWndSettingData : public PublicSettingData
     std::map<CommonDisplayItem, COLORREF> text_colors{};    //Text color
     bool swap_up_down{ false };     //Swap upload and download display positions
     bool hide_main_wnd_when_fullscreen;     //Hide floating window when a program runs in fullscreen
-    bool m_always_on_top{ false };      //Window topmost
+    bool m_always_on_top{ true };       //Window topmost
     bool m_lock_window_pos{ false };    //Lock window position
     bool m_mouse_penetrate{ false };    //Mouse click-through
     bool m_alow_out_of_border{ false };     //Whether to allow the floating window to extend beyond screen bounds

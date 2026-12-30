@@ -1191,6 +1191,8 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
         int defaultSkin = CSkinManager::Instance().FindSkinIndex(L"Skin 00 (Default)");
         pMain->ApplySkin(defaultSkin, false);
         pMain->MoveToDefaultCorner();
+        if (theApp.m_cfg_data.m_show_task_bar_wnd && !pMain->IsTaskbarWndValid())
+            pMain->PostMessage(WM_COMMAND, ID_SHOW_TASK_BAR_WND, 0);
     }
     theApp.SaveConfig();
 
