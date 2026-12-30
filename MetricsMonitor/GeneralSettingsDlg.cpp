@@ -16,6 +16,7 @@
 #include "WidgetDisplayItemsDlg.h"
 #include "UnifiedMetricsDlg.h"
 #include "CMFCColorDialogEx.h"
+#include "DarkColorDlg.h"
 #include "DarkFontDlg.h"
 
 
@@ -1309,6 +1310,7 @@ void CGeneralSettingsDlg::OnCbnSelchangeLanguageCombo()
     theApp.m_str_table.Reload();
     CCommon::SetThreadLanguage(theApp.m_str_table.GetLanguageInfo().language_id);
     theApp.ReloadMenusForLanguage();
+    DarkColorDlg::RefreshLanguageIfOpen();
 
     if (COptionsDlg* pOptions = dynamic_cast<COptionsDlg*>(GetParentWindow()))
     {
@@ -1448,8 +1450,13 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     theApp.m_cfg_data.skin_auto_adapt = true;
     theApp.m_cfg_data.skin_name_dark_mode = L"Skin 00 (Default)";
     theApp.m_cfg_data.skin_name_light_mode = L"Skin 01 (Blue)";
-    theApp.m_general_data.abbreviate_metric_names = false;
-    theApp.m_general_data.abbreviate_taskbar_metric_names = false;
+    theApp.m_cfg_data.skin_schedule_enable = false;
+    theApp.m_cfg_data.skin_schedule_dark_hour = 18;
+    theApp.m_cfg_data.skin_schedule_dark_min = 0;
+    theApp.m_cfg_data.skin_schedule_light_hour = 6;
+    theApp.m_cfg_data.skin_schedule_light_min = 0;
+    theApp.m_general_data.abbreviate_metric_names = true;
+    theApp.m_general_data.abbreviate_taskbar_metric_names = true;
     theApp.m_cfg_data.m_widget_default_corner = 0;
     theApp.m_cfg_data.m_widget_corner_margin_mm = 15;
     theApp.m_cfg_data.m_widget_hidden_items.FromInt(0);
@@ -1481,6 +1488,7 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     theApp.m_str_table.Reload();
     CCommon::SetThreadLanguage(theApp.m_str_table.GetLanguageInfo().language_id);
     theApp.ReloadMenusForLanguage();
+    DarkColorDlg::RefreshLanguageIfOpen();
 
     if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
     {

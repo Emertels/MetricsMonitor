@@ -202,6 +202,7 @@ protected:
 public:
     //Apply a skin
     void ApplySkin(int skin_index, bool save_config = true);
+    void CheckScheduledSkin();
     void ApplyNotifyIconSelection(int icon_idx, bool auto_adapt);
     void ApplyMetricLabelMode(bool save_config);
     afx_msg void OnToggleCompactText();

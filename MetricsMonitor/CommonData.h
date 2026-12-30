@@ -207,6 +207,11 @@ struct MainConfigData
     bool skin_auto_adapt{ true };   //Automatically switch skin based on dark/light mode
     wstring skin_name_light_mode{ L"Skin 01 (Blue)" };      //Skin name for light mode
     wstring skin_name_dark_mode{ L"Skin 00 (Default)" };    //Skin name for dark mode
+    bool skin_schedule_enable{ false };     //Automatically switch dark/light skin by time of day
+    int skin_schedule_dark_hour{ 18 };      //Hour (0..23) when dark skin activates
+    int skin_schedule_dark_min{ 0 };        //Minute (0 or 30) when dark skin activates
+    int skin_schedule_light_hour{ 6 };      //Hour (0..23) when light skin activates
+    int skin_schedule_light_min{ 0 };       //Minute (0 or 30) when light skin activates
 
     int m_dft_notify_icon = 0;      //Default notification icon (used to distinguish win10 dark and light modes)
     int m_notify_icon_selected{};   //Notification area icon to display
@@ -398,8 +403,8 @@ struct GeneralSettingData
 
     std::wstring hard_disk_name;        //Name of the disk to monitor
     bool close_button_exits_app{ false }; // false: close Options back to system tray (default); true: exit app
-    bool abbreviate_metric_names{ false };          // false: full metric names (default); true: compact abbreviations
-    bool abbreviate_taskbar_metric_names{ false };  // false: full taskbar metric labels (default); true: abbreviated via Metric Texts checkbox
+    bool abbreviate_metric_names{ true };           // true: compact abbreviations (default); false: full metric names
+    bool abbreviate_taskbar_metric_names{ true };   // true: compact taskbar metric labels (default); false: full names
     // Scheduled full-interface .env backup settings
     bool backup_auto_enable{ true };
     int backup_interval_days{ 7 };

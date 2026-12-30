@@ -272,24 +272,43 @@ void CMainWndColorDlg::PickColorAt(int index, int col)
     CommonDisplayItem item = m_ordered_items[index];
 
     COLORREF color = m_list_ctrl.GetItemColor(index, col);
+    COLORREF companion = m_list_ctrl.GetItemColor(index, col == 1 ? 2 : 1);
+    struct Snap { COLORREF c; std::map<CommonDisplayItem, COLORREF> lbl; std::map<CommonDisplayItem, COLORREF> val; };
+    auto committed = std::make_shared<Snap>(Snap{ color, m_colors, m_value_colors });
     HWND hSelf = GetSafeHwnd();
+    auto previewCb = [this, hSelf, index, col, item](COLORREF clr) {
+        if (!::IsWindow(hSelf)) return;
+        if (index >= 0 && index < m_list_ctrl.GetItemCount())
+        {
+            m_list_ctrl.SetItemColor(index, col, clr);
+            m_list_ctrl.RedrawItems(index, index);
+            m_list_ctrl.UpdateWindow();
+        }
+        if (col == 1) m_colors[item] = clr;
+        else m_value_colors[item] = clr;
+        if (IsModeless() && m_apply_cb) m_apply_cb(m_colors, m_value_colors);
+    };
     CMFCColorDialogEx::OpenModeless(color, hSelf,
-        [this, hSelf, index, col, item](COLORREF picked) {
-            if (!::IsWindow(hSelf))
-                return;
+        [this, hSelf, previewCb, committed](COLORREF clr) {
+            if (!::IsWindow(hSelf)) return;
+            previewCb(clr);
+            committed->c = clr;
+            committed->lbl = m_colors;
+            committed->val = m_value_colors;
+        },
+        [this, hSelf, index, col, committed]() {
+            if (!::IsWindow(hSelf)) return;
+            m_colors = committed->lbl;
+            m_value_colors = committed->val;
             if (index >= 0 && index < m_list_ctrl.GetItemCount())
             {
-                m_list_ctrl.SetItemColor(index, col, picked);
+                m_list_ctrl.SetItemColor(index, col, committed->c);
                 m_list_ctrl.RedrawItems(index, index);
                 m_list_ctrl.UpdateWindow();
             }
-            if (col == 1)
-                m_colors[item] = picked;
-            else
-                m_value_colors[item] = picked;
-            if (IsModeless() && m_apply_cb)
-                m_apply_cb(m_colors, m_value_colors);
-        });
+            if (IsModeless() && m_apply_cb) m_apply_cb(m_colors, m_value_colors);
+        },
+        companion, previewCb);
 }
 
 void CMainWndColorDlg::OnNMClickList1(NMHDR *pNMHDR, LRESULT *pResult)

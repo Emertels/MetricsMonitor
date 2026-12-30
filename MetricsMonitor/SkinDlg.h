@@ -39,6 +39,11 @@ protected:
     CLinkStatic m_skin_download;	//"Download More Skins" hyperlink
     CLinkStatic m_open_skin_dir_lnk;
     CButton m_abbrev_metrics_chk;
+    CButton m_skin_sched_chk;
+    CStatic m_lbl_sched_dark;
+    CComboBox m_cmb_sched_dark;
+    CStatic m_lbl_sched_light;
+    CComboBox m_cmb_sched_light;
     CSkinPreviewView* m_view;	//Preview area view class
     CStatic m_preview_static;
     CStaticEx m_notify_static;	//static control displaying prompt text
@@ -70,4 +75,6 @@ public:
     virtual void OnCancel();
     afx_msg void OnBnClickedSkinAutoAdaptCheck();
     afx_msg void OnBnClickedAbbrevMetricsCheck();
+    afx_msg void OnBnClickedSkinScheduleCheck();
+    afx_msg void OnCbnSelchangeSkinScheduleTime();
 };

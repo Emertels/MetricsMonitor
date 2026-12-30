@@ -81,9 +81,29 @@ void CSkinPreviewView::OnDraw(CDC* pDC)
         drawer.FillRect(view_rect, DarkMode::CTRL_BG_COLOR);
     }
 
-    //Draw preview image
-    CRect draw_rect(CPoint(0, 0), m_size);
-    m_skin_data->DrawPreview(pDC, draw_rect);
+    // Draw preview into an offscreen DC matching m_size and blit dead-center onto the canvas
+    // (works identically for both GDI and GDI+ PNG alpha skins with zero seams)
+    int offX = (view_rect.Width() > m_size.cx) ? (view_rect.Width() - m_size.cx) / 2 : 0;
+    int offY = (view_rect.Height() > m_size.cy) ? (view_rect.Height() - m_size.cy) / 2 : 0;
+    if (m_size.cx > 0 && m_size.cy > 0)
+    {
+        CDC memDC;
+        memDC.CreateCompatibleDC(pDC);
+        CBitmap memBmp;
+        memBmp.CreateCompatibleBitmap(pDC, m_size.cx, m_size.cy);
+        CBitmap* oldBmp = memDC.SelectObject(&memBmp);
+        // Copy exact background checkerboard pixels underneath so PNG alpha blends seamlessly
+        memDC.BitBlt(0, 0, m_size.cx, m_size.cy, pDC, offX, offY, SRCCOPY);
+        CRect draw_rect(CPoint(0, 0), m_size);
+        m_skin_data->DrawPreview(&memDC, draw_rect);
+        pDC->BitBlt(offX, offY, m_size.cx, m_size.cy, &memDC, 0, 0, SRCCOPY);
+        memDC.SelectObject(oldBmp);
+    }
+    else
+    {
+        CRect draw_rect(CPoint(offX, offY), m_size);
+        m_skin_data->DrawPreview(pDC, draw_rect);
+    }
 }
 
 

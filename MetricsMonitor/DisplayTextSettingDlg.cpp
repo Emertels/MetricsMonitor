@@ -379,11 +379,10 @@ void CDisplayTextSettingDlg::OnBnClickedRestoreDefaultButton()
     CMetricsMonitorDlg* pMainWnd = CMetricsMonitorDlg::Instance();
     if (m_main_window_text && pMainWnd != nullptr)
     {
-        theApp.m_general_data.abbreviate_metric_names = false;
+        theApp.m_general_data.abbreviate_metric_names = true;
         if (m_chk_abbreviate.GetSafeHwnd())
-            m_chk_abbreviate.SetCheck(BST_UNCHECKED);
-        pMainWnd->ApplyMetricLabelMode(false);
-        //When restoring default display text for the main window, retrieve full labels from the skin
+            m_chk_abbreviate.SetCheck(BST_CHECKED);
+        //Restore default skin labels then apply compact abbreviated names as the new default
         SkinSettingData skin_setting_data;
         CSkinManager::SkinSettingDataFronSkin(skin_setting_data, pMainWnd->GetCurSkin());
         for (int i{}; i < item_count; i++)
@@ -392,16 +391,33 @@ void CDisplayTextSettingDlg::OnBnClickedRestoreDefaultButton()
             std::wstring default_text = skin_setting_data.disp_str.GetConst(display_item);
             m_list_ctrl.SetItemText(i, 1, default_text.c_str());
         }
+        pMainWnd->ApplyMetricLabelMode(false);
+        for (int i{}; i < item_count; i++)
+        {
+            CommonDisplayItem display_item = GetDisplayItem(i);
+            if (!display_item.IsPlugin())
+            {
+                DisplayItem di = display_item.ItemType();
+                if (di == TDI_MEMORY || di == TDI_HDD_TEMP || di == TDI_HDD_USAGE || di == TDI_MAIN_BOARD_TEMP)
+                    m_list_ctrl.SetItemText(i, 1, LocalizedExtras::GetShortMetricLabel(di).c_str());
+            }
+        }
     }
     else
     {
-        theApp.m_general_data.abbreviate_taskbar_metric_names = false;
+        theApp.m_general_data.abbreviate_taskbar_metric_names = true;
         if (m_chk_abbreviate.GetSafeHwnd())
-            m_chk_abbreviate.SetCheck(BST_UNCHECKED);
+            m_chk_abbreviate.SetCheck(BST_CHECKED);
         for (int i{}; i < item_count; i++)
         {
             CommonDisplayItem display_item = GetDisplayItem(i);
             std::wstring default_text = display_item.DefaultString(m_main_window_text);
+            if (!display_item.IsPlugin())
+            {
+                DisplayItem di = display_item.ItemType();
+                if (di == TDI_TODAY_TRAFFIC || di == TDI_MEMORY || di == TDI_HDD_USAGE || di == TDI_HDD_TEMP || di == TDI_MAIN_BOARD_TEMP || di == TDI_CPU_FREQ)
+                    default_text = LocalizedExtras::GetShortMetricLabel(di);
+            }
             m_list_ctrl.SetItemText(i, 1, default_text.c_str());
         }
     }

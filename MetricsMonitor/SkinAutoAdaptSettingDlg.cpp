@@ -122,7 +122,7 @@ void CSkinAutoAdaptSettingDlg::ApplyModularLayoutAndCenter()
     if (oldFont) ::SelectObject(hdc, oldFont);
     if (hdc) ::ReleaseDC(m_hWnd, hdc);
 
-    int comboW = (std::max)(S(160), maxItemW + S(38));
+    int comboW = (std::max)(S(165), maxItemW + S(44));
     int padX = S(16);
     int padY = S(16);
     int gapCol = S(10);
@@ -134,18 +134,11 @@ void CSkinAutoAdaptSettingDlg::ApplyModularLayoutAndCenter()
 
     int minClientWForTitle = titleSz.cx + S(110);
     int clientW = (std::max)(minClientWForTitle, padX * 2 + maxLblW + gapCol + comboW);
-    comboW = clientW - padX * 2 - maxLblW - gapCol;
 
     int y1 = padY;
     int y2 = y1 + comboH + rowGap;
     int yBtn = y2 + comboH + S(16);
     int clientH = yBtn + btnH + padY;
-
-    pLblDark->SetWindowPos(nullptr, padX, y1 + (comboH - lblH) / 2, maxLblW, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_dark_mode_skin_combo.SetWindowPos(nullptr, padX + maxLblW + gapCol, y1, comboW, S(200), SWP_NOZORDER | SWP_NOACTIVATE);
-    pLblLight->SetWindowPos(nullptr, padX, y2 + (comboH - lblH) / 2, maxLblW, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_light_mode_skin_combo.SetWindowPos(nullptr, padX + maxLblW + gapCol, y2, comboW, S(200), SWP_NOZORDER | SWP_NOACTIVATE);
-    pClose->SetWindowPos(nullptr, clientW - padX - btnW, yBtn, btnW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
 
     RECT rcWnd{ 0, 0, clientW, clientH };
     ::AdjustWindowRectEx(&rcWnd, GetStyle(), FALSE, GetExStyle());
@@ -173,7 +166,21 @@ void CSkinAutoAdaptSettingDlg::ApplyModularLayoutAndCenter()
     if (posX + winW > mi.rcWork.right) posX = mi.rcWork.right - winW;
     if (posY + winH > mi.rcWork.bottom) posY = mi.rcWork.bottom - winH;
 
+    // Resize FIRST so MFC AFX_DIALOG_LAYOUT finishes before placing exact combo widths (prevents right-edge clipping)
     SetWindowPos(&wndTop, posX, posY, winW, winH, SWP_NOACTIVATE);
+
+    CRect rcActual{};
+    GetClientRect(&rcActual);
+    int actualW = (std::max)(clientW, static_cast<int>(rcActual.Width()));
+    comboW = actualW - padX * 2 - maxLblW - gapCol;
+
+    pLblDark->SetWindowPos(nullptr, padX, y1 + (comboH - lblH) / 2, maxLblW, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_dark_mode_skin_combo.SetWindowPos(nullptr, padX + maxLblW + gapCol, y1, comboW, S(200), SWP_NOZORDER | SWP_NOACTIVATE);
+    m_dark_mode_skin_combo.SendMessageW(CB_SETDROPPEDWIDTH, static_cast<WPARAM>(comboW), 0);
+    pLblLight->SetWindowPos(nullptr, padX, y2 + (comboH - lblH) / 2, maxLblW, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_light_mode_skin_combo.SetWindowPos(nullptr, padX + maxLblW + gapCol, y2, comboW, S(200), SWP_NOZORDER | SWP_NOACTIVATE);
+    m_light_mode_skin_combo.SendMessageW(CB_SETDROPPEDWIDTH, static_cast<WPARAM>(comboW), 0);
+    pClose->SetWindowPos(nullptr, actualW - padX - btnW, yBtn, btnW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
 

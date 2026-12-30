@@ -82,8 +82,8 @@ void CMetricsMonitorApp::LoadConfig()
     m_general_data.cpu_core_name = ini.GetString(L"general", L"cpu_core_name", L"Core Average");
     m_general_data.hardware_monitor_item = ini.GetInt(L"general", L"hardware_monitor_item", HI_CPU | HI_GPU | HI_HDD | HI_MBD);
     m_general_data.close_button_exits_app = ini.GetBool(L"general", L"close_button_exits_app", false);
-    m_general_data.abbreviate_metric_names = ini.GetBool(L"general", L"abbreviate_metric_names", false);
-    m_general_data.abbreviate_taskbar_metric_names = ini.GetBool(L"task_bar", L"abbreviate_taskbar_texts", false);
+    m_general_data.abbreviate_metric_names = ini.GetBool(L"general", L"abbreviate_metric_names", true);
+    m_general_data.abbreviate_taskbar_metric_names = ini.GetBool(L"task_bar", L"abbreviate_taskbar_texts", true);
     m_general_data.backup_auto_enable = ini.GetBool(L"backup", L"backup_auto_enable", true);
     m_general_data.backup_interval_days = (std::max)(1, (std::min)(365, ini.GetInt(L"backup", L"backup_interval_days", 7)));
     m_general_data.backup_time_hour = (std::max)(0, (std::min)(23, ini.GetInt(L"backup", L"backup_time_hour", 12)));
@@ -153,6 +153,14 @@ void CMetricsMonitorApp::LoadConfig()
     m_cfg_data.skin_name_light_mode = ini.GetString(L"skins", L"skin_name_light_mode", L"Skin 01 (Blue)");
     if (m_cfg_data.skin_name_light_mode.empty())
         m_cfg_data.skin_name_light_mode = L"Skin 01 (Blue)";
+    m_cfg_data.skin_schedule_enable = ini.GetBool(L"skins", L"skin_schedule_enable", false);
+    m_cfg_data.skin_schedule_dark_hour = (std::max)(0, (std::min)(23, ini.GetInt(L"skins", L"skin_schedule_dark_hour", 18)));
+    m_cfg_data.skin_schedule_dark_min = (ini.GetInt(L"skins", L"skin_schedule_dark_min", 0) >= 30) ? 30 : 0;
+    m_cfg_data.skin_schedule_light_hour = (std::max)(0, (std::min)(23, ini.GetInt(L"skins", L"skin_schedule_light_hour", 6)));
+    m_cfg_data.skin_schedule_light_min = (ini.GetInt(L"skins", L"skin_schedule_light_min", 0) >= 30) ? 30 : 0;
+    // Mutual exclusivity: never let Windows theme auto-adapt conflict with scheduled switching
+    if (m_cfg_data.skin_schedule_enable && m_cfg_data.skin_auto_adapt)
+        m_cfg_data.skin_auto_adapt = false;
 
     m_cfg_data.m_notify_icon_selected = ini.GetInt(_T("config"), _T("notify_icon_selected"), m_cfg_data.m_dft_notify_icon);
     m_cfg_data.m_notify_icon_auto_adapt = ini.GetBool(_T("config"), _T("notify_icon_auto_adapt"), true);
@@ -375,6 +383,11 @@ void CMetricsMonitorApp::SaveConfig()
     ini.WriteBool(L"skins", L"skin_auto_adapt", m_cfg_data.skin_auto_adapt);
     ini.WriteString(L"skins", L"skin_name_dark_mode", m_cfg_data.skin_name_dark_mode);
     ini.WriteString(L"skins", L"skin_name_light_mode", m_cfg_data.skin_name_light_mode);
+    ini.WriteBool(L"skins", L"skin_schedule_enable", m_cfg_data.skin_schedule_enable);
+    ini.WriteInt(L"skins", L"skin_schedule_dark_hour", m_cfg_data.skin_schedule_dark_hour);
+    ini.WriteInt(L"skins", L"skin_schedule_dark_min", m_cfg_data.skin_schedule_dark_min);
+    ini.WriteInt(L"skins", L"skin_schedule_light_hour", m_cfg_data.skin_schedule_light_hour);
+    ini.WriteInt(L"skins", L"skin_schedule_light_min", m_cfg_data.skin_schedule_light_min);
 
     ini.WriteInt(L"config", L"notify_icon_selected", m_cfg_data.m_notify_icon_selected);
     ini.WriteBool(L"config", L"notify_icon_auto_adapt", m_cfg_data.m_notify_icon_auto_adapt);

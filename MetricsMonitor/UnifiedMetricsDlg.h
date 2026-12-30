@@ -26,6 +26,7 @@ namespace UnifiedMetricsDlg
     constexpr UINT IDC_UM_RESET    = 0x7905;
     constexpr UINT IDC_UM_CLOSE    = 0x7906;
     constexpr UINT IDC_UM_EDIT     = 0x7907;
+    constexpr UINT IDC_UM_BOLD     = 0x7908;
     constexpr UINT_PTR TIMER_UM_PULSE = 0x7911;
 
     struct State
@@ -34,6 +35,7 @@ namespace UnifiedMetricsDlg
         HWND hWnd{ nullptr };
         HWND hGrid{ nullptr };
         HWND hChkAbbrev{ nullptr };
+        HWND hChkBold{ nullptr };
         HWND hBtnUp{ nullptr };
         HWND hBtnDown{ nullptr };
         HWND hBtnReset{ nullptr };
@@ -412,6 +414,26 @@ namespace UnifiedMetricsDlg
             ::InvalidateRect(st.hGrid, nullptr, FALSE);
     }
 
+    inline void RepaintColorOnly(bool isDesktop)
+    {
+        State& cur = GetState(isDesktop);
+        if (cur.hGrid && ::IsWindow(cur.hGrid))
+            ::InvalidateRect(cur.hGrid, nullptr, FALSE);
+        if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+        {
+            if (isDesktop)
+            {
+                pMain->Invalidate(FALSE);
+                pMain->UpdateWindow();
+            }
+            else if (CTaskBarDlg* pTB = pMain->GetTaskbarWindow())
+            {
+                pTB->Invalidate(FALSE);
+                pTB->UpdateWindow();
+            }
+        }
+    }
+
     inline void PickColor(State& st, int row, bool isValueCol)
     {
         if (row < 0 || row >= static_cast<int>(st.items.size()) || !st.hWnd || !::IsWindow(st.hWnd))
@@ -421,42 +443,84 @@ namespace UnifiedMetricsDlg
         COLORREF curLbl = RGB(255, 255, 255), curVal = RGB(255, 255, 255);
         GetItemColors(st, item, curLbl, curVal);
         COLORREF startClr = isValueCol ? curVal : curLbl;
+        COLORREF companionClr = isValueCol ? curLbl : curVal;
+
+        // Snapshot committed state: hover previews revert cleanly on Close, clicks commit immediately
+        struct Snap {
+            bool spec;
+            std::map<CommonDisplayItem, COLORREF> mainLbl;
+            std::map<CommonDisplayItem, COLORREF> mainVal;
+            std::map<CommonDisplayItem, TaskbarItemColor> tbClr;
+        };
+        auto committed = std::make_shared<Snap>();
+        committed->spec = isDesktop ? theApp.m_main_wnd_data.specify_each_item_color : theApp.m_taskbar_data.specify_each_item_color;
+        committed->mainLbl = theApp.m_main_wnd_data.text_colors;
+        committed->mainVal = theApp.m_main_wnd_data.text_value_colors;
+        committed->tbClr = theApp.m_taskbar_data.text_colors;
+
+        auto applyInMemory = [isDesktop, item, isValueCol](COLORREF clr) {
+            State& cur = GetState(isDesktop);
+            if (!cur.hWnd || !::IsWindow(cur.hWnd))
+                return;
+            if (isDesktop)
+            {
+                theApp.m_main_wnd_data.specify_each_item_color = true;
+                for (const auto& it : cur.items)
+                {
+                    if (theApp.m_main_wnd_data.text_colors.find(it) == theApp.m_main_wnd_data.text_colors.end())
+                        theApp.m_main_wnd_data.text_colors[it] = RGB(255, 255, 255);
+                    if (theApp.m_main_wnd_data.text_value_colors.find(it) == theApp.m_main_wnd_data.text_value_colors.end())
+                        theApp.m_main_wnd_data.text_value_colors[it] = theApp.m_main_wnd_data.text_colors[it];
+                }
+                if (isValueCol)
+                    theApp.m_main_wnd_data.text_value_colors[item] = clr;
+                else
+                    theApp.m_main_wnd_data.text_colors[item] = clr;
+            }
+            else
+            {
+                theApp.m_taskbar_data.specify_each_item_color = true;
+                for (const auto& it : cur.items)
+                {
+                    if (theApp.m_taskbar_data.text_colors.find(it) == theApp.m_taskbar_data.text_colors.end())
+                        theApp.m_taskbar_data.text_colors[it] = TaskbarItemColor{ RGB(255, 255, 255), RGB(255, 255, 255) };
+                }
+                if (isValueCol)
+                    theApp.m_taskbar_data.text_colors[item].value = clr;
+                else
+                    theApp.m_taskbar_data.text_colors[item].label = clr;
+            }
+            RepaintColorOnly(isDesktop);
+        };
+
         CMFCColorDialogEx::OpenModeless(startClr, st.hWnd,
-            [isDesktop, item, isValueCol](COLORREF picked) {
+            [isDesktop, applyInMemory, committed](COLORREF picked) {
                 State& cur = GetState(isDesktop);
                 if (!cur.hWnd || !::IsWindow(cur.hWnd))
                     return;
+                applyInMemory(picked);
+                SyncLive(cur, isDesktop);
+                committed->spec = isDesktop ? theApp.m_main_wnd_data.specify_each_item_color : theApp.m_taskbar_data.specify_each_item_color;
+                committed->mainLbl = theApp.m_main_wnd_data.text_colors;
+                committed->mainVal = theApp.m_main_wnd_data.text_value_colors;
+                committed->tbClr = theApp.m_taskbar_data.text_colors;
+            },
+            [isDesktop, committed]() {
                 if (isDesktop)
                 {
-                    theApp.m_main_wnd_data.specify_each_item_color = true;
-                    for (const auto& it : cur.items)
-                    {
-                        if (theApp.m_main_wnd_data.text_colors.find(it) == theApp.m_main_wnd_data.text_colors.end())
-                            theApp.m_main_wnd_data.text_colors[it] = RGB(255, 255, 255);
-                        if (theApp.m_main_wnd_data.text_value_colors.find(it) == theApp.m_main_wnd_data.text_value_colors.end())
-                            theApp.m_main_wnd_data.text_value_colors[it] = theApp.m_main_wnd_data.text_colors[it];
-                    }
-                    if (isValueCol)
-                        theApp.m_main_wnd_data.text_value_colors[item] = picked;
-                    else
-                        theApp.m_main_wnd_data.text_colors[item] = picked;
-                    SyncLive(cur, true);
+                    theApp.m_main_wnd_data.specify_each_item_color = committed->spec;
+                    theApp.m_main_wnd_data.text_colors = committed->mainLbl;
+                    theApp.m_main_wnd_data.text_value_colors = committed->mainVal;
                 }
                 else
                 {
-                    theApp.m_taskbar_data.specify_each_item_color = true;
-                    for (const auto& it : cur.items)
-                    {
-                        if (theApp.m_taskbar_data.text_colors.find(it) == theApp.m_taskbar_data.text_colors.end())
-                            theApp.m_taskbar_data.text_colors[it] = TaskbarItemColor{ RGB(255, 255, 255), RGB(255, 255, 255) };
-                    }
-                    if (isValueCol)
-                        theApp.m_taskbar_data.text_colors[item].value = picked;
-                    else
-                        theApp.m_taskbar_data.text_colors[item].label = picked;
-                    SyncLive(cur, false);
+                    theApp.m_taskbar_data.specify_each_item_color = committed->spec;
+                    theApp.m_taskbar_data.text_colors = committed->tbClr;
                 }
-            });
+                RepaintColorOnly(isDesktop);
+            },
+            companionClr,
+            applyInMemory);
     }
 
     inline void MoveSelectedRow(State& st, int delta)
@@ -510,6 +574,55 @@ namespace UnifiedMetricsDlg
         }
     }
 
+    inline void ToggleBold(State& st)
+    {
+        CommitInlineEdit(st, true);
+        bool checked = (st.hChkBold && ::SendMessageW(st.hChkBold, BM_GETCHECK, 0, 0) == BST_CHECKED);
+        if (st.isDesktop)
+        {
+            theApp.m_main_wnd_data.font.bold = checked;
+            CSkinManager::Instance().AddSkinSettingData(theApp.m_cfg_data.m_skin_name, theApp.m_main_wnd_data.ToSkinSettingData());
+            CSkinManager::Instance().Save();
+            HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+            if (hOpt != NULL && ::IsWindow(hOpt))
+            {
+                if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+                {
+                    pOpt->m_tab1_dlg.m_data.font.bold = checked;
+                    pOpt->SnapshotSavedData();
+                }
+            }
+            if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+            {
+                pMain->SetTextFont();
+                pMain->Invalidate(FALSE);
+                pMain->UpdateWindow();
+            }
+        }
+        else
+        {
+            theApp.m_taskbar_data.font.bold = checked;
+            HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+            if (hOpt != NULL && ::IsWindow(hOpt))
+            {
+                if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+                {
+                    pOpt->m_tab2_dlg.m_data.font.bold = checked;
+                    pOpt->SnapshotSavedData();
+                }
+            }
+            if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+            {
+                if (pMain->GetTaskbarWindow())
+                {
+                    pMain->GetTaskbarWindow()->SetTextFont();
+                    pMain->GetTaskbarWindow()->WidthChanged();
+                }
+            }
+        }
+        theApp.SaveConfig();
+    }
+
     inline void RestoreDefaults(State& st)
     {
         CommitInlineEdit(st, false);
@@ -517,17 +630,19 @@ namespace UnifiedMetricsDlg
         if (st.isDesktop)
         {
             theApp.m_cfg_data.m_widget_hidden_items.FromInt(0);
-            theApp.m_general_data.abbreviate_metric_names = false;
-            if (st.hChkAbbrev) ::SendMessageW(st.hChkAbbrev, BM_SETCHECK, BST_UNCHECKED, 0);
+            theApp.m_general_data.abbreviate_metric_names = true;
+            theApp.m_main_wnd_data.font.bold = false;
+            if (st.hChkAbbrev) ::SendMessageW(st.hChkAbbrev, BM_SETCHECK, BST_CHECKED, 0);
+            if (st.hChkBold) ::SendMessageW(st.hChkBold, BM_SETCHECK, BST_UNCHECKED, 0);
             if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
             {
-                pMain->ApplyMetricLabelMode(false);
                 for (const auto& it : st.items)
                 {
                     theApp.m_main_wnd_data.disp_str.Get(it) = it.DefaultString(true);
                     theApp.m_main_wnd_data.text_colors[it] = kWhite;
                     theApp.m_main_wnd_data.text_value_colors[it] = kWhite;
                 }
+                pMain->ApplyMetricLabelMode(false);
             }
             theApp.m_main_wnd_data.specify_each_item_color = true;
             SyncLive(st, true);
@@ -537,14 +652,21 @@ namespace UnifiedMetricsDlg
             theApp.m_taskbar_data.item_order.SetOrder(CTaskbarItemOrderHelper::GetDefaultItemOrder());
             theApp.m_taskbar_data.display_item = CTaskbarItemOrderHelper::GetDefaultDisplayItems();
             theApp.m_taskbar_data.plugin_display_item = StringSet();
-            theApp.m_general_data.abbreviate_taskbar_metric_names = false;
-            if (st.hChkAbbrev) ::SendMessageW(st.hChkAbbrev, BM_SETCHECK, BST_UNCHECKED, 0);
+            theApp.m_general_data.abbreviate_taskbar_metric_names = true;
+            theApp.m_taskbar_data.font.bold = false;
+            if (st.hChkAbbrev) ::SendMessageW(st.hChkAbbrev, BM_SETCHECK, BST_CHECKED, 0);
+            if (st.hChkBold) ::SendMessageW(st.hChkBold, BM_SETCHECK, BST_UNCHECKED, 0);
             CollectItems(st);
             for (const auto& it : st.items)
             {
                 theApp.m_taskbar_data.disp_str.Get(it) = it.DefaultString(false);
                 theApp.m_taskbar_data.text_colors[it] = TaskbarItemColor{ kWhite, kWhite };
             }
+            static const DisplayItem kTargets[] = {
+                TDI_TODAY_TRAFFIC, TDI_MEMORY, TDI_HDD_USAGE, TDI_HDD_TEMP, TDI_MAIN_BOARD_TEMP, TDI_CPU_FREQ
+            };
+            for (DisplayItem di : kTargets)
+                theApp.m_taskbar_data.disp_str.Get(CommonDisplayItem(di)) = LocalizedExtras::GetShortMetricLabel(di);
             theApp.m_taskbar_data.specify_each_item_color = true;
             UpdateOrderButtons(st);
             SyncLive(st, false);
@@ -952,10 +1074,17 @@ namespace UnifiedMetricsDlg
         // Action strip right below header banner
         int actY = st.topBandH + S(6);
         int chkH = S(22);
+        int nextChkX = padX;
         if (st.hChkAbbrev)
         {
             int chkW = (std::max)(S(80), DarkMode::MeasureControlTextWidth(st.hChkAbbrev) + S(28));
             ::SetWindowPos(st.hChkAbbrev, nullptr, padX, actY + (st.actionBandH - chkH) / 2, chkW, chkH, SWP_NOZORDER | SWP_NOACTIVATE);
+            nextChkX = padX + chkW + S(16);
+        }
+        if (st.hChkBold)
+        {
+            int boldW = (std::max)(S(72), DarkMode::MeasureControlTextWidth(st.hChkBold) + S(28));
+            ::SetWindowPos(st.hChkBold, nullptr, nextChkX, actY + (st.actionBandH - chkH) / 2, boldW, chkH, SWP_NOZORDER | SWP_NOACTIVATE);
         }
         if (!st.isDesktop && st.hBtnUp && st.hBtnDown)
         {
@@ -1139,6 +1268,12 @@ namespace UnifiedMetricsDlg
             bool ab = st.isDesktop ? theApp.m_general_data.abbreviate_metric_names : theApp.m_general_data.abbreviate_taskbar_metric_names;
             ::SendMessageW(st.hChkAbbrev, BM_SETCHECK, ab ? BST_CHECKED : BST_UNCHECKED, 0);
         }
+        if (st.hChkBold)
+        {
+            ::SetWindowTextW(st.hChkBold, LocalizedExtras::GetBoldShortLabel());
+            bool bld = st.isDesktop ? theApp.m_main_wnd_data.font.bold : theApp.m_taskbar_data.font.bold;
+            ::SendMessageW(st.hChkBold, BM_SETCHECK, bld ? BST_CHECKED : BST_UNCHECKED, 0);
+        }
         if (st.hBtnUp)
             ::SetWindowTextW(st.hBtnUp, StripAmp(theApp.m_str_table.LoadText(L"TXT_MOVE_UP_BUTTON")).c_str());
         if (st.hBtnDown)
@@ -1197,6 +1332,7 @@ namespace UnifiedMetricsDlg
             {
                 UINT id = LOWORD(wParam);
                 if (id == IDC_UM_ABBREV) { ToggleAbbreviate(*st); return 0; }
+                if (id == IDC_UM_BOLD)   { ToggleBold(*st); return 0; }
                 if (id == IDC_UM_UP)     { MoveSelectedRow(*st, -1); return 0; }
                 if (id == IDC_UM_DOWN)   { MoveSelectedRow(*st, +1); return 0; }
                 if (id == IDC_UM_RESET)  { RestoreDefaults(*st); return 0; }
@@ -1253,6 +1389,7 @@ namespace UnifiedMetricsDlg
                 st->hWnd = nullptr;
                 st->hGrid = nullptr;
                 st->hChkAbbrev = nullptr;
+                st->hChkBold = nullptr;
                 st->hBtnUp = nullptr;
                 st->hBtnDown = nullptr;
                 st->hBtnReset = nullptr;
@@ -1378,6 +1515,10 @@ namespace UnifiedMetricsDlg
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
             0, 0, 100, 22, st.hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(IDC_UM_ABBREV)),
             ::GetModuleHandleW(nullptr), nullptr);
+        st.hChkBold = ::CreateWindowExW(0, L"BUTTON", L"",
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
+            0, 0, 90, 22, st.hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(IDC_UM_BOLD)),
+            ::GetModuleHandleW(nullptr), nullptr);
         if (!isDesktop)
         {
             st.hBtnUp = ::CreateWindowExW(0, L"BUTTON", L"",
@@ -1405,12 +1546,14 @@ namespace UnifiedMetricsDlg
         if (st.hFont)
         {
             ::SendMessageW(st.hChkAbbrev, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
+            ::SendMessageW(st.hChkBold, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
             if (st.hBtnUp) ::SendMessageW(st.hBtnUp, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
             if (st.hBtnDown) ::SendMessageW(st.hBtnDown, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
             ::SendMessageW(st.hBtnReset, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
             ::SendMessageW(st.hBtnClose, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
         }
         DarkMode::ApplyToControl(st.hChkAbbrev);
+        DarkMode::ApplyToControl(st.hChkBold);
         if (st.hBtnUp) DarkMode::ApplyToControl(st.hBtnUp);
         if (st.hBtnDown) DarkMode::ApplyToControl(st.hBtnDown);
         DarkMode::ApplyToControl(st.hBtnReset);

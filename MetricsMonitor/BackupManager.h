@@ -614,7 +614,7 @@ namespace BackupManager
 
         std::wstring env;
         env += L"# MetricsMonitor V1.1.0 Full Configuration Backup (.zip)\r\n";
-        env += L"# Covers: widget (hidden items, reflow, corner/margin_mm, opacity, fonts, label/value colors, texts, skins), taskbar (order, texts, label/value colors, abbrev, fonts), general (notify_tip, backup, language, global_cfg.ini, plugins), history_traffic.dat\r\n";
+        env += L"# Covers: widget (hidden items, reflow, corner/margin_mm, opacity, fonts/bold, label/value colors, texts, skins), taskbar (order, texts, label/value colors, abbrev, fonts/bold), general (notify_tip, backup, language, global_cfg.ini, plugins), history_traffic.dat\r\n";
         env += L"MM_BACKUP_VERSION=\"1.1.0\"\r\n";
         env += L"MM_BACKUP_TIMESTAMP=\"" + std::wstring(tsHuman) + L"\"\r\n";
         env += L"MM_BACKUP_SCOPES=\"" + scopes + L"\"\r\n";

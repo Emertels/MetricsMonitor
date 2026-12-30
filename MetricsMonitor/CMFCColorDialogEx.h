@@ -17,7 +17,9 @@ public:
 		COLORREF clrInit,
 		HWND hOwner,
 		std::function<void(COLORREF)> onOk,
-		std::function<void()> onClose = nullptr);
+		std::function<void()> onClose = nullptr,
+		COLORREF companionColor = CLR_INVALID,
+		std::function<void(COLORREF)> onPreview = nullptr);
 	static void CloseActiveModeless();
 
 protected:

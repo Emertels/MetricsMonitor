@@ -3,6 +3,7 @@
 
 #include "stdafx.h"
 #include "CMFCColorDialogEx.h"
+#include "DarkColorDlg.h"
 #include "Common.h"
 #include "MetricsMonitor.h"
 
@@ -26,6 +27,7 @@ CMFCColorDialogEx::~CMFCColorDialogEx()
 
 void CMFCColorDialogEx::CloseActiveModeless()
 {
+	DarkColorDlg::CloseIfOpen();
 	if (s_active_modeless != nullptr)
 	{
 		CMFCColorDialogEx* pOld = s_active_modeless;
@@ -39,54 +41,13 @@ CMFCColorDialogEx* CMFCColorDialogEx::OpenModeless(
 	COLORREF clrInit,
 	HWND hOwner,
 	std::function<void(COLORREF)> onOk,
-	std::function<void()> onClose)
+	std::function<void()> onClose,
+	COLORREF companionColor,
+	std::function<void(COLORREF)> onPreview)
 {
-	CloseActiveModeless();
-
-	CWnd* pOwner = (hOwner && ::IsWindow(hOwner)) ? CWnd::FromHandle(hOwner) : nullptr;
-	auto* pDlg = new CMFCColorDialogEx(clrInit, 0, pOwner);
-	pDlg->m_modeless = true;
-	pDlg->m_owner_hwnd = (hOwner && ::IsWindow(hOwner)) ? hOwner : nullptr;
-	pDlg->m_on_ok = std::move(onOk);
-	pDlg->m_on_close = std::move(onClose);
-
-	if (!pDlg->Create(CMFCColorDialog::IDD, pOwner) || !::IsWindow(pDlg->GetSafeHwnd()))
-	{
-		delete pDlg;
-		return nullptr;
-	}
-	s_active_modeless = pDlg;
-
-	// Ensure owner window stays enabled and draggable in real time
-	if (pDlg->m_owner_hwnd && ::IsWindow(pDlg->m_owner_hwnd))
-	{
-		::EnableWindow(pDlg->m_owner_hwnd, TRUE);
-		CRect rcOwner{}, rcSelf{};
-		::GetWindowRect(pDlg->m_owner_hwnd, &rcOwner);
-		pDlg->GetWindowRect(&rcSelf);
-		HMONITOR hMon = ::MonitorFromWindow(pDlg->m_owner_hwnd, MONITOR_DEFAULTTONEAREST);
-		MONITORINFO mi{ sizeof(mi) };
-		RECT rcWork{ 0, 0, 1920, 1040 };
-		if (hMon && ::GetMonitorInfoW(hMon, &mi))
-			rcWork = mi.rcWork;
-		int w = rcSelf.Width();
-		int h = rcSelf.Height();
-		int x = rcOwner.right + 10;
-		if (x + w > rcWork.right - 8)
-			x = rcOwner.left - w - 10;
-		if (x < rcWork.left + 8)
-			x = rcWork.left + ((rcWork.right - rcWork.left) - w) / 2;
-		int y = rcOwner.top + (rcOwner.Height() - h) / 2;
-		if (y + h > rcWork.bottom - 8)
-			y = rcWork.bottom - 8 - h;
-		if (y < rcWork.top + 8)
-			y = rcWork.top + 8;
-		pDlg->SetWindowPos(nullptr, x, y, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
-	}
-
-	pDlg->ShowWindow(SW_SHOW);
-	pDlg->UpdateWindow();
-	return pDlg;
+	// Route all color picker invocations to our cohesive native Win32 dark modeless color studio
+	DarkColorDlg::OpenModeless(clrInit, hOwner, std::move(onOk), std::move(onClose), companionColor, std::move(onPreview));
+	return nullptr;
 }
 
 

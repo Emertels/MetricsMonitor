@@ -2250,13 +2250,16 @@ void CMetricsMonitorDlg::OnTimer(UINT_PTR nIDEvent)
                 }
             }
 
-            //Automatically switch skin based on dark/light mode
-            if (theApp.m_win_version.IsWindows10OrLater() && theApp.m_cfg_data.skin_auto_adapt)
+            //Automatically switch skin based on dark/light mode (only when scheduled switching is disabled)
+            if (theApp.m_win_version.IsWindows10OrLater() && theApp.m_cfg_data.skin_auto_adapt && !theApp.m_cfg_data.skin_schedule_enable)
             {
                 int skin_index = CSkinManager::Instance().FindSkinIndex(light_mode ? theApp.m_cfg_data.skin_name_light_mode : theApp.m_cfg_data.skin_name_dark_mode);
                 ApplySkin(skin_index);
             }
         }
+
+        // Automatically switch dark/light skin based on user-configured schedule (mutually exclusive with Windows theme)
+        CheckScheduledSkin();
 
         //Automatically set taskbar window background color based on taskbar color
         if (theApp.m_taskbar_data.auto_set_background_color && theApp.m_win_version.IsWindows8OrLater()
@@ -3213,6 +3216,27 @@ void CMetricsMonitorDlg::OnShowMainWnd()
 }
 
 
+void CMetricsMonitorDlg::CheckScheduledSkin()
+{
+    if (!theApp.m_cfg_data.skin_schedule_enable)
+        return;
+    std::time_t now = std::time(nullptr);
+    std::tm lt{};
+    localtime_s(&lt, &now);
+    int curMin = lt.tm_hour * 60 + lt.tm_min;
+    int darkMin = theApp.m_cfg_data.skin_schedule_dark_hour * 60 + theApp.m_cfg_data.skin_schedule_dark_min;
+    int lightMin = theApp.m_cfg_data.skin_schedule_light_hour * 60 + theApp.m_cfg_data.skin_schedule_light_min;
+    if (darkMin == lightMin)
+        return;
+    bool wantDark = (darkMin > lightMin)
+        ? (curMin >= darkMin || curMin < lightMin)
+        : (curMin >= darkMin && curMin < lightMin);
+    const std::wstring& targetName = wantDark ? theApp.m_cfg_data.skin_name_dark_mode : theApp.m_cfg_data.skin_name_light_mode;
+    int skinIdx = CSkinManager::Instance().FindSkinIndex(targetName);
+    if (skinIdx >= 0 && skinIdx != m_skin_selected)
+        ApplySkin(skinIdx, true);
+}
+
 void CMetricsMonitorDlg::OnChangeSkin()
 {
     HWND existing = CBaseDialog::GetUniqueHandel(_T("SkinDlg"));
@@ -3220,13 +3244,20 @@ void CMetricsMonitorDlg::OnChangeSkin()
     {
         ::ShowWindow(existing, SW_RESTORE);
         ::SetForegroundWindow(existing);
+        if (HWND hList = ::GetDlgItem(existing, IDC_LIST1))
+            ::SetFocus(hList);
         return;
     }
     CSkinDlg* pDlg = new CSkinDlg(CWnd::GetDesktopWindow());
     pDlg->SetModeless(true);
     pDlg->m_skin_selected = m_skin_selected;
     if (pDlg->Create(IDD_SKIN_DIALOG, CWnd::GetDesktopWindow()))
+    {
         pDlg->ShowWindow(SW_SHOW);
+        ::SetForegroundWindow(pDlg->GetSafeHwnd());
+        if (HWND hList = ::GetDlgItem(pDlg->GetSafeHwnd(), IDC_LIST1))
+            ::SetFocus(hList);
+    }
     else
         delete pDlg;
 }

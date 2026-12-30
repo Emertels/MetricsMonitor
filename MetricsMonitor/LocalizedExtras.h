@@ -1075,6 +1075,30 @@ namespace LocalizedExtras
         return L"Abbreviate";
     }
 
+    inline const wchar_t* GetBoldShortLabel()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR" || bcp == L"pt-PT") return L"Negrito";
+        if (bcp.rfind(L"es", 0) == 0) return L"Negrita";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Gras";
+        if (bcp.rfind(L"de", 0) == 0) return L"Fett";
+        if (bcp.rfind(L"it", 0) == 0) return L"Grassetto";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Vet";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Жирный";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Жирний";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Pogrubienie";
+        if (bcp.rfind(L"tr", 0) == 0) return L"Kalın";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Félkövér";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Krepko";
+        if (bcp.rfind(L"he", 0) == 0) return L"מודגש";
+        if (bcp.rfind(L"vi", 0) == 0) return L"In đậm";
+        if (bcp.rfind(L"ja", 0) == 0) return L"太字";
+        if (bcp.rfind(L"ko", 0) == 0) return L"굵게";
+        if (bcp == L"zh-CN") return L"粗体";
+        if (bcp == L"zh-TW") return L"粗體";
+        return L"Bold";
+    }
+
     inline CString GetDisplayedMetricsTitle(bool is_desktop)
     {
         const std::wstring bcp = CurrentBcp47();
@@ -3541,5 +3565,203 @@ namespace LocalizedExtras
         if (bcp == L"zh-CN") return L"提示：点击颜色可单独修改每一项。";
         if (bcp == L"zh-TW") return L"提示：點擊顏色可單獨修改每一項。";
         return L"Tip: Click a color to change each item individually.";
+    }
+
+    struct ColorPickerTexts
+    {
+        const wchar_t* title;
+        const wchar_t* tab_standard;
+        const wchar_t* tab_custom;
+        const wchar_t* lbl_colors;
+        const wchar_t* btn_select;
+        const wchar_t* lbl_new;
+        const wchar_t* lbl_current;
+        const wchar_t* lbl_hue;
+        const wchar_t* lbl_sat;
+        const wchar_t* lbl_lum;
+        const wchar_t* lbl_red;
+        const wchar_t* lbl_green;
+        const wchar_t* lbl_blue;
+        const wchar_t* lbl_hex;
+        const wchar_t* btn_close;
+        const wchar_t* tip_eyedropper;
+        const wchar_t* tip_auto_apply;
+    };
+
+    inline ColorPickerTexts GetColorPickerTexts()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return {
+            L"Cores", L"Padrão", L"Personalizado", L"Cores:", L"Selecionar...",
+            L"Nova", L"Atual", L"Matiz:", L"Sat.:", L"Lum.:",
+            L"Verm.:", L"Verde:", L"Azul:", L"HEX:", L"Fechar",
+            L"Clique na tela para capturar (Esc cancela)",
+            L"Dica: Passe o mouse para visualizar. Clique em uma cor para aplicar automaticamente e depois feche a janela."
+        };
+        if (bcp == L"pt-PT") return {
+            L"Cores", L"Padrão", L"Personalizado", L"Cores:", L"Selecionar...",
+            L"Nova", L"Atual", L"Matiz:", L"Sat.:", L"Lum.:",
+            L"Verm.:", L"Verde:", L"Azul:", L"HEX:", L"Fechar",
+            L"Clique no ecrã para capturar (Esc cancela)",
+            L"Dica: Passe o rato para pré-visualizar. Clique numa cor para aplicar automaticamente e depois feche a janela."
+        };
+        if (bcp.rfind(L"es", 0) == 0) return {
+            L"Colores", L"Estándar", L"Personalizado", L"Colores:", L"Seleccionar...",
+            L"Nuevo", L"Actual", L"Matiz:", L"Sat.:", L"Lum.:",
+            L"Rojo:", L"Verde:", L"Azul:", L"HEX:", L"Cerrar",
+            L"Haz clic en la pantalla para capturar (Esc cancela)",
+            L"Consejo: Pasa el ratón para previsualizar. Haz clic en un color para aplicar automáticamente y luego cierra."
+        };
+        if (bcp.rfind(L"fr", 0) == 0) return {
+            L"Couleurs", L"Standard", L"Personnalisé", L"Couleurs :", L"Sélectionner...",
+            L"Nouveau", L"Actuel", L"Teinte :", L"Sat. :", L"Lum. :",
+            L"Rouge :", L"Vert :", L"Bleu :", L"HEX :", L"Fermer",
+            L"Cliquez à l'écran pour capturer (Échap annule)",
+            L"Astuce : Survolez pour prévisualiser. Cliquez pour appliquer automatiquement puis fermez la fenêtre."
+        };
+        if (bcp.rfind(L"de", 0) == 0) return {
+            L"Farben", L"Standard", L"Benutzerdefiniert", L"Farben:", L"Auswählen...",
+            L"Neu", L"Aktuell", L"Farbton:", L"Sätt.:", L"Hell.:",
+            L"Rot:", L"Grün:", L"Blau:", L"HEX:", L"Schließen",
+            L"Auf Bildschirm klicken (Esc bricht ab)",
+            L"Tipp: Zum Vorschauen drüberfahren. Klicken übernimmt sofort; danach das Fenster schließen."
+        };
+        if (bcp.rfind(L"it", 0) == 0) return {
+            L"Colori", L"Standard", L"Personalizzato", L"Colori:", L"Seleziona...",
+            L"Nuovo", L"Attuale", L"Tinta:", L"Sat.:", L"Lum.:",
+            L"Rosso:", L"Verde:", L"Blu:", L"HEX:", L"Chiudi",
+            L"Fai clic sullo schermo per acquisire (Esc annulla)",
+            L"Suggerimento: Passa il mouse per l'anteprima. Fai clic per applicare subito e poi chiudi la finestra."
+        };
+        if (bcp.rfind(L"nl", 0) == 0) return {
+            L"Kleuren", L"Standaard", L"Aangepast", L"Kleuren:", L"Selecteren...",
+            L"Nieuw", L"Huidig", L"Tint:", L"Verz.:", L"Helder.:",
+            L"Rood:", L"Groen:", L"Blauw:", L"HEX:", L"Sluiten",
+            L"Klik op het scherm om te kiezen (Esc annuleert)",
+            L"Tip: Beweeg voor voorbeeld. Klik op een kleur om direct toe te passen en sluit daarna het venster."
+        };
+        if (bcp.rfind(L"ru", 0) == 0) return {
+            L"Цвета", L"Обычные", L"Спектр", L"Цвета:", L"Выбрать...",
+            L"Новый", L"Текущий", L"Оттенок:", L"Насыщ.:", L"Яркость:",
+            L"Красный:", L"Зелёный:", L"Синий:", L"HEX:", L"Закрыть",
+            L"Щёлкните на экране для выбора (Esc — отмена)",
+            L"Совет: Наведите курсор для предпросмотра. Нажмите на цвет для автоприменения и закройте окно."
+        };
+        if (bcp.rfind(L"uk", 0) == 0) return {
+            L"Кольори", L"Стандартні", L"Власні", L"Кольори:", L"Вибрати...",
+            L"Новий", L"Поточний", L"Відтінок:", L"Насич.:", L"Яскрав.:",
+            L"Червоний:", L"Зелений:", L"Синій:", L"HEX:", L"Закрити",
+            L"Клацніть на екрані для вибору (Esc — скасувати)",
+            L"Порада: Наведіть курсор для перегляду. Натисніть для автозастосування й потім закрийте вікно."
+        };
+        if (bcp.rfind(L"pl", 0) == 0) return {
+            L"Kolory", L"Standardowe", L"Niestandardowe", L"Kolory:", L"Wybierz...",
+            L"Nowy", L"Bieżący", L"Odcień:", L"Nasyc.:", L"Jasn.:",
+            L"Czerw.:", L"Ziel.:", L"Nieb.:", L"HEX:", L"Zamknij",
+            L"Kliknij na ekranie, aby pobrać (Esc anuluje)",
+            L"Wskazówka: Najedź, aby podejrzeć. Kliknij kolor, aby zastosować od razu, a potem zamknij okno."
+        };
+        if (bcp.rfind(L"tr", 0) == 0) return {
+            L"Renkler", L"Standart", L"Özel", L"Renkler:", L"Seç...",
+            L"Yeni", L"Mevcut", L"Ton:", L"Doyg.:", L"Parl.:",
+            L"Kırm.:", L"Yeşil:", L"Mavi:", L"HEX:", L"Kapat",
+            L"Almak için ekrana tıklayın (Esc iptal eder)",
+            L"İpucu: Önizlemek için üzerine gelin. Otomatik uygulamak için tıklayın, ardından pencereyi kapatın."
+        };
+        if (bcp.rfind(L"hu", 0) == 0) return {
+            L"Színek", L"Szokásos", L"Egyéni", L"Színek:", L"Kiválasztás...",
+            L"Új", L"Jelenlegi", L"Árny.:", L"Telít.:", L"Fény.:",
+            L"Vörös:", L"Zöld:", L"Kék:", L"HEX:", L"Bezárás",
+            L"Kattintson a képernyőre (Esc megszakítja)",
+            L"Tipp: Mutasson rá az előnézethez. Kattintson az azonnali alkalmazáshoz, majd zárja be az ablakot."
+        };
+        if (bcp.rfind(L"sl", 0) == 0) return {
+            L"Barve", L"Standardne", L"Po meri", L"Barve:", L"Izberi...",
+            L"Nova", L"Trenutna", L"Odtenek:", L"Nasič.:", L"Svetl.:",
+            L"Rdeča:", L"Zelena:", L"Modra:", L"HEX:", L"Zapri",
+            L"Kliknite zaslon za zajem (Esc prekliče)",
+            L"Nasvet: Premaknite miško za predogled. Kliknite za samodejno uporabo in nato zaprite okno."
+        };
+        if (bcp.rfind(L"he", 0) == 0) return {
+            L"צבעים", L"רגיל", L"מותאם אישית", L"צבעים:", L"בחר...",
+            L"חדש", L"נוכחי", L"גוון:", L"רוויה:", L"בהירות:",
+            L"אדום:", L"ירוק:", L"כחול:", L"HEX:", L"סגור",
+            L"לחץ על המסך לדגימה (Esc מבטל)",
+            L"טיפ: רחף לתצוגה מקדימה. לחץ על צבע להחלה אוטומטית ולאחר מכן סגור את החלון."
+        };
+        if (bcp.rfind(L"vi", 0) == 0) return {
+            L"Màu sắc", L"Tiêu chuẩn", L"Tùy chỉnh", L"Màu sắc:", L"Chọn...",
+            L"Mới", L"Hiện tại", L"Sắc độ:", L"Bão hòa:", L"Độ sáng:",
+            L"Đỏ:", L"Lục:", L"Lam:", L"HEX:", L"Đóng",
+            L"Nhấp lên màn hình để lấy màu (Esc hủy)",
+            L"Mẹo: Di chuột để xem trước. Nhấp vào màu để áp dụng tự động rồi đóng cửa sổ."
+        };
+        if (bcp.rfind(L"ja", 0) == 0) return {
+            L"色", L"標準", L"ユーザー設定", L"色:", L"スポイト...",
+            L"新しい色", L"現在の色", L"色相:", L"彩度:", L"輝度:",
+            L"赤:", L"緑:", L"青:", L"HEX:", L"閉じる",
+            L"画面をクリックして色を取得 (Esc で中止)",
+            L"ヒント: カーソルを合わせるとプレビュー、クリックで自動適用されます。完了後に閉じてください。"
+        };
+        if (bcp.rfind(L"ko", 0) == 0) return {
+            L"색상", L"표준", L"사용자 지정", L"색상:", L"선택...",
+            L"새 색", L"현재 색", L"색조:", L"채도:", L"명도:",
+            L"빨강:", L"녹색:", L"파랑:", L"HEX:", L"닫기",
+            L"화면을 클릭해 색상 추출 (Esc 취소)",
+            L"팁: 마우스를 올리면 미리 보기, 클릭하면 자동 적용됩니다. 적용 후 창을 닫으세요."
+        };
+        if (bcp == L"zh-CN") return {
+            L"颜色", L"标准", L"自定义", L"颜色:", L"吸管...",
+            L"新建", L"当前", L"色调:", L"饱和度:", L"亮度:",
+            L"红:", L"绿:", L"蓝:", L"HEX:", L"关闭",
+            L"点击屏幕取色（按 Esc 取消）",
+            L"提示：悬停可实时预览，点击颜色即自动应用，完成后关闭窗口即可。"
+        };
+        if (bcp == L"zh-TW") return {
+            L"色彩", L"標準", L"自訂", L"色彩:", L"選取...",
+            L"新色彩", L"目前", L"色相:", L"飽和度:", L"亮度:",
+            L"紅:", L"綠:", L"藍:", L"HEX:", L"關閉",
+            L"點擊畫面取色（按 Esc 取消）",
+            L"提示：懸停可即時預覽，點擊色彩即自動套用，完成後關閉視窗即可。"
+        };
+        return {
+            L"Colors", L"Standard", L"Custom", L"Colors:", L"Select...",
+            L"New", L"Current", L"Hue:", L"Sat.:", L"Lum.:",
+            L"Red:", L"Green:", L"Blue:", L"HEX:", L"Close",
+            L"Click anywhere on screen to pick (Esc cancels)",
+            L"Tip: Hover to preview live. Click a color to apply automatically, then close the window."
+        };
+    }
+
+    struct SkinScheduleTexts
+    {
+        const wchar_t* chk_schedule;
+        const wchar_t* lbl_dark_at;
+        const wchar_t* lbl_light_at;
+    };
+
+    inline SkinScheduleTexts GetSkinScheduleTexts()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return { L"Alternar conforme o horário desejado", L"Escura:", L"Clara:" };
+        if (bcp == L"pt-PT") return { L"Alternar conforme o horário pretendido", L"Escura:", L"Clara:" };
+        if (bcp.rfind(L"es", 0) == 0) return { L"Cambiar según el horario deseado", L"Oscuro:", L"Claro:" };
+        if (bcp.rfind(L"fr", 0) == 0) return { L"Changer selon l'horaire souhaité", L"Sombre :", L"Clair :" };
+        if (bcp.rfind(L"de", 0) == 0) return { L"Nach gewünschter Uhrzeit wechseln", L"Dunkel:", L"Hell:" };
+        if (bcp.rfind(L"it", 0) == 0) return { L"Cambia in base all'orario desiderato", L"Scuro:", L"Chiaro:" };
+        if (bcp.rfind(L"nl", 0) == 0) return { L"Wisselen op gewenst tijdstip", L"Donker:", L"Licht:" };
+        if (bcp.rfind(L"ru", 0) == 0) return { L"Переключать по расписанию", L"Тёмный:", L"Светлый:" };
+        if (bcp.rfind(L"uk", 0) == 0) return { L"Перемикати за розкладом", L"Темний:", L"Світлий:" };
+        if (bcp.rfind(L"pl", 0) == 0) return { L"Przełączaj według wybranej godziny", L"Ciemny:", L"Jasny:" };
+        if (bcp.rfind(L"tr", 0) == 0) return { L"İstenen saate göre değiştir", L"Koyu:", L"Açık:" };
+        if (bcp.rfind(L"hu", 0) == 0) return { L"Váltás megadott időpont szerint", L"Sötét:", L"Világos:" };
+        if (bcp.rfind(L"sl", 0) == 0) return { L"Preklopi ob želenem času", L"Temno:", L"Svetlo:" };
+        if (bcp.rfind(L"he", 0) == 0) return { L"החלף לפי שעה מוגדרת", L"כהה:", L"בהיר:" };
+        if (bcp.rfind(L"vi", 0) == 0) return { L"Chuyển theo khung giờ đã chọn", L"Tối:", L"Sáng:" };
+        if (bcp.rfind(L"ja", 0) == 0) return { L"指定した時刻で切り替える", L"ダーク:", L"ライト:" };
+        if (bcp.rfind(L"ko", 0) == 0) return { L"지정한 시간에 따라 전환", L"다크:", L"라이트:" };
+        if (bcp == L"zh-CN") return { L"按设定时间自动切换皮肤", L"深色:", L"浅色:" };
+        if (bcp == L"zh-TW") return { L"依設定時間自動切換面板", L"深色:", L"淺色:" };
+        return { L"Switch automatically by scheduled time", L"Dark:", L"Light:" };
     }
 }
