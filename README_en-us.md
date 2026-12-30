@@ -139,7 +139,7 @@ All **21 languages** maintain **440/440 exact key parity**, display their **nati
 3. Your Windows display language is detected automatically on first launch and can be changed live under **Options → General Settings → Language** without restarting.
 4. Right-click the floating window or tray icon to open **Options**, **Show Taskbar Window**, **Change Skin**, or **Historical Traffic Statistics**.
 
-> **Hardware monitoring notice:** temperature monitoring is disabled by default and uses `LibreHardwareMonitor 0.9.6.0`. Enable it only if needed under **Options → General Settings → Hardware Monitoring**.
+> **Hardware monitoring notice:** temperature monitoring (**CPU, GPU, Disk, and Motherboard**) is **enabled by default** using the bundled `LibreHardwareMonitor 0.9.6.0` library (Defender-clean, no legacy drivers; toggle it anytime under **Options → General Settings → Hardware Monitoring**).
 
 ---
 

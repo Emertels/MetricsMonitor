@@ -16,6 +16,7 @@ public:
     int GetDarkModeSkin() const { return m_dark_mode_skin; }
     int GetLightModeSkin() const { return m_light_mode_skin; }
     void SetApplyCallback(std::function<void(int, int)> cb) { m_apply_cb = std::move(cb); }
+    void SetAnchorWindow(HWND hAnchor) { m_anchor_hwnd = hAnchor; }
 
 // Dialog data
 #ifdef AFX_DESIGN_TIME
@@ -29,6 +30,8 @@ private:
     int m_dark_mode_skin{};
     int m_light_mode_skin{};
     std::function<void(int, int)> m_apply_cb;
+    HWND m_anchor_hwnd{};
+    void ApplyModularLayoutAndCenter();
 
 protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
@@ -39,5 +42,6 @@ protected:
 public:
     virtual BOOL OnInitDialog();
     virtual void OnOK();
+    virtual void RefreshLanguage() override;
     afx_msg void OnChangedLive();
 };

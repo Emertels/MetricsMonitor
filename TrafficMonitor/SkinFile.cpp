@@ -8,6 +8,7 @@
 #include "DrawCommonEx.h"
 #include "SkinManager.h"
 #include "DrawCommonHelper.h"
+#include "LocalizedExtras.h"
 
 
 CSkinFile::CSkinFile()
@@ -497,10 +498,53 @@ void CSkinFile::DrawPreview(CDC* pDC, CRect rect)
             draw.DrawBitmap(m_background_l, rect_l.TopLeft(), rect_l.Size());
         }
 
+        // Localize baked Memory header label (e.g., Skin 15) inside the preview too
+        if (m_layout_info.has_baked_memory_rect_l)
+        {
+            CRect rcMem = m_layout_info.baked_memory_rect_l;
+            rcMem.OffsetRect(m_preview_info.l_pos.x, m_preview_info.l_pos.y);
+            COLORREF bgSample = ::GetPixel(pDC->GetSafeHdc(), rcMem.left + 1, rcMem.top + 1);
+            if (bgSample == CLR_INVALID) bgSample = RGB(129, 185, 0);
+            bool useShort = (theApp.m_general_data.abbreviate_metric_names || m_layout_info.compact_text_toggle == 0);
+            std::wstring memLbl = useShort
+                ? LocalizedExtras::GetShortMetricLabel(TDI_MEMORY)
+                : CommonDisplayItem(TDI_MEMORY).DefaultString(true);
+            while (!memLbl.empty() && (memLbl.back() == L' ' || memLbl.back() == L':' || memLbl.back() == L'\xFF1A'))
+                memLbl.pop_back();
+            if (!memLbl.empty())
+            {
+                pDC->FillSolidRect(&rcMem, bgSample);
+                Gdiplus::Graphics g(pDC->GetSafeHdc());
+                g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+                g.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAliasGridFit);
+                Gdiplus::FontFamily ff(L"Segoe UI");
+                Gdiplus::REAL maxW = static_cast<Gdiplus::REAL>((std::max)(8, rcMem.Width() - 2));
+                Gdiplus::REAL fSz = static_cast<Gdiplus::REAL>(rcMem.Height()) * 0.68f;
+                if (fSz < 6.5f) fSz = 6.5f;
+                Gdiplus::StringFormat fmt;
+                fmt.SetAlignment(Gdiplus::StringAlignmentCenter);
+                fmt.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+                fmt.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+                while (fSz > 6.0f)
+                {
+                    Gdiplus::Font testF(&ff, fSz, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
+                    Gdiplus::RectF bound{};
+                    g.MeasureString(memLbl.c_str(), -1, &testF, Gdiplus::PointF(0, 0), &fmt, &bound);
+                    if (bound.Width <= maxW) break;
+                    fSz -= 0.5f;
+                }
+                Gdiplus::Font drawF(&ff, fSz, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
+                Gdiplus::SolidBrush fgBr(Gdiplus::Color(255, 255, 255, 255));
+                Gdiplus::RectF tr(static_cast<Gdiplus::REAL>(rcMem.left), static_cast<Gdiplus::REAL>(rcMem.top),
+                    static_cast<Gdiplus::REAL>(rcMem.Width()), static_cast<Gdiplus::REAL>(rcMem.Height()));
+                g.DrawString(memLbl.c_str(), -1, &drawF, tr, &fmt, &fgBr);
+            }
+        }
+
         std::set<CommonDisplayItem> all_skin_items;
         GetSkinDisplayItems(all_skin_items);
 
-        //Get display text for each item
+        //Get display text for each item always using the active UI language (never stale cached skin strings)
         std::map<DisplayItem, DrawStr> map_str;
         for (auto iter = all_skin_items.begin(); iter != all_skin_items.end(); ++iter)
         {
@@ -510,10 +554,12 @@ void CSkinFile::DrawPreview(CDC* pDC, CRect rect)
             draw_str.value = CommonDisplayItem(iter->ItemType()).GetItemValueSampleText(true);
             if (!m_layout_info.no_label)
             {
-                if (m_setting_data.disp_str.IsInvalid())
-                    draw_str.label = iter->DefaultString(true).c_str();
-                else
-                    draw_str.label = m_setting_data.disp_str.GetConst(*iter).c_str();
+                DisplayItem it = iter->ItemType();
+                bool isShortTarget = (it == TDI_MEMORY || it == TDI_HDD_TEMP || it == TDI_HDD_USAGE || it == TDI_MAIN_BOARD_TEMP);
+                std::wstring lbl = (theApp.m_general_data.abbreviate_metric_names && isShortTarget)
+                    ? LocalizedExtras::GetShortMetricLabel(it)
+                    : iter->DefaultString(true);
+                draw_str.label = lbl.c_str();
             }
             map_str[iter->ItemType()] = draw_str;
         }
@@ -656,13 +702,16 @@ void CSkinFile::DrawInfo(CDC* pDC, bool show_more_info)
             : (show_more_info ? m_background_png_l : m_background_png_s);
         gdiplus_drawer.DrawImage(background_image, CPoint(0, 0), rect.Size(), CDrawCommon::StretchMode::FILL);
 
-        // If skin declares baked_memory_rect_l and user selected Full Text, replace baked MEM with localized full name
-        if (show_more_info && m_layout_info.has_baked_memory_rect_l && !theApp.m_general_data.abbreviate_metric_names)
+        // Always localize baked Memory header text (e.g., Skin 15) across all 21 languages
+        if (show_more_info && m_layout_info.has_baked_memory_rect_l)
         {
             CRect rcMem = m_layout_info.baked_memory_rect_l;
             COLORREF bgSample = ::GetPixel(hdcMemory, rcMem.left + 1, rcMem.top + 1);
             if (bgSample == CLR_INVALID) bgSample = RGB(129, 185, 0);
-            std::wstring fullMem = CommonDisplayItem(TDI_MEMORY).DefaultString(true);
+            bool useShort = (theApp.m_general_data.abbreviate_metric_names || m_layout_info.compact_text_toggle == 0);
+            std::wstring fullMem = useShort
+                ? LocalizedExtras::GetShortMetricLabel(TDI_MEMORY)
+                : CommonDisplayItem(TDI_MEMORY).DefaultString(true);
             while (!fullMem.empty() && (fullMem.back() == L' ' || fullMem.back() == L':' || fullMem.back() == L'\xFF1A'))
                 fullMem.pop_back();
             if (!fullMem.empty())
@@ -723,14 +772,17 @@ void CSkinFile::DrawInfo(CDC* pDC, bool show_more_info)
         CImage& background_image{ show_more_info ? m_background_l : m_background_s };
         draw.DrawBitmap(background_image, CPoint(0, 0), CSize(layout.width, layout.height));
 
-        // If skin declares baked_memory_rect_l and user selected Full Text, replace baked MEM with localized full name
-        if (show_more_info && m_layout_info.has_baked_memory_rect_l && !theApp.m_general_data.abbreviate_metric_names)
+        // Always localize baked Memory header text (e.g., Skin 15) across all 21 languages
+        if (show_more_info && m_layout_info.has_baked_memory_rect_l)
         {
             CDC* pMemDC = draw_double_buffer.GetMemDC();
             CRect rcMem = m_layout_info.baked_memory_rect_l;
             COLORREF bgSample = ::GetPixel(pMemDC->GetSafeHdc(), rcMem.left + 1, rcMem.top + 1);
             if (bgSample == CLR_INVALID) bgSample = RGB(129, 185, 0);
-            std::wstring fullMem = CommonDisplayItem(TDI_MEMORY).DefaultString(true);
+            bool useShort = (theApp.m_general_data.abbreviate_metric_names || m_layout_info.compact_text_toggle == 0);
+            std::wstring fullMem = useShort
+                ? LocalizedExtras::GetShortMetricLabel(TDI_MEMORY)
+                : CommonDisplayItem(TDI_MEMORY).DefaultString(true);
             while (!fullMem.empty() && (fullMem.back() == L' ' || fullMem.back() == L':' || fullMem.back() == L'\xFF1A'))
                 fullMem.pop_back();
             if (!fullMem.empty())

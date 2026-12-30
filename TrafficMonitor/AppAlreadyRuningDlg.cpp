@@ -4,6 +4,7 @@
 #include "stdafx.h"
 #include "TrafficMonitor.h"
 #include "AppAlreadyRuningDlg.h"
+#include "DarkModeHelper.h"
 #include "afxdialogex.h"
 
 
@@ -33,6 +34,7 @@ CString CAppAlreadyRuningDlg::GetDialogName() const
 
 
 BEGIN_MESSAGE_MAP(CAppAlreadyRuningDlg, CBaseDialog)
+    ON_WM_CTLCOLOR()
     ON_WM_TIMER()
     ON_WM_DESTROY()
     ON_BN_CLICKED(IDC_EXIT_INST_BUTTON, &CAppAlreadyRuningDlg::OnBnClickedExitInstButton)
@@ -55,6 +57,17 @@ BOOL CAppAlreadyRuningDlg::OnInitDialog()
 
     return TRUE;  // return TRUE unless you set the focus to a control
                   // Exception: OCX property pages should return FALSE
+}
+
+HBRUSH CAppAlreadyRuningDlg::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
+{
+    if (nCtlColor == CTLCOLOR_STATIC)
+    {
+        pDC->SetTextColor(DarkMode::ACCENT_COLOR); // #60CDFF matching other headings
+        pDC->SetBkColor(DarkMode::BG_COLOR);
+        return DarkMode::GetBgBrush();
+    }
+    return CBaseDialog::OnCtlColor(pDC, pWnd, nCtlColor);
 }
 
 

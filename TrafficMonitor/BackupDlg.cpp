@@ -31,6 +31,8 @@ namespace
     constexpr UINT IDC_BK_BTN_RESTORE = 0x7913;
     constexpr UINT IDC_BK_BTN_FOLDER  = 0x7914;
     constexpr UINT IDC_BK_BTN_DELETE  = 0x7915;
+    constexpr UINT IDC_BK_LBL_SORT    = 0x7916;
+    constexpr UINT IDC_BK_CMB_SORT    = 0x7917;
 
     std::wstring FormatSizeKB(ULONGLONG bytes)
     {
@@ -77,6 +79,7 @@ BEGIN_MESSAGE_MAP(CBackupManagerDlg, CBaseDialog)
     ON_EN_CHANGE(IDC_BK_EDIT_HOUR, &CBackupManagerDlg::OnSettingsChanged)
     ON_EN_CHANGE(IDC_BK_EDIT_MIN, &CBackupManagerDlg::OnSettingsChanged)
     ON_EN_CHANGE(IDC_BK_EDIT_MAX, &CBackupManagerDlg::OnSettingsChanged)
+    ON_CBN_SELCHANGE(IDC_BK_CMB_SORT, &CBackupManagerDlg::OnCbnSelchangeSort)
 END_MESSAGE_MAP()
 
 void CBackupManagerDlg::OpenOrFocus()
@@ -139,7 +142,7 @@ BOOL CBackupManagerDlg::OnInitDialog()
     MONITORINFO mi{ sizeof(mi) };
     if (hMon && ::GetMonitorInfoW(hMon, &mi))
         rcWork = mi.rcWork;
-    int w = S(580), h = S(470);
+    int w = S(640), h = S(498);
     int x = rcWork.left + (rcWork.Width() - w) / 2;
     int y = rcWork.top + (rcWork.Height() - h) / 2;
     SetWindowPos(nullptr, x, y, w, h, SWP_NOZORDER);
@@ -174,6 +177,11 @@ void CBackupManagerDlg::BuildControls()
     m_chk_general.Create(tx.chk_general, chkStyle, z, this, IDC_BK_CHK_GENERAL);
     m_chk_history.Create(tx.chk_history, chkStyle, z, this, IDC_BK_CHK_HISTORY);
 
+    m_lbl_sort.Create(tx.lbl_sort, WS_CHILD | WS_VISIBLE | SS_RIGHT | SS_CENTERIMAGE, z, this, IDC_BK_LBL_SORT);
+    m_cmb_sort.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL, CRect(0, 0, 180, 140), this, IDC_BK_CMB_SORT);
+    m_cmb_sort.AddString(tx.sort_newest);
+    m_cmb_sort.AddString(tx.sort_oldest);
+
     m_list.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_BORDER | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS, z, this, IDC_BK_LIST);
     m_list.SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_LABELTIP);
     m_list.InsertColumn(0, tx.col_date, LVCFMT_LEFT, theApp.DPI(150));
@@ -190,7 +198,7 @@ void CBackupManagerDlg::BuildControls()
     CWnd* all[] = {
         &m_grp_schedule, &m_chk_auto, &m_lbl_days, &m_edit_days, &m_lbl_time, &m_edit_hour, &m_lbl_colon, &m_edit_min, &m_lbl_max, &m_edit_max,
         &m_grp_scope, &m_chk_main, &m_chk_taskbar, &m_chk_general, &m_chk_history,
-        &m_list, &m_lbl_status, &m_btn_create, &m_btn_restore, &m_btn_open_folder, &m_btn_delete, &m_btn_close
+        &m_lbl_sort, &m_cmb_sort, &m_list, &m_lbl_status, &m_btn_create, &m_btn_restore, &m_btn_open_folder, &m_btn_delete, &m_btn_close
     };
     for (CWnd* w : all)
     {
@@ -259,7 +267,15 @@ void CBackupManagerDlg::LayoutControls()
     m_chk_general.SetWindowPos(nullptr, pad + S(12), y + S(46), halfW, S(20), SWP_NOZORDER | SWP_NOACTIVATE);
     m_chk_history.SetWindowPos(nullptr, pad + S(20) + halfW, y + S(46), halfW, S(20), SWP_NOZORDER | SWP_NOACTIVATE);
 
-    y += scopeH + S(10);
+    y += scopeH + S(8);
+
+    // Sort toolbar row above backup list
+    int sortLblW = DarkMode::MeasureControlTextWidth(m_lbl_sort.GetSafeHwnd()) + S(8);
+    int sortCmbW = S(196);
+    int sortRowH = S(24);
+    m_cmb_sort.SetWindowPos(nullptr, rc.right - pad - sortCmbW, y, sortCmbW, S(140), SWP_NOZORDER | SWP_NOACTIVATE);
+    m_lbl_sort.SetWindowPos(nullptr, rc.right - pad - sortCmbW - S(6) - sortLblW, y + S(1), sortLblW, S(20), SWP_NOZORDER | SWP_NOACTIVATE);
+    y += sortRowH + S(6);
 
     // Action row + Close footer
     int btnH = S(26);
@@ -312,6 +328,8 @@ void CBackupManagerDlg::LoadSettingsToUI()
     m_chk_taskbar.SetCheck(gd.backup_scope_taskbar ? BST_CHECKED : BST_UNCHECKED);
     m_chk_general.SetCheck(gd.backup_scope_general ? BST_CHECKED : BST_UNCHECKED);
     m_chk_history.SetCheck(gd.backup_scope_history ? BST_CHECKED : BST_UNCHECKED);
+    if (::IsWindow(m_cmb_sort.GetSafeHwnd()))
+        m_cmb_sort.SetCurSel(gd.backup_sort_newest_first ? 0 : 1);
     m_loading = false;
 }
 
@@ -324,7 +342,12 @@ void CBackupManagerDlg::SaveSettingsFromUI()
     gd.backup_interval_days = ReadClampedInt(m_edit_days, 1, 365, 7);
     gd.backup_time_hour = ReadClampedInt(m_edit_hour, 0, 23, 12);
     gd.backup_time_min = ReadClampedInt(m_edit_min, 0, 59, 0);
-    gd.backup_max_count = ReadClampedInt(m_edit_max, 1, 50, 5);
+    gd.backup_max_count = ReadClampedInt(m_edit_max, 1, 50, 10);
+    if (::IsWindow(m_cmb_sort.GetSafeHwnd()))
+    {
+        int s = m_cmb_sort.GetCurSel();
+        if (s >= 0) gd.backup_sort_newest_first = (s == 0);
+    }
     gd.backup_scope_main = (m_chk_main.GetCheck() == BST_CHECKED);
     gd.backup_scope_taskbar = (m_chk_taskbar.GetCheck() == BST_CHECKED);
     gd.backup_scope_general = (m_chk_general.GetCheck() == BST_CHECKED);
@@ -371,9 +394,36 @@ namespace
     }
 }
 
+namespace
+{
+    std::wstring FormatLocalizedScopes(const std::wstring& rawScopes)
+    {
+        auto tx = LocalizedExtras::GetBackupTexts();
+        std::wstring out;
+        auto append = [&](const wchar_t* label) {
+            if (!out.empty()) out += L", ";
+            out += label;
+        };
+        size_t start = 0;
+        while (start <= rawScopes.size())
+        {
+            size_t comma = rawScopes.find(L',', start);
+            std::wstring tok = (comma == std::wstring::npos) ? rawScopes.substr(start) : rawScopes.substr(start, comma - start);
+            if (tok == L"main") append(tx.chk_main);
+            else if (tok == L"taskbar") append(tx.chk_taskbar);
+            else if (tok == L"general") append(tx.scope_general_short);
+            else if (tok == L"history") append(tx.chk_history);
+            else if (!tok.empty()) append(tok.c_str());
+            if (comma == std::wstring::npos) break;
+            start = comma + 1;
+        }
+        return out;
+    }
+}
+
 void CBackupManagerDlg::RefreshBackupList()
 {
-    m_entries = BackupManager::ListBackups();
+    m_entries = BackupManager::ListBackups(theApp.m_general_data.backup_sort_newest_first);
     m_list.SetRedraw(FALSE);
     m_list.DeleteAllItems();
     for (size_t i = 0; i < m_entries.size(); ++i)
@@ -381,7 +431,7 @@ void CBackupManagerDlg::RefreshBackupList()
         int row = static_cast<int>(i);
         std::wstring dispTime = FormatIsoTimestampLocalized(m_entries[i].timestamp);
         m_list.InsertItem(row, dispTime.c_str());
-        m_list.SetItemText(row, 1, m_entries[i].scopes.c_str());
+        m_list.SetItemText(row, 1, FormatLocalizedScopes(m_entries[i].scopes).c_str());
         m_list.SetItemText(row, 2, FormatSizeKB(m_entries[i].size_bytes).c_str());
     }
     m_list.SetRedraw(TRUE);
@@ -412,6 +462,11 @@ void CBackupManagerDlg::RefreshStatusLabel(const wchar_t* customMsg)
         st.wSecond = static_cast<WORD>(localTm.tm_sec);
         txt += FormatLocalizedDateTime(st);
     }
+    else if (!m_entries.empty())
+    {
+        const auto& newest = theApp.m_general_data.backup_sort_newest_first ? m_entries.front() : m_entries.back();
+        txt += FormatIsoTimestampLocalized(newest.timestamp);
+    }
     else
     {
         txt += tx.lbl_never;
@@ -424,11 +479,59 @@ void CBackupManagerDlg::OnSettingsChanged()
     SaveSettingsFromUI();
 }
 
+void CBackupManagerDlg::OnCbnSelchangeSort()
+{
+    SaveSettingsFromUI();
+    RefreshBackupList();
+}
+
 void CBackupManagerDlg::OnSize(UINT nType, int cx, int cy)
 {
     CBaseDialog::OnSize(nType, cx, cy);
     if (nType != SIZE_MINIMIZED)
         LayoutControls();
+}
+
+void CBackupManagerDlg::RefreshLanguage()
+{
+    auto tx = LocalizedExtras::GetBackupTexts();
+    SetWindowTextW(tx.dlg_title);
+    if (m_grp_schedule.GetSafeHwnd()) m_grp_schedule.SetWindowTextW(tx.grp_schedule);
+    if (m_chk_auto.GetSafeHwnd()) m_chk_auto.SetWindowTextW(tx.chk_auto);
+    if (m_lbl_days.GetSafeHwnd()) m_lbl_days.SetWindowTextW(tx.lbl_interval_days);
+    if (m_lbl_time.GetSafeHwnd()) m_lbl_time.SetWindowTextW(tx.lbl_time);
+    if (m_lbl_max.GetSafeHwnd()) m_lbl_max.SetWindowTextW(tx.lbl_max_count);
+    if (m_grp_scope.GetSafeHwnd()) m_grp_scope.SetWindowTextW(tx.grp_scope);
+    if (m_chk_main.GetSafeHwnd()) m_chk_main.SetWindowTextW(tx.chk_main);
+    if (m_chk_taskbar.GetSafeHwnd()) m_chk_taskbar.SetWindowTextW(tx.chk_taskbar);
+    if (m_chk_general.GetSafeHwnd()) m_chk_general.SetWindowTextW(tx.chk_general);
+    if (m_chk_history.GetSafeHwnd()) m_chk_history.SetWindowTextW(tx.chk_history);
+    if (m_lbl_sort.GetSafeHwnd()) m_lbl_sort.SetWindowTextW(tx.lbl_sort);
+    if (m_cmb_sort.GetSafeHwnd())
+    {
+        int sel = m_cmb_sort.GetCurSel();
+        m_cmb_sort.ResetContent();
+        m_cmb_sort.AddString(tx.sort_newest);
+        m_cmb_sort.AddString(tx.sort_oldest);
+        m_cmb_sort.SetCurSel(sel >= 0 ? sel : 0);
+    }
+    if (m_list.GetSafeHwnd())
+    {
+        LVCOLUMNW col{};
+        col.mask = LVCF_TEXT;
+        col.pszText = const_cast<LPWSTR>(tx.col_date);  m_list.SetColumn(0, &col);
+        col.pszText = const_cast<LPWSTR>(tx.col_scope); m_list.SetColumn(1, &col);
+        col.pszText = const_cast<LPWSTR>(tx.col_size);  m_list.SetColumn(2, &col);
+    }
+    if (m_btn_create.GetSafeHwnd()) m_btn_create.SetWindowTextW(tx.btn_create_now);
+    if (m_btn_restore.GetSafeHwnd()) m_btn_restore.SetWindowTextW(tx.btn_restore);
+    if (m_btn_open_folder.GetSafeHwnd()) m_btn_open_folder.SetWindowTextW(tx.btn_open_folder);
+    if (m_btn_delete.GetSafeHwnd()) m_btn_delete.SetWindowTextW(tx.btn_delete);
+    if (m_btn_close.GetSafeHwnd()) m_btn_close.SetWindowTextW(tx.btn_close);
+    LayoutControls();
+    RefreshBackupList();
+    RefreshStatusLabel();
+    Invalidate(TRUE);
 }
 
 void CBackupManagerDlg::OnBnClickedCreate()
@@ -479,12 +582,28 @@ void CBackupManagerDlg::OnBnClickedRestore()
         CCommon::SetThreadLanguage(theApp.m_str_table.GetLanguageInfo().language_id);
         theApp.ReloadMenusForLanguage();
 
-        for (const wchar_t* dlgName : { L"SetItemOrderDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_MainWnd", L"TaskbarColorDlg", L"MainWndColorDlg" })
+        for (const wchar_t* dlgName : { L"SetItemOrderDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_MainWnd", L"TaskbarColorDlg", L"MainWndColorDlg", L"SkinDlg" })
         {
             HWND hDlg = CBaseDialog::GetUniqueHandel(dlgName);
             if (hDlg != NULL && ::IsWindow(hDlg))
                 ::PostMessageW(hDlg, WM_CLOSE, 0, 0);
         }
+
+#ifndef WITHOUT_TEMPERATURE
+        if (theApp.m_general_data.hardware_monitor_item == 0)
+        {
+            CSingleLock sync(&theApp.m_minitor_lib_critical, TRUE);
+            theApp.m_pMonitor.reset();
+        }
+        else if (theApp.m_pMonitor != nullptr)
+        {
+            theApp.UpdateOpenHardwareMonitorEnableState();
+        }
+        else if (CTrafficMonitorDlg::Instance() != nullptr)
+        {
+            theApp.InitOpenHardwareLibInThread();
+        }
+#endif
 
         if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
         {
@@ -502,6 +621,8 @@ void CBackupManagerDlg::OnBnClickedRestore()
                 pMain->GetTaskbarWindow()->ApplySettings();
                 pMain->GetTaskbarWindow()->WidthChanged();
                 pMain->GetTaskbarWindow()->ApplyWindowTransparentColor();
+                pMain->GetTaskbarWindow()->Invalidate(FALSE);
+                pMain->GetTaskbarWindow()->UpdateWindow();
             }
             pMain->SetTextFont();
             pMain->Invalidate(FALSE);
@@ -520,6 +641,7 @@ void CBackupManagerDlg::OnBnClickedRestore()
             }
         }
         LoadSettingsToUI();
+        RefreshBackupList();
         RefreshStatusLabel(tx.msg_restored);
     }
     else
@@ -541,6 +663,7 @@ void CBackupManagerDlg::OnBnClickedDelete()
         return;
     BackupManager::DeleteBackup(m_entries[sel]);
     RefreshBackupList();
+    RefreshStatusLabel();
 }
 
 void CBackupManagerDlg::OnOK()

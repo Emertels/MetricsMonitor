@@ -20,9 +20,9 @@ Guia técnico completo para agentes de IA e mantenedores trabalharem com seguran
 ```text
 TrafficMonitor.sln
 ├── TrafficMonitor/            # Aplicação Win32/MFC principal (x64 Release)
-│   ├── DarkModeHelper.h       # Tema escuro nativo, divisórias #464646, títulos #60CDFF, banner Sobre v1.0.0, tooltips (#464646), ícones vetoriais (kind 0..8) e ApplyPairedMetricsWindowSizeAndCenter()
-│   ├── BackupManager.h        # Backup/restauração abrangente em .env (config-backup\backup.env + cópias datadas, global_cfg.ini, history_traffic.dat, plugins\*.{ini,cfg,xml,json}) + agendador
-│   ├── BackupDlg.h/.cpp       # Diálogo não-modal em memória (DLGTEMPLATE) para Backup... (4 escopos, frequência, horário, retenção, restauração seletiva)
+│   ├── DarkModeHelper.h       # Tema escuro nativo, divisórias #464646, títulos #60CDFF, banner Sobre v1.0.0, tooltips anti-pisca/double-buffered (`MeasureBulletTooltip`), ícones vetoriais (kind 0..11, incluindo eye-off) e ApplyPairedMetricsWindowSizeAndCenter()
+│   ├── BackupManager.h        # Backup/restauração abrangente em .env (config-backup\backup.env + cópias datadas, global_cfg.ini, history_traffic.dat, plugins\*.{ini,cfg,xml,json}, skins_*\), tamanho total real, ordenação e limpeza de [skin_*]
+│   ├── BackupDlg.h/.cpp       # Diálogo não-modal em memória (DLGTEMPLATE) para Backup... (4 escopos localizados, padrão 7d/12:00/10 backups, seletor Mais recentes/Mais antigos primeiro, restauração seletiva ao vivo)
 │   ├── TaskbarItemOrderHelper.* # Ordem padrão canônica kDefaultBuiltinOrder[] = { 0,1,12,10,2,4,3,9,5,6,8,7,11 } e 6 itens padrão (bitmask 119)
 │   ├── ColorSettingListCtrl.* # Clique único (NM_CLICK), cursor IDC_HAND somente em células de cor e destaque piscante SetFlashRow() (#60CDFF, 3 pulsos)
 │   ├── MainWndColorDlg.*      # Cores individuais da janela principal (clique único, IDC_HAND, Restaurar padrão branco, ReloadColors())
@@ -36,7 +36,7 @@ TrafficMonitor.sln
 │   ├── StrTable.h/.cpp        # Cascata de detecção do Windows, LCID exato + fallback primário, Reload() ao vivo
 │   ├── BaseDialog.h/.cpp      # Snapshot TXT_*, SetModeless(true), suporte a Enter em checkboxes/rádios e RefreshLanguage()
 │   ├── TabDlg.h/.cpp          # Páginas de aba com rolagem preservada, Enter em controles e hook PostResizeLayout()
-│   ├── OptionsDlg.h/.cpp      # Auto-save (400 ms), apenas OK, SnapshotSavedData(), WM_REFRESH_LANG_LIVE, 4ª aba Sobre
+│   ├── OptionsDlg.h/.cpp      # Auto-save (200 ms; imediato nos toggles de gráfico), apenas OK, SnapshotSavedData(), WM_REFRESH_LANG_LIVE, 4ª aba Sobre
 │   ├── MainWndSettingsDlg.*   # Seção Outras Funções (Trocar Skin, Trocar Ícone, Histórico, Plugins, Fechar, Reset de fábrica, Backup...), botão Textos das Métricas (kind 7)
 │   ├── TaskBarSettingsDlg.*   # Aparência e Layout, Métricas Exibidas primeiro / Textos das Métricas segundo (kind 7), fonte modular
 │   ├── SkinFile.h/.cpp        # Atributos opcionais compact_width, compact_x, supports_compact_text (-1/0/1) e baked_memory_rect_l
@@ -70,6 +70,7 @@ Pré-requisitos: Visual Studio 2022 / Build Tools (`v143` + ATL/MFC + C++/CLI), 
 ## 3. Paleta, padrões canônicos e invariantes de codificação
 
 - **Paleta (`DarkModeHelper.h`):** fundo `#202020` (`BG_COLOR`), controles `#2D2D2D` (`CTRL_BG_COLOR`), cabeçalhos/rodapé `#282828` (`HEADER_BG_COLOR`), bordas/divisórias/tooltips `#464646` (`BORDER_COLOR`), destaque/títulos/flash `#60CDFF` (`ACCENT_COLOR`/`LINK_COLOR`), texto primário `#F0F0F0`, desabilitado `#919191`.
+- **Monitoramento de hardware padrão:** `hardware_monitor_item` vem ativado por padrão com `HI_CPU | HI_GPU | HI_HDD | HI_MBD` (`15`), usando `LibreHardwareMonitorLib.dll 0.9.6.0` embutida (sem drivers legados, limpo no Defender).
 - **Ordem e itens padrão (barra de tarefas):** `kDefaultBuiltinOrder[] = { 0, 1, 12, 10, 2, 4, 3, 9, 5, 6, 8, 7, 11 }` (Upload, Download, Tráfego Total, Velocidade Total, Uso de CPU, Uso de GPU, Uso de Memória, Uso de Disco, Temperatura da CPU, Temperatura da GPU, Temperatura da Placa-mãe, Temperatura do Disco, Frequência da CPU). Os 6 itens marcados por padrão são `TDI_UP | TDI_DOWN | TDI_CPU | TDI_GPU_USAGE | TDI_CPU_TEMP | TDI_GPU_TEMP` (bitmask `119`). As 3 janelas usam `displayed_only = false` (nunca remover temperaturas ao resetar ou com monitoramento desligado), e `show_status_bar` / `show_netspeed_figure` vêm desativados por padrão (`false`).
 - **Seção `Outras Funções` (`MainWndSettingsDlg`):** grade 3×2 pareada com mesma largura/altura e ícones nas 7 opções — **Trocar Skin** / **Trocar Ícone**, **Histórico de Tráfego** / **Gerenciar Plugins**, **Restaurar padrões de fábrica** (`kind == 9`) / **Backup** (`kind == 8`), e **Botão fechar (`×`)** por último (`kind == 10`). `backup_auto_enable` vem ativado por padrão (`true`).
 - **Seção `Texto de Exibição` (`MainWndSettingsDlg`):** o botão `IDC_DISPLAY_TEXT_SETTING_BUTTON` é ocultado na aba **Janela Principal** (mantido na aba **Barra de Tarefas**) e as 4 caixas abaixo são alinhadas ao `rcBtn.top` de forma idempotente em `PostResizeLayout()`.
@@ -77,7 +78,7 @@ Pré-requisitos: Visual Studio 2022 / Build Tools (`v143` + ATL/MFC + C++/CLI), 
 - **Aviso de auto-save (`OptionsDlg`):** começa oculto, aparece por `5000 ms` (`TIMER_AUTO_SAVE_HIDE`) a cada salvamento efetivo e reinicia a contagem em novas alterações.
 - **Posição padrão e reset de fábrica:** `CTrafficMonitorDlg::MoveToDefaultCorner()` posiciona `Skin 00 (Default)` no canto inferior direito de `rcWork` com margem `theApp.DPI(38)` (~1 cm). Os handlers de reset chamam `CSkinManager::Instance().ClearSkinSettings()`, `ApplySkin(defaultSkin, false)` e `MoveToDefaultCorner()`.
 - **Cores padrão:** todas brancas `RGB(255,255,255)` tanto na barra de tarefas quanto na janela principal (ao marcar **Definir cor para cada item**, clicar em **Restaurar padrão da skin** ou usar **Restaurar padrão** em `MainWndColorDlg` / `TaskbarColorDlg`). `SkinFile.cpp` usa `.find()` com fallback branco (nunca `text_colors[item]`, que inseria preto `RGB(0,0,0)` em GPU/temperaturas ausentes), e `SkinManager.cpp` usa fallback branco em vez de `16384`.
-- **Skins padrão e compactas:** `Skin 00 (Default)` (padrão na inicialização/reset) e `Skin 01 (Blue)` usam `background.png` / `background_l.png` (`262 px` completo) e `background_compact.png` / `background_l_compact.png` (`232 px` abreviado). `Skin 14` = azul só de ícones (`no_text=1`); `Skin 15` = blocos `CPU`/`MEM` (`supports_compact_text=0`, `text_color=16777215`).
+- **Skins padrão e compactas:** `Skin 00 (Default)` (padrão na inicialização/reset, cor unificada `#F0F0F0` / `15790320`) e `Skin 01 (Blue)` (cor unificada `#8CE2FF` / `16769676`) exibem a linha superior em **`CPU | GPU | MEMÓRIA`** e usam `background.png` / `background_l.png` (`262 px` completo) e `background_compact.png` / `background_l_compact.png` (`232 px` abreviado). `Skin 14` = azul só de ícones (`no_text=1`); `Skin 15` = blocos `CPU`/`MEM` (`supports_compact_text=0`, `text_color=16777215`).
 - **Menus e ícones:** `Métricas Exibidas...` (`IDI_ITEM`) **sempre primeiro**, `Textos das Métricas...` (ícone lápis branco `CreateMonochromeMenuIcon(7, ...)`) **sempre segundo** e `Configurações de Cor da Janela...` (`IDI_TASKBAR_WINDOW`) **terceiro** no menu da barra de tarefas. `Backup...` usa `CreateMonochromeMenuIcon(8, ...)`. `Mostrar Widgets na Área de Trabalho` substitui *Mostrar Janela Principal*, e `Mostrar Métricas na Barra de Tarefas` / `Ocultar Métricas da Barra de Tarefas` alterna dinamicamente via `LocalizedExtras::GetTaskbarMetricsToggleText()`.
 
 | Arquivo(s) | Codificação / Quebra de linha | Regra invariante |

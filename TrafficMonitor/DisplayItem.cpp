@@ -302,6 +302,10 @@ CString CommonDisplayItem::GetItemValueSampleText(bool is_main_window) const
         case TDI_CPU:
             sample_str = _T("50 %");
             break;
+        case TDI_GPU_USAGE:
+        case TDI_HDD_USAGE:
+            sample_str = _T("50 %");
+            break;
         case TDI_MEMORY:
             sample_str = _T("51 %");
             break;

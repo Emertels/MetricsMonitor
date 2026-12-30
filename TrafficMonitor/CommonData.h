@@ -187,7 +187,7 @@ struct LanguageInfo
 struct MainConfigData
 {
     int m_transparency{ 100 };          //Window transparency
-    bool m_show_more_info{ false };     //Show more info
+    bool m_show_more_info{ true };      //Show more info (default: full widget including temperatures)
     bool m_show_task_bar_wnd{ false };  //Show taskbar window
     bool m_hide_main_window;            //Hide main window
     //bool m_tbar_show_cpu_memory;      //Show CPU and memory usage in the taskbar window
@@ -201,9 +201,9 @@ struct MainConfigData
 
     wstring m_skin_name;            //Selected skin name
 
-    bool skin_auto_adapt{ false };  //Automatically switch skin based on dark/light mode
-    wstring skin_name_light_mode;   //Skin name for light mode
-    wstring skin_name_dark_mode;    //Skin name for dark mode
+    bool skin_auto_adapt{ true };   //Automatically switch skin based on dark/light mode
+    wstring skin_name_light_mode{ L"Skin 01 (Blue)" };      //Skin name for light mode
+    wstring skin_name_dark_mode{ L"Skin 00 (Default)" };    //Skin name for dark mode
 
     int m_dft_notify_icon = 0;      //Default notification icon (used to distinguish win10 dark and light modes)
     int m_notify_icon_selected{};   //Notification area icon to display
@@ -393,13 +393,14 @@ struct GeneralSettingData
 
     std::wstring hard_disk_name;        //Name of the disk to monitor
     bool close_button_exits_app{ false }; // false: close Options back to system tray (default); true: exit app
-    bool abbreviate_metric_names{ false }; // false: full metric names; true: compact abbreviations (MEM, HDD, PL.M/MBD)
+    bool abbreviate_metric_names{ true };  // false: full metric names; true: compact abbreviations (MEM, HDD, PL.M/MBD)
     // Scheduled full-interface .env backup settings
     bool backup_auto_enable{ true };
     int backup_interval_days{ 7 };
     int backup_time_hour{ 12 };
     int backup_time_min{ 0 };
-    int backup_max_count{ 5 };
+    int backup_max_count{ 10 };
+    bool backup_sort_newest_first{ true };
     bool backup_scope_main{ true };
     bool backup_scope_taskbar{ true };
     bool backup_scope_general{ true };
@@ -407,7 +408,7 @@ struct GeneralSettingData
     __int64 backup_last_run_unix{ 0 };
     std::wstring cpu_core_name;         //Name of the CPU core to monitor
 
-    unsigned int hardware_monitor_item{};   //Which hardware components to monitor
+    unsigned int hardware_monitor_item{ HI_CPU | HI_GPU | HI_HDD | HI_MBD };   //Which hardware components to monitor (default: all 4 enabled via bundled LHM 0.9.6.0)
     bool IsHardwareEnable(HardwareItem item_type) const
     {
         return hardware_monitor_item & item_type;

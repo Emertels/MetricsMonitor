@@ -18,6 +18,7 @@ protected:
     virtual BOOL OnInitDialog() override;
     virtual void OnCancel() override;
     virtual void OnOK() override;
+    virtual void RefreshLanguage() override;
 
     void BuildControls();
     void LoadSettingsToUI();
@@ -43,6 +44,8 @@ protected:
     CButton m_chk_general;
     CButton m_chk_history;
 
+    CStatic m_lbl_sort;
+    CComboBox m_cmb_sort;
     CListCtrl m_list;
     CStatic m_lbl_status;
     CButton m_btn_create;
@@ -61,5 +64,6 @@ public:
     afx_msg void OnBnClickedOpenFolder();
     afx_msg void OnBnClickedDelete();
     afx_msg void OnSettingsChanged();
+    afx_msg void OnCbnSelchangeSort();
     afx_msg void OnSize(UINT nType, int cx, int cy);
 };

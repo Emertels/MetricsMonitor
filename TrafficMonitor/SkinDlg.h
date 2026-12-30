@@ -25,6 +25,7 @@ public:
 
     const CSkinFile& GetSkinData() const { return m_skin_data; }
     void SyncCompactCheckbox();
+    virtual void RefreshLanguage() override;
 
 protected:
     virtual CString GetDialogName() const override;

@@ -864,6 +864,8 @@ void CTaskBarSettingsDlg::OnBnClickedShowStatusBarCheck()
     // TODO: Add control notification handler code here
     m_data.show_status_bar = (((CButton*)GetDlgItem(IDC_SHOW_STATUS_BAR_CHECK))->GetCheck() != 0);
     EnableControl();
+    if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(GetParentWindow()))
+        pOpt->AutoSaveIfChanged(false);
 }
 
 
@@ -937,11 +939,15 @@ void CTaskBarSettingsDlg::OnBnClickedBrowseButton()
 void CTaskBarSettingsDlg::OnBnClickedCMGraphPLOTRadio()
 {
     m_data.cm_graph_type = true;
+    if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(GetParentWindow()))
+        pOpt->AutoSaveIfChanged(false);
 }
 
 void CTaskBarSettingsDlg::OnBnClickedCMGraphBarRadio()
 {
     m_data.cm_graph_type = false;
+    if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(GetParentWindow()))
+        pOpt->AutoSaveIfChanged(false);
 }
 
 
@@ -1048,6 +1054,8 @@ void CTaskBarSettingsDlg::OnBnClickedShowDashedBox()
 {
     // TODO: Add control notification handler code here
     m_data.show_graph_dashed_box = (IsDlgButtonChecked(IDC_SHOW_DASHED_BOX) != 0);
+    if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(GetParentWindow()))
+        pOpt->AutoSaveIfChanged(false);
 }
 
 
@@ -1140,6 +1148,8 @@ void CTaskBarSettingsDlg::OnBnClickedShowNetSpeedFigureCheck()
 {
     m_data.show_netspeed_figure = (IsDlgButtonChecked(IDC_SHOW_NET_SPEED_FIGURE_CHECK) != 0);
     EnableControl();
+    if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(GetParentWindow()))
+        pOpt->AutoSaveIfChanged(false);
 }
 
 

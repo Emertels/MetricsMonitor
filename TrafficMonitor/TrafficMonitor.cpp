@@ -79,14 +79,15 @@ void CTrafficMonitorApp::LoadConfig()
         m_general_data.monitor_time_span = 1000;
     m_general_data.hard_disk_name = ini.GetString(L"general", L"hard_disk_name", L"");
     m_general_data.cpu_core_name = ini.GetString(L"general", L"cpu_core_name", L"Core Average");
-    m_general_data.hardware_monitor_item = ini.GetInt(L"general", L"hardware_monitor_item", 0);
+    m_general_data.hardware_monitor_item = ini.GetInt(L"general", L"hardware_monitor_item", HI_CPU | HI_GPU | HI_HDD | HI_MBD);
     m_general_data.close_button_exits_app = ini.GetBool(L"general", L"close_button_exits_app", false);
-    m_general_data.abbreviate_metric_names = ini.GetBool(L"general", L"abbreviate_metric_names", false);
+    m_general_data.abbreviate_metric_names = ini.GetBool(L"general", L"abbreviate_metric_names", true);
     m_general_data.backup_auto_enable = ini.GetBool(L"backup", L"backup_auto_enable", true);
     m_general_data.backup_interval_days = (std::max)(1, (std::min)(365, ini.GetInt(L"backup", L"backup_interval_days", 7)));
     m_general_data.backup_time_hour = (std::max)(0, (std::min)(23, ini.GetInt(L"backup", L"backup_time_hour", 12)));
     m_general_data.backup_time_min = (std::max)(0, (std::min)(59, ini.GetInt(L"backup", L"backup_time_min", 0)));
-    m_general_data.backup_max_count = (std::max)(1, (std::min)(50, ini.GetInt(L"backup", L"backup_max_count", 5)));
+    m_general_data.backup_max_count = (std::max)(1, (std::min)(50, ini.GetInt(L"backup", L"backup_max_count", 10)));
+    m_general_data.backup_sort_newest_first = ini.GetBool(L"backup", L"backup_sort_newest_first", true);
     m_general_data.backup_scope_main = ini.GetBool(L"backup", L"backup_scope_main", true);
     m_general_data.backup_scope_taskbar = ini.GetBool(L"backup", L"backup_scope_taskbar", true);
     m_general_data.backup_scope_general = ini.GetBool(L"backup", L"backup_scope_general", true);
@@ -108,7 +109,7 @@ void CTrafficMonitorApp::LoadConfig()
     m_main_wnd_data.m_always_on_top = ini.GetBool(_T("config"), _T("always_on_top"), true);
     m_main_wnd_data.m_lock_window_pos = ini.GetBool(_T("config"), _T("lock_window_pos"), false);
     m_general_data.show_notify_icon = ini.GetBool(_T("config"), _T("show_notify_icon"), true);
-    m_cfg_data.m_show_more_info = ini.GetBool(_T("config"), _T("show_cpu_memory"), false);
+    m_cfg_data.m_show_more_info = ini.GetBool(_T("config"), _T("show_cpu_memory"), true);
     m_main_wnd_data.m_mouse_penetrate = ini.GetBool(_T("config"), _T("mouse_penetrate"), false);
     m_cfg_data.m_show_task_bar_wnd = ini.GetBool(_T("config"), _T("show_task_bar_wnd"), false);
     m_cfg_data.m_position_x = ini.GetInt(_T("config"), _T("position_x"), -1);
@@ -124,9 +125,13 @@ void CTrafficMonitorApp::LoadConfig()
     if (m_cfg_data.m_skin_name.empty() || m_cfg_data.m_skin_name == L"Skin 12")
         m_cfg_data.m_skin_name = L"Skin 00 (Default)";
 
-    m_cfg_data.skin_auto_adapt = ini.GetBool(L"skins", L"skin_auto_adapt", false);
-    m_cfg_data.skin_name_dark_mode = ini.GetString(L"skins", L"skin_name_dark_mode", L"");
-    m_cfg_data.skin_name_light_mode = ini.GetString(L"skins", L"skin_name_light_mode", L"");
+    m_cfg_data.skin_auto_adapt = ini.GetBool(L"skins", L"skin_auto_adapt", true);
+    m_cfg_data.skin_name_dark_mode = ini.GetString(L"skins", L"skin_name_dark_mode", L"Skin 00 (Default)");
+    if (m_cfg_data.skin_name_dark_mode.empty())
+        m_cfg_data.skin_name_dark_mode = L"Skin 00 (Default)";
+    m_cfg_data.skin_name_light_mode = ini.GetString(L"skins", L"skin_name_light_mode", L"Skin 01 (Blue)");
+    if (m_cfg_data.skin_name_light_mode.empty())
+        m_cfg_data.skin_name_light_mode = L"Skin 01 (Blue)";
 
     m_cfg_data.m_notify_icon_selected = ini.GetInt(_T("config"), _T("notify_icon_selected"), m_cfg_data.m_dft_notify_icon);
     m_cfg_data.m_notify_icon_auto_adapt = ini.GetBool(_T("config"), _T("notify_icon_auto_adapt"), true);
@@ -314,6 +319,7 @@ void CTrafficMonitorApp::SaveConfig()
     ini.WriteInt(L"backup", L"backup_time_hour", m_general_data.backup_time_hour);
     ini.WriteInt(L"backup", L"backup_time_min", m_general_data.backup_time_min);
     ini.WriteInt(L"backup", L"backup_max_count", m_general_data.backup_max_count);
+    ini.WriteBool(L"backup", L"backup_sort_newest_first", m_general_data.backup_sort_newest_first);
     ini.WriteBool(L"backup", L"backup_scope_main", m_general_data.backup_scope_main);
     ini.WriteBool(L"backup", L"backup_scope_taskbar", m_general_data.backup_scope_taskbar);
     ini.WriteBool(L"backup", L"backup_scope_general", m_general_data.backup_scope_general);
@@ -928,7 +934,7 @@ void CTrafficMonitorApp::InitMenuResourse()
         //    CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_SHOW_NOTIFY_ICON, FALSE, GetMenuIcon(IDI_NOTIFY));
         if (!m_win_version.IsWindows11OrLater())
             CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_SHOW_MAIN_WND, FALSE, GetMenuIcon(IDI_MAIN_WINDOW));
-        CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_SHOW_TASK_BAR_WND, FALSE, GetMenuIcon(IDI_CLOSE));
+        CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_SHOW_TASK_BAR_WND, FALSE, DarkMode::CreateMonochromeMenuIcon(11, DPI(16)));
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_OPEN_TASK_MANAGER, FALSE, GetMenuIcon(IDI_TASK_MANAGER));
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_OPTIONS2, FALSE, GetMenuIcon(IDI_SETTINGS));
         CMenuIcon::AddIconToMenuItem(menu.GetSafeHmenu(), ID_PLUGIN_MANAGE, FALSE, GetMenuIcon(IDI_PLUGINS));

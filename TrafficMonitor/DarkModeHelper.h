@@ -1001,6 +1001,20 @@ namespace DarkMode
                 g.DrawLine(&cp, s * 0.34f, s * 0.34f, s * 0.66f, s * 0.66f);
                 g.DrawLine(&cp, s * 0.66f, s * 0.34f, s * 0.34f, s * 0.66f);
             }
+            else if (kind == 11)
+            {
+                // Hide taskbar metrics: crisp eye-off vector icon (replaces misleading X)
+                Gdiplus::Pen ep(fg, (std::max)(1.2f, s * 0.085f));
+                ep.SetStartCap(Gdiplus::LineCapRound);
+                ep.SetEndCap(Gdiplus::LineCapRound);
+                Gdiplus::GraphicsPath eye;
+                eye.AddBezier(s * 0.08f, s * 0.50f, s * 0.28f, s * 0.18f, s * 0.72f, s * 0.18f, s * 0.92f, s * 0.50f);
+                eye.AddBezier(s * 0.92f, s * 0.50f, s * 0.72f, s * 0.82f, s * 0.28f, s * 0.82f, s * 0.08f, s * 0.50f);
+                g.DrawPath(&ep, &eye);
+                Gdiplus::SolidBrush pupil(fg);
+                g.FillEllipse(&pupil, s * 0.40f, s * 0.40f, s * 0.20f, s * 0.20f);
+                g.DrawLine(&ep, s * 0.18f, s * 0.84f, s * 0.82f, s * 0.16f);
+            }
             else
             {
                 // Allow Out of Screen Boundaries: dashed screen frame + offset outer window
@@ -1865,12 +1879,228 @@ namespace DarkMode
         ::EnumChildWindows(hDlg, EnumChildDarkProc, 0);
     }
 
+    struct BulletTooltipMetrics
+    {
+        int lineH{};
+        int padL{};
+        int padT{};
+        int padR{};
+        int padB{};
+        int textOffset{};
+        int dotSz{};
+        int needW{};
+        int needH{};
+    };
+
+    inline BulletTooltipMetrics MeasureBulletTooltip(HWND hWnd, const std::wstring& all)
+    {
+        BulletTooltipMetrics m{};
+        int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
+        if (dpi <= 0) dpi = 96;
+        m.padL = ::MulDiv(10, dpi, 96);
+        m.padT = ::MulDiv(7, dpi, 96);
+        m.padR = ::MulDiv(12, dpi, 96);
+        m.padB = ::MulDiv(8, dpi, 96);
+        m.dotSz = ::MulDiv(5, dpi, 96);
+        m.textOffset = ::MulDiv(12, dpi, 96);
+
+        HDC hdc = ::GetDC(hWnd);
+        HFONT hFont = reinterpret_cast<HFONT>(::SendMessageW(hWnd, WM_GETFONT, 0, 0));
+        HGDIOBJ oldFont = (hdc && hFont) ? ::SelectObject(hdc, hFont) : nullptr;
+        TEXTMETRICW tm{};
+        if (hdc)
+            ::GetTextMetricsW(hdc, &tm);
+        else
+            tm.tmHeight = ::MulDiv(15, dpi, 96);
+
+        m.lineH = tm.tmHeight + tm.tmExternalLeading + ::MulDiv(2, dpi, 96);
+        int maxTextW = 0;
+        int lineCount = 0;
+        size_t pos = 0;
+        while (pos <= all.size())
+        {
+            size_t nl = all.find(L'\n', pos);
+            std::wstring line = (nl == std::wstring::npos) ? all.substr(pos) : all.substr(pos, nl - pos);
+            if (!line.empty() && line.back() == L'\r') line.pop_back();
+            if (!line.empty())
+            {
+                bool isBullet = (line.size() >= 2 && line[0] == L'\u2022' && line[1] == L' ');
+                const wchar_t* txt = isBullet ? (line.c_str() + 2) : line.c_str();
+                int txtLen = static_cast<int>(isBullet ? (line.size() - 2) : line.size());
+                SIZE sz{};
+                if (hdc && txtLen > 0)
+                    ::GetTextExtentPoint32W(hdc, txt, txtLen, &sz);
+                int rowW = sz.cx + (isBullet ? m.textOffset : 0);
+                if (rowW > maxTextW) maxTextW = rowW;
+                ++lineCount;
+            }
+            if (nl == std::wstring::npos) break;
+            pos = nl + 1;
+        }
+        if (oldFont) ::SelectObject(hdc, oldFont);
+        if (hdc) ::ReleaseDC(hWnd, hdc);
+
+        // +2 px accounts for the 1 px dark border painted on each side
+        m.needW = m.padL + maxTextW + m.padR + 2;
+        m.needH = m.padT + lineCount * m.lineH + m.padB + 2;
+        return m;
+    }
+
     inline LRESULT CALLBACK DarkTooltipSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR)
     {
         if (uMsg == WM_NCDESTROY)
         {
             ::RemoveWindowSubclass(hWnd, DarkTooltipSubclassProc, uIdSubclass);
             return ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        }
+        if (uMsg == WM_NCHITTEST)
+        {
+            // Never let the tooltip steal mouse hover from the widget or taskbar (eliminates hover flicker loop)
+            return HTTRANSPARENT;
+        }
+        if (uMsg == WM_ERASEBKGND)
+        {
+            // Suppress erase flash; WM_PAINT paints the complete double-buffered frame
+            return 1;
+        }
+        if (uMsg == WM_WINDOWPOSCHANGING && lParam != 0)
+        {
+            wchar_t tipBuf[2048]{};
+            int len = ::GetWindowTextW(hWnd, tipBuf, 2048);
+            if (len > 0 && wcsstr(tipBuf, L"\u2022 ") != nullptr)
+            {
+                auto* wp = reinterpret_cast<WINDOWPOS*>(lParam);
+                std::wstring all(tipBuf, len);
+                BulletTooltipMetrics m = MeasureBulletTooltip(hWnd, all);
+                int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
+                if (dpi <= 0) dpi = 96;
+                int curW = (wp->flags & SWP_NOSIZE) ? 0 : wp->cx;
+                int curH = (wp->flags & SWP_NOSIZE) ? 0 : wp->cy;
+                if (wp->flags & SWP_NOSIZE)
+                {
+                    RECT rcNow{};
+                    if (::GetWindowRect(hWnd, &rcNow))
+                    {
+                        curW = rcNow.right - rcNow.left;
+                        curH = rcNow.bottom - rcNow.top;
+                    }
+                }
+                int newW = (std::max)(curW, m.needW);
+                int newH = (std::max)(curH, m.needH);
+                if (newW != curW || newH != curH)
+                {
+                    wp->cx = newW;
+                    wp->cy = newH;
+                    wp->flags &= ~SWP_NOSIZE;
+                }
+                if (!(wp->flags & SWP_NOMOVE))
+                {
+                    POINT pt{};
+                    ::GetCursorPos(&pt);
+                    HMONITOR hMon = ::MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
+                    MONITORINFO mi{ sizeof(mi) };
+                    if (hMon && ::GetMonitorInfoW(hMon, &mi))
+                    {
+                        // Keep tooltip above the cursor when near the bottom edge so it never overlaps the cursor or taskbar
+                        int margin = ::MulDiv(12, dpi, 96);
+                        if (wp->y + newH > mi.rcMonitor.bottom - 2 || (pt.y >= wp->y && pt.y <= wp->y + newH))
+                        {
+                            int aboveY = pt.y - newH - margin;
+                            if (aboveY >= mi.rcMonitor.top + 2)
+                                wp->y = aboveY;
+                            else
+                                wp->y = (std::max)(mi.rcMonitor.top + 2, mi.rcMonitor.bottom - newH - 2);
+                        }
+                        if (wp->x + newW > mi.rcMonitor.right - 2)
+                            wp->x = (std::max)(mi.rcMonitor.left + 2, mi.rcMonitor.right - newW - 2);
+                        if (wp->x < mi.rcMonitor.left + 2)
+                            wp->x = mi.rcMonitor.left + 2;
+                    }
+                }
+                wp->flags |= SWP_NOACTIVATE;
+            }
+        }
+        if (uMsg == WM_PAINT)
+        {
+            // Double-buffered custom paint for multi-line tooltips starting with "\u2022 " (#60CDFF blue dots)
+            wchar_t tipBuf[2048]{};
+            int len = ::GetWindowTextW(hWnd, tipBuf, 2048);
+            if (len > 0 && wcsstr(tipBuf, L"\u2022 ") != nullptr)
+            {
+                std::wstring all(tipBuf, len);
+                BulletTooltipMetrics m = MeasureBulletTooltip(hWnd, all);
+
+                PAINTSTRUCT ps{};
+                HDC hdc = ::BeginPaint(hWnd, &ps);
+                RECT rcClient{};
+                ::GetClientRect(hWnd, &rcClient);
+                int cw = rcClient.right - rcClient.left;
+                int ch = rcClient.bottom - rcClient.top;
+                if (cw > 0 && ch > 0)
+                {
+                    HDC memDC = ::CreateCompatibleDC(hdc);
+                    HBITMAP memBmp = ::CreateCompatibleBitmap(hdc, cw, ch);
+                    HGDIOBJ oldBmp = ::SelectObject(memDC, memBmp);
+
+                    HBRUSH bgBr = ::CreateSolidBrush(BG_COLOR);
+                    ::FillRect(memDC, &rcClient, bgBr);
+                    ::DeleteObject(bgBr);
+
+                    HFONT hFont = reinterpret_cast<HFONT>(::SendMessageW(hWnd, WM_GETFONT, 0, 0));
+                    HGDIOBJ oldFont = hFont ? ::SelectObject(memDC, hFont) : nullptr;
+                    TEXTMETRICW tm{};
+                    ::GetTextMetricsW(memDC, &tm);
+                    Gdiplus::REAL dotSz = static_cast<Gdiplus::REAL>(m.dotSz);
+
+                    ::SetBkMode(memDC, TRANSPARENT);
+                    ::SetTextColor(memDC, TEXT_COLOR);
+
+                    Gdiplus::Graphics g(memDC);
+                    g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+                    Gdiplus::SolidBrush dotBrush(Gdiplus::Color(255, 96, 205, 255)); // #60CDFF
+
+                    size_t pos = 0;
+                    int y = m.padT;
+                    while (pos <= all.size())
+                    {
+                        size_t nl = all.find(L'\n', pos);
+                        std::wstring line = (nl == std::wstring::npos) ? all.substr(pos) : all.substr(pos, nl - pos);
+                        if (!line.empty() && line.back() == L'\r') line.pop_back();
+                        if (!line.empty())
+                        {
+                            if (line.size() >= 2 && line[0] == L'\u2022' && line[1] == L' ')
+                            {
+                                Gdiplus::REAL dy = static_cast<Gdiplus::REAL>(y) + (static_cast<Gdiplus::REAL>(tm.tmHeight) - dotSz) * 0.5f;
+                                g.FillEllipse(&dotBrush, static_cast<Gdiplus::REAL>(m.padL), dy, dotSz, dotSz);
+                                RECT rcT{ m.padL + m.textOffset, y, rcClient.right - m.padR, y + m.lineH };
+                                ::DrawTextW(memDC, line.c_str() + 2, static_cast<int>(line.size() - 2), &rcT, DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
+                            }
+                            else
+                            {
+                                RECT rcT{ m.padL, y, rcClient.right - m.padR, y + m.lineH };
+                                ::DrawTextW(memDC, line.c_str(), static_cast<int>(line.size()), &rcT, DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
+                            }
+                            y += m.lineH;
+                        }
+                        if (nl == std::wstring::npos) break;
+                        pos = nl + 1;
+                    }
+                    if (oldFont) ::SelectObject(memDC, oldFont);
+
+                    // Paint subtle #464646 outer border directly in the off-screen buffer
+                    RECT rcBorder{ 0, 0, cw, ch };
+                    HBRUSH outerBr = ::CreateSolidBrush(BORDER_COLOR);
+                    ::FrameRect(memDC, &rcBorder, outerBr);
+                    ::DeleteObject(outerBr);
+
+                    ::BitBlt(hdc, 0, 0, cw, ch, memDC, 0, 0, SRCCOPY);
+                    ::SelectObject(memDC, oldBmp);
+                    ::DeleteObject(memBmp);
+                    ::DeleteDC(memDC);
+                }
+                ::EndPaint(hWnd, &ps);
+                return 0;
+            }
         }
         LRESULT res = ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
         if (uMsg == WM_NCPAINT || uMsg == WM_PAINT)
@@ -1903,7 +2133,10 @@ namespace DarkMode
         ::SetWindowTheme(hTip, L"", L"");
         ::SendMessageW(hTip, TTM_SETTIPBKCOLOR, static_cast<WPARAM>(BG_COLOR), 0);
         ::SendMessageW(hTip, TTM_SETTIPTEXTCOLOR, static_cast<WPARAM>(TEXT_COLOR), 0);
-        RECT rcMargin{ 8, 5, 8, 5 };
+        ::SendMessageW(hTip, TTM_SETDELAYTIME, TTDT_AUTOPOP, static_cast<LPARAM>(30000));
+        int dpi = static_cast<int>(::GetDpiForWindow(hTip));
+        if (dpi <= 0) dpi = 96;
+        RECT rcMargin{ ::MulDiv(10, dpi, 96), ::MulDiv(7, dpi, 96), ::MulDiv(14, dpi, 96), ::MulDiv(10, dpi, 96) };
         ::SendMessageW(hTip, TTM_SETMARGIN, 0, reinterpret_cast<LPARAM>(&rcMargin));
         ::SetWindowSubclass(hTip, DarkTooltipSubclassProc, 0x77A1, 0);
     }

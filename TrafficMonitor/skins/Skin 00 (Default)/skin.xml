@@ -1,14 +1,14 @@
 <root>
 	<skin>
-		<text_color>16768959,10022341,16777215,16777215,16777215,16770992,16770992,16770992,16770992</text_color>
-		<specify_each_item_color>1</specify_each_item_color>
+		<text_color>15790320,15790320,15790320,15790320,15790320,15790320,15790320,15790320,15790320</text_color>
+		<specify_each_item_color>0</specify_each_item_color>
 		<font name="Segoe UI" size="9" style="0"/>
 	</skin>
 	<layout text_height="20" no_label="0">
 		<layout_l width="262" compact_width="232" height="107">
 			<cpu x="10" width="66" compact_x="9" compact_width="64" y="3" align="0" show="1"/>
-			<memory x="80" width="104" compact_x="78" compact_width="72" y="3" align="0" show="1"/>
-			<gpu x="192" width="60" compact_x="162" compact_width="62" y="3" align="0" show="1"/>
+			<gpu x="80" width="66" compact_x="78" compact_width="64" y="3" align="0" show="1"/>
+			<memory x="150" width="104" compact_x="148" compact_width="76" y="3" align="0" show="1"/>
 			<up x="10" width="108" compact_x="9" compact_width="96" y="27" align="0" show="1"/>
 			<down x="134" width="118" compact_x="115" compact_width="110" y="27" align="0" show="1"/>
 			<cpu_temperature x="30" width="84" compact_x="30" compact_width="78" y="57" align="0" show="1"/>
@@ -18,8 +18,8 @@
 		</layout_l>
 		<layout_s width="262" compact_width="232" height="50">
 			<cpu x="10" width="66" compact_x="9" compact_width="64" y="3" align="0" show="1"/>
-			<memory x="80" width="104" compact_x="78" compact_width="72" y="3" align="0" show="1"/>
-			<gpu x="192" width="60" compact_x="162" compact_width="62" y="3" align="0" show="1"/>
+			<gpu x="80" width="66" compact_x="78" compact_width="64" y="3" align="0" show="1"/>
+			<memory x="150" width="104" compact_x="148" compact_width="76" y="3" align="0" show="1"/>
 			<up x="10" width="108" compact_x="9" compact_width="96" y="27" align="0" show="1"/>
 			<down x="134" width="118" compact_x="115" compact_width="110" y="27" align="0" show="1"/>
 		</layout_s>

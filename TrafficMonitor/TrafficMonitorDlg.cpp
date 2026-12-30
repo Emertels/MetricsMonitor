@@ -161,86 +161,99 @@ END_MESSAGE_MAP()
 
 CString CTrafficMonitorDlg::GetMouseTipsInfo()
 {
+    // Organized paired tooltip localized via existing 21-language IDS_* strings.
+    // Every row starts with "\u2022 " so DarkTooltipSubclassProc renders a crisp #60CDFF blue dot.
     CString tip_info;
     CString temp;
-    temp.Format(_T("%s: %s\r\n (%s: %s/%s: %s)"), CCommon::LoadText(IDS_TRAFFIC_USED_TODAY),
-        CCommon::KBytesToString((theApp.m_today_up_traffic + theApp.m_today_down_traffic) / 1024u),
-        CCommon::LoadText(IDS_UPLOAD), CCommon::KBytesToString(theApp.m_today_up_traffic / 1024u),
-        CCommon::LoadText(IDS_DOWNLOAD), CCommon::KBytesToString(theApp.m_today_down_traffic / 1024u)
-    );
+
+    // Network: Upload & Download live speeds + daily usage
+    temp.Format(_T("\u2022 %s: %s/s  (%s)"), CCommon::LoadText(IDS_UPLOAD),
+        CCommon::DataSizeToString(theApp.m_out_speed, theApp.m_main_wnd_data),
+        CCommon::KBytesToString(theApp.m_today_up_traffic / 1024u));
     tip_info += temp;
-    const CSkinFile::Layout& skin_layout{ theApp.m_cfg_data.m_show_more_info ? m_skin.GetLayoutInfo().layout_l : m_skin.GetLayoutInfo().layout_s }; //Current skin layout
-    if (!skin_layout.GetItem(TDI_UP).show)      //If upload speed is not displayed in the main window, show it in the tooltip
+
+    temp.Format(_T("\r\n\u2022 %s: %s/s  (%s)"), CCommon::LoadText(IDS_DOWNLOAD),
+        CCommon::DataSizeToString(theApp.m_in_speed, theApp.m_main_wnd_data),
+        CCommon::KBytesToString(theApp.m_today_down_traffic / 1024u));
+    tip_info += temp;
+
+    temp.Format(_T("\r\n\u2022 %s: %s"), CCommon::LoadText(IDS_TRAFFIC_USED_TODAY),
+        CCommon::KBytesToString((theApp.m_today_up_traffic + theApp.m_today_down_traffic) / 1024u));
+    tip_info += temp;
+
+    // CPU: usage + freq + temperature
+    temp.Format(_T("\r\n\u2022 %s: %d %%"), CCommon::LoadText(IDS_CPU_USAGE), theApp.m_cpu_usage);
+    if (theApp.m_cpu_freq >= 0)
     {
-        temp.Format(_T("\r\n%s: %s/s"), CCommon::LoadText(IDS_UPLOAD),
-            CCommon::DataSizeToString(theApp.m_out_speed, theApp.m_main_wnd_data));
-        tip_info += temp;
+        CString f;
+        f.Format(_T("  |  %s"), CCommon::FreqToString(theApp.m_cpu_freq, theApp.m_main_wnd_data));
+        temp += f;
     }
-    if (!skin_layout.GetItem(TDI_DOWN).show)
+#ifndef WITHOUT_TEMPERATURE
+    if (theApp.m_cpu_temperature > 0)
     {
-        temp.Format(_T("\r\n%s: %s/s"), CCommon::LoadText(IDS_DOWNLOAD),
-            CCommon::DataSizeToString(theApp.m_in_speed, theApp.m_main_wnd_data));
-        tip_info += temp;
+        CString t;
+        t.Format(_T("  |  %s"), CCommon::TemperatureToString(theApp.m_cpu_temperature, theApp.m_main_wnd_data));
+        temp += t;
     }
-    if (!skin_layout.GetItem(TDI_CPU).show)
+#endif
+    tip_info += temp;
+
+    // GPU: usage + temperature
+    if (theApp.m_gpu_usage >= 0)
     {
-        temp.Format(_T("\r\n%s: %d %%"), CCommon::LoadText(IDS_CPU_USAGE), theApp.m_cpu_usage);
-        tip_info += temp;
-    }
-    if (!skin_layout.GetItem(TDI_MEMORY).show)
-    {
-        temp.Format(_T("\r\n%s: %s/%s (%d %%)"), CCommon::LoadText(IDS_MEMORY_USAGE),
-            CCommon::KBytesToString(theApp.m_used_memory),
-            CCommon::KBytesToString(theApp.m_total_memory), theApp.m_memory_usage);
-        tip_info += temp;
-    }
-    else
-    {
-        temp.Format(_T("\r\n%s: %s/%s"), CCommon::LoadText(IDS_MEMORY_USAGE),
-            CCommon::KBytesToString(theApp.m_used_memory),
-            CCommon::KBytesToString(theApp.m_total_memory));
-        tip_info += temp;
-    }
-    if (!skin_layout.GetItem(TDI_CPU_FREQ).show && theApp.m_cpu_freq >= 0)
-    {
-        temp.Format(_T("\r\n%s: %s"), CCommon::LoadText(IDS_CPU_FREQ), CCommon::FreqToString(theApp.m_cpu_freq, theApp.m_main_wnd_data));
-        tip_info += temp;
-    }
-    if (!skin_layout.GetItem(TDI_GPU_USAGE).show && theApp.m_gpu_usage >= 0)
-    {
-        temp.Format(_T("\r\n%s: %d %%"), CCommon::LoadText(IDS_GPU_USAGE), theApp.m_gpu_usage);
+        temp.Format(_T("\r\n\u2022 %s: %d %%"), CCommon::LoadText(IDS_GPU_USAGE), theApp.m_gpu_usage);
+#ifndef WITHOUT_TEMPERATURE
+        if (theApp.m_gpu_temperature > 0)
+        {
+            CString t;
+            t.Format(_T("  |  %s"), CCommon::TemperatureToString(theApp.m_gpu_temperature, theApp.m_main_wnd_data));
+            temp += t;
+        }
+#endif
         tip_info += temp;
     }
 #ifndef WITHOUT_TEMPERATURE
-    if (IsTemperatureNeeded())
+    else if (theApp.m_gpu_temperature > 0)
     {
-        if (theApp.m_general_data.IsHardwareEnable(HI_CPU) && !skin_layout.GetItem(TDI_CPU_TEMP).show && theApp.m_cpu_temperature > 0)
-        {
-            temp.Format(_T("\r\n%s: %s"), CCommon::LoadText(IDS_CPU_TEMPERATURE), CCommon::TemperatureToString(theApp.m_cpu_temperature, theApp.m_main_wnd_data));
-            tip_info += temp;
-        }
-        if (theApp.m_general_data.IsHardwareEnable(HI_GPU) && !skin_layout.GetItem(TDI_GPU_TEMP).show && theApp.m_gpu_temperature > 0)
-        {
-            temp.Format(_T("\r\n%s: %s"), CCommon::LoadText(IDS_GPU_TEMPERATURE), CCommon::TemperatureToString(theApp.m_gpu_temperature, theApp.m_main_wnd_data));
-            tip_info += temp;
-        }
-        if (theApp.m_general_data.IsHardwareEnable(HI_HDD) && !skin_layout.GetItem(TDI_HDD_TEMP).show && theApp.m_hdd_temperature > 0)
-        {
-            temp.Format(_T("\r\n%s: %s"), CCommon::LoadText(IDS_HDD_TEMPERATURE), CCommon::TemperatureToString(theApp.m_hdd_temperature, theApp.m_main_wnd_data));
-            tip_info += temp;
-        }
-        if (theApp.m_general_data.IsHardwareEnable(HI_MBD) && !skin_layout.GetItem(TDI_MAIN_BOARD_TEMP).show && theApp.m_main_board_temperature > 0)
-        {
-            temp.Format(_T("\r\n%s: %s"), CCommon::LoadText(IDS_MAINBOARD_TEMPERATURE), CCommon::TemperatureToString(theApp.m_main_board_temperature, theApp.m_main_wnd_data));
-            tip_info += temp;
-        }
+        temp.Format(_T("\r\n\u2022 %s: %s"), CCommon::LoadText(IDS_GPU_TEMPERATURE), CCommon::TemperatureToString(theApp.m_gpu_temperature, theApp.m_main_wnd_data));
+        tip_info += temp;
     }
 #endif
-    if (!skin_layout.GetItem(TDI_HDD_USAGE).show && theApp.m_hdd_usage >= 0)
+
+    // Memory: percentage + used / total
+    temp.Format(_T("\r\n\u2022 %s: %d %%  (%s / %s)"), CCommon::LoadText(IDS_MEMORY_USAGE),
+        theApp.m_memory_usage,
+        CCommon::KBytesToString(theApp.m_used_memory),
+        CCommon::KBytesToString(theApp.m_total_memory));
+    tip_info += temp;
+
+    // Disk: usage + temperature
+    if (theApp.m_hdd_usage >= 0)
     {
-        temp.Format(_T("\r\n%s: %d %%"), CCommon::LoadText(IDS_HDD_USAGE), theApp.m_hdd_usage);
+        temp.Format(_T("\r\n\u2022 %s: %d %%"), CCommon::LoadText(IDS_HDD_USAGE), theApp.m_hdd_usage);
+#ifndef WITHOUT_TEMPERATURE
+        if (theApp.m_hdd_temperature > 0)
+        {
+            CString t;
+            t.Format(_T("  |  %s"), CCommon::TemperatureToString(theApp.m_hdd_temperature, theApp.m_main_wnd_data));
+            temp += t;
+        }
+#endif
         tip_info += temp;
-}
+    }
+#ifndef WITHOUT_TEMPERATURE
+    else if (theApp.m_hdd_temperature > 0)
+    {
+        temp.Format(_T("\r\n\u2022 %s: %s"), CCommon::LoadText(IDS_HDD_TEMPERATURE), CCommon::TemperatureToString(theApp.m_hdd_temperature, theApp.m_main_wnd_data));
+        tip_info += temp;
+    }
+    if (theApp.m_main_board_temperature > 0)
+    {
+        temp.Format(_T("\r\n\u2022 %s: %s"), CCommon::LoadText(IDS_MAINBOARD_TEMPERATURE), CCommon::TemperatureToString(theApp.m_main_board_temperature, theApp.m_main_wnd_data));
+        tip_info += temp;
+    }
+#endif
 
     //Add tooltip for plugin item
     tip_info += theApp.GetPlauginTooltipInfo().c_str();
@@ -688,6 +701,15 @@ void CTrafficMonitorDlg::ApplyMetricLabelMode(bool save_config)
             theApp.m_main_wnd_data.disp_str.Get(item) = lbl;
         theApp.m_taskbar_data.disp_str.Get(item) = lbl;
     }
+    // Never leave core labels (such as GPU:, CPU:, UP:, DOWN:) blank after switching from a no_label skin or reset
+    const DisplayItem coreItems[] = { TDI_UP, TDI_DOWN, TDI_CPU, TDI_GPU_USAGE, TDI_CPU_TEMP, TDI_GPU_TEMP };
+    for (DisplayItem item : coreItems)
+    {
+        if (!m_skin.GetLayoutInfo().no_label && theApp.m_main_wnd_data.disp_str.GetConst(item).empty())
+            theApp.m_main_wnd_data.disp_str.Get(item) = CommonDisplayItem(item).DefaultString(true);
+        if (theApp.m_taskbar_data.disp_str.GetConst(item).empty())
+            theApp.m_taskbar_data.disp_str.Get(item) = CommonDisplayItem(item).DefaultString(false);
+    }
 
     HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
     if (hOpt != NULL && ::IsWindow(hOpt))
@@ -758,6 +780,21 @@ void CTrafficMonitorDlg::RefreshLanguageLive()
     if (IsTaskbarWndValid())
     {
         m_tBarDlg->WidthChanged();
+    }
+    // Live-refresh every open modeless dialog when language switches
+    for (const wchar_t* dlgName : {
+        L"SkinDlg", L"SkinAutoAdaptSettingDlg", L"BackupManagerDlg",
+        L"IconSelectDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_MainWnd",
+        L"SetItemOrderDlg", L"TaskbarColorDlg", L"MainWndColorDlg",
+        L"SelectConnectionsDlg", L"NetworkInfoDlg", L"HistoryTrafficDlg",
+        L"AutoAdaptSettingsDlg", L"Win11TaskbarSettingDlg", L"PluginManagerDlg", L"AboutDlg" })
+    {
+        HWND hDlg = CBaseDialog::GetUniqueHandel(dlgName);
+        if (hDlg != NULL && ::IsWindow(hDlg))
+        {
+            if (auto* pBase = dynamic_cast<CBaseDialog*>(CWnd::FromHandlePermanent(hDlg)))
+                pBase->RefreshLanguage();
+        }
     }
     Invalidate();
 }
@@ -963,6 +1000,8 @@ void CTrafficMonitorDlg::ApplySettings(COptionsDlg& optionsDlg)
         else
         {
             m_tBarDlg->WidthChanged();
+            m_tBarDlg->Invalidate(FALSE);
+            m_tBarDlg->UpdateWindow();
         }
         m_tBarDlg->ApplyWindowTransparentColor();
     }
@@ -2544,6 +2583,13 @@ void CTrafficMonitorDlg::OnInitMenu(CMenu* pMenu)
         miiTb.fMask = MIIM_STRING;
         miiTb.dwTypeData = const_cast<LPWSTR>(tbLabel);
         ::SetMenuItemInfoW(pMenu->GetSafeHmenu(), ID_SHOW_TASK_BAR_WND, FALSE, &miiTb);
+
+        const wchar_t* mainLabel = LocalizedExtras::GetDesktopWidgetsToggleText(!theApp.m_cfg_data.m_hide_main_window);
+        MENUITEMINFOW miiMain{};
+        miiMain.cbSize = sizeof(miiMain);
+        miiMain.fMask = MIIM_STRING;
+        miiMain.dwTypeData = const_cast<LPWSTR>(mainLabel);
+        ::SetMenuItemInfoW(pMenu->GetSafeHmenu(), ID_SHOW_MAIN_WND, FALSE, &miiMain);
     }
     pMenu->CheckMenuItem(ID_SHOW_TASK_BAR_WND, MF_BYCOMMAND | (theApp.m_cfg_data.m_show_task_bar_wnd ? MF_CHECKED : MF_UNCHECKED));
     pMenu->CheckMenuItem(ID_SHOW_MAIN_WND, MF_BYCOMMAND | (!theApp.m_cfg_data.m_hide_main_window ? MF_CHECKED : MF_UNCHECKED));
@@ -3237,12 +3283,18 @@ afx_msg LRESULT CTrafficMonitorDlg::OnMonitorInfoUpdated(WPARAM wParam, LPARAM l
 {
     Invalidate(FALSE);      //Refresh window info
 
-    //Update tooltip
+    //Update tooltip only when content changes to avoid redundant erase/repaint flicker
     if (theApp.m_main_wnd_data.show_tool_tip && m_tool_tips.GetSafeHwnd() != NULL)
     {
-        CString tip_info;
-        tip_info = GetMouseTipsInfo();
-        m_tool_tips.UpdateTipText(tip_info, this);
+        CString tip_info = GetMouseTipsInfo();
+        static HWND s_last_main_hwnd = nullptr;
+        static CString s_last_main_tip;
+        if (m_tool_tips.GetSafeHwnd() != s_last_main_hwnd || tip_info != s_last_main_tip)
+        {
+            s_last_main_hwnd = m_tool_tips.GetSafeHwnd();
+            s_last_main_tip = tip_info;
+            m_tool_tips.UpdateTipText(tip_info, this);
+        }
     }
     //Update taskbar window tooltip
     if (IsTaskbarWndValid())

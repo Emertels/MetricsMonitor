@@ -441,83 +441,83 @@ namespace LocalizedExtras
     {
         const std::wstring bcp = CurrentBcp47();
         if (bcp == L"pt-BR") {
-            labelText = L"Botão fechar (×):";
+            labelText = L"Botão Fechar";
             toTrayText = L"Minimizar para a bandeja do sistema";
             exitAppText = L"Fechar e sair do programa";
         } else if (bcp == L"pt-PT") {
-            labelText = L"Botão fechar (×):";
+            labelText = L"Botão Fechar";
             toTrayText = L"Minimizar para a área de notificação";
             exitAppText = L"Fechar e sair da aplicação";
         } else if (bcp.rfind(L"es", 0) == 0) {
-            labelText = L"Botón cerrar (×):";
+            labelText = L"Botón Cerrar";
             toTrayText = L"Minimizar a la bandeja del sistema";
             exitAppText = L"Cerrar y salir del programa";
         } else if (bcp.rfind(L"fr", 0) == 0) {
-            labelText = L"Bouton fermer (×) :";
+            labelText = L"Bouton Fermer";
             toTrayText = L"Réduire dans la zone de notification";
             exitAppText = L"Fermer et quitter le programme";
         } else if (bcp.rfind(L"de", 0) == 0) {
-            labelText = L"Schließen-Schaltfläche (×):";
+            labelText = L"Schließen-Schaltfläche";
             toTrayText = L"In den Infobereich minimieren";
             exitAppText = L"Programm beenden";
         } else if (bcp.rfind(L"it", 0) == 0) {
-            labelText = L"Pulsante chiudi (×):";
+            labelText = L"Pulsante Chiudi";
             toTrayText = L"Riduci nell'area di notifica";
             exitAppText = L"Chiudi ed esci dal programma";
         } else if (bcp.rfind(L"nl", 0) == 0) {
-            labelText = L"Sluitknop (×):";
+            labelText = L"Sluitknop";
             toTrayText = L"Minimaliseren naar systeemvak";
             exitAppText = L"Programma afsluiten";
         } else if (bcp.rfind(L"ru", 0) == 0) {
-            labelText = L"Кнопка закрытия (×):";
+            labelText = L"Кнопка Закрытия";
             toTrayText = L"Сворачивать в системный трей";
             exitAppText = L"Закрывать и выходить из программы";
         } else if (bcp.rfind(L"uk", 0) == 0) {
-            labelText = L"Кнопка закриття (×):";
+            labelText = L"Кнопка Закриття";
             toTrayText = L"Згортати в системний трей";
             exitAppText = L"Закривати й виходити з програми";
         } else if (bcp.rfind(L"pl", 0) == 0) {
-            labelText = L"Przycisk zamknij (×):";
+            labelText = L"Przycisk Zamknij";
             toTrayText = L"Minimalizuj do zasobnika systemowego";
             exitAppText = L"Zamknij i wyjdź z programu";
         } else if (bcp.rfind(L"tr", 0) == 0) {
-            labelText = L"Kapat düğmesi (×):";
+            labelText = L"Kapat Düğmesi";
             toTrayText = L"Sistem tepsisine küçült";
             exitAppText = L"Programdan çık";
         } else if (bcp.rfind(L"hu", 0) == 0) {
-            labelText = L"Bezárás gomb (×):";
+            labelText = L"Bezárás Gomb";
             toTrayText = L"Kicsinyítés a tálca értesítési területére";
             exitAppText = L"Kilépés a programból";
         } else if (bcp.rfind(L"sl", 0) == 0) {
-            labelText = L"Gumb za zapiranje (×):";
+            labelText = L"Gumb za Zapiranje";
             toTrayText = L"Minimiraj v sistemsko vrstico";
             exitAppText = L"Zapri in končaj program";
         } else if (bcp.rfind(L"he", 0) == 0) {
-            labelText = L"לחצן סגירה (×):";
+            labelText = L"לחצן סגירה";
             toTrayText = L"מזער למגש המערכת";
             exitAppText = L"סגור וצא מהתוכנית";
         } else if (bcp.rfind(L"vi", 0) == 0) {
-            labelText = L"Nút đóng (×):";
+            labelText = L"Nút Đóng";
             toTrayText = L"Thu nhỏ xuống khay hệ thống";
             exitAppText = L"Đóng và thoát chương trình";
         } else if (bcp.rfind(L"ja", 0) == 0) {
-            labelText = L"閉じるボタン (×):";
+            labelText = L"閉じるボタン";
             toTrayText = L"システムトレイに最小化";
             exitAppText = L"終了してプログラムを閉じる";
         } else if (bcp.rfind(L"ko", 0) == 0) {
-            labelText = L"닫기 버튼 (×):";
+            labelText = L"닫기 버튼";
             toTrayText = L"시스템 트레이로 최소화";
             exitAppText = L"프로그램 종료";
         } else if (bcp == L"zh-CN") {
-            labelText = L"关闭按钮 (×)：";
+            labelText = L"关闭按钮";
             toTrayText = L"最小化到系统托盘";
             exitAppText = L"关闭并退出程序";
         } else if (bcp == L"zh-TW") {
-            labelText = L"關閉按鈕 (×)：";
+            labelText = L"關閉按鈕";
             toTrayText = L"最小化至系統匣";
             exitAppText = L"關閉並結束程式";
         } else {
-            labelText = L"Close button (×):";
+            labelText = L"Close Button";
             toTrayText = L"Minimize to system tray";
             exitAppText = L"Exit application";
         }
@@ -669,6 +669,10 @@ namespace LocalizedExtras
         const wchar_t* msg_no_scope;
         const wchar_t* lbl_last_backup;
         const wchar_t* lbl_never;
+        const wchar_t* lbl_sort;
+        const wchar_t* sort_newest;
+        const wchar_t* sort_oldest;
+        const wchar_t* scope_general_short;
     };
 
     inline BackupTexts GetBackupTexts()
@@ -687,7 +691,8 @@ namespace LocalizedExtras
             L"Falha ao processar backup.",
             L"Selecione um backup na lista.",
             L"Marque pelo menos uma opção de escopo.",
-            L"Último backup:", L"Nenhum"
+            L"Último backup:", L"Nenhum",
+            L"Ordenar:", L"Mais recentes primeiro", L"Mais antigos primeiro", L"Geral"
         };
         if (bcp == L"pt-PT") return {
             L"Cópia de segurança...", L"Definições de Cópia de Segurança", L"Agendamento Automático",
@@ -702,7 +707,8 @@ namespace LocalizedExtras
             L"Falha ao processar cópia de segurança.",
             L"Selecione uma cópia na lista.",
             L"Marque pelo menos um âmbito.",
-            L"Última cópia:", L"Nenhuma"
+            L"Última cópia:", L"Nenhuma",
+            L"Ordenar:", L"Mais recentes primeiro", L"Mais antigas primeiro", L"Geral"
         };
         if (bcp.rfind(L"es", 0) == 0) return {
             L"Copia de seguridad...", L"Configuración de Copias de Seguridad", L"Programación Automática",
@@ -717,7 +723,8 @@ namespace LocalizedExtras
             L"Error al procesar la copia.",
             L"Seleccione una copia de la lista.",
             L"Marque al menos un elemento de alcance.",
-            L"Última copia:", L"Ninguna"
+            L"Última copia:", L"Ninguna",
+            L"Ordenar:", L"Más recientes primero", L"Más antiguas primero", L"General"
         };
         if (bcp.rfind(L"fr", 0) == 0) return {
             L"Sauvegarde...", L"Paramètres de Sauvegarde", L"Planification Automatique",
@@ -732,7 +739,8 @@ namespace LocalizedExtras
             L"Échec de l'opération de sauvegarde.",
             L"Sélectionnez une sauvegarde dans la liste.",
             L"Cochez au moins un élément.",
-            L"Dernière sauvegarde :", L"Aucune"
+            L"Dernière sauvegarde :", L"Aucune",
+            L"Trier :", L"Plus récentes d'abord", L"Plus anciennes d'abord", L"Général"
         };
         if (bcp.rfind(L"de", 0) == 0) return {
             L"Sicherung...", L"Sicherungseinstellungen", L"Automatische Planung",
@@ -747,7 +755,8 @@ namespace LocalizedExtras
             L"Sicherungsfehler.",
             L"Bitte eine Sicherung auswählen.",
             L"Mindestens einen Bereich auswählen.",
-            L"Letzte Sicherung:", L"Keine"
+            L"Letzte Sicherung:", L"Keine",
+            L"Sortieren:", L"Neueste zuerst", L"Älteste zuerst", L"Allgemein"
         };
         if (bcp.rfind(L"it", 0) == 0) return {
             L"Backup...", L"Impostazioni Backup", L"Pianificazione Automatica",
@@ -762,7 +771,8 @@ namespace LocalizedExtras
             L"Errore durante l'operazione di backup.",
             L"Selezionare un backup dalla lista.",
             L"Selezionare almeno un ambito.",
-            L"Ultimo backup:", L"Nessuno"
+            L"Ultimo backup:", L"Nessuno",
+            L"Ordina:", L"Più recenti prima", L"Più vecchi prima", L"Generale"
         };
         if (bcp.rfind(L"nl", 0) == 0) return {
             L"Back-up...", L"Back-upinstellingen", L"Automatisch Schema",
@@ -777,7 +787,8 @@ namespace LocalizedExtras
             L"Back-upbewerking mislukt.",
             L"Selecteer eerst een back-up.",
             L"Vink minimaal één onderdeel aan.",
-            L"Laatste back-up:", L"Geen"
+            L"Laatste back-up:", L"Geen",
+            L"Sorteren:", L"Nieuwste eerst", L"Oudste eerst", L"Algemeen"
         };
         if (bcp.rfind(L"ru", 0) == 0) return {
             L"Резервная копия...", L"Настройки Резервного Копирования", L"Автоматическое Расписание",
@@ -792,7 +803,8 @@ namespace LocalizedExtras
             L"Ошибка операции резервного копирования.",
             L"Выберите копию из списка.",
             L"Отметьте хотя бы один раздел.",
-            L"Последняя копия:", L"Нет"
+            L"Последняя копия:", L"Нет",
+            L"Сортировка:", L"Сначала новые", L"Сначала старые", L"Общие"
         };
         if (bcp.rfind(L"uk", 0) == 0) return {
             L"Резервна копія...", L"Налаштування Резервного Копіювання", L"Автоматичний Розклад",
@@ -807,7 +819,8 @@ namespace LocalizedExtras
             L"Помилка резервного копіювання.",
             L"Виберіть копію зі списку.",
             L"Позначте хоча б один розділ.",
-            L"Остання копія:", L"Немає"
+            L"Остання копія:", L"Немає",
+            L"Сортування:", L"Спочатку нові", L"Спочатку старі", L"Загальні"
         };
         if (bcp.rfind(L"pl", 0) == 0) return {
             L"Kopia zapasowa...", L"Ustawienia Kopii Zapasowej", L"Harmonogram Automatyczny",
@@ -822,7 +835,8 @@ namespace LocalizedExtras
             L"Błąd operacji kopii zapasowej.",
             L"Wybierz kopię z listy.",
             L"Zaznacz co najmniej jedną sekcję.",
-            L"Ostatnia kopia:", L"Brak"
+            L"Ostatnia kopia:", L"Brak",
+            L"Sortuj:", L"Najnowsze najpierw", L"Najstarsze najpierw", L"Ogólne"
         };
         if (bcp.rfind(L"tr", 0) == 0) return {
             L"Yedekleme...", L"Yedekleme Ayarları", L"Otomatik Zamanlama",
@@ -837,7 +851,8 @@ namespace LocalizedExtras
             L"Yedekleme işlemi başarısız oldu.",
             L"Listeden bir yedek seçin.",
             L"En az bir kapsam seçin.",
-            L"Son yedek:", L"Yok"
+            L"Son yedek:", L"Yok",
+            L"Sırala:", L"Önce en yeniler", L"Önce en eskiler", L"Genel"
         };
         if (bcp.rfind(L"hu", 0) == 0) return {
             L"Biztonsági mentés...", L"Biztonsági Mentés Beállításai", L"Automatikus Ütemezés",
@@ -852,7 +867,8 @@ namespace LocalizedExtras
             L"Biztonsági mentési hiba.",
             L"Válasszon mentést a listából.",
             L"Jelöljön ki legalább egy hatókört.",
-            L"Utolsó mentés:", L"Nincs"
+            L"Utolsó mentés:", L"Nincs",
+            L"Rendezés:", L"Legújabb előre", L"Legrégebbi előre", L"Általános"
         };
         if (bcp.rfind(L"sl", 0) == 0) return {
             L"Varnostna kopija...", L"Nastavitve Varnostne Kopije", L"Samodejni Urnik",
@@ -867,7 +883,8 @@ namespace LocalizedExtras
             L"Napaka pri varnostni kopiji.",
             L"Izberite kopijo s seznama.",
             L"Označite vsaj en del.",
-            L"Zadnja kopija:", L"Nobena"
+            L"Zadnja kopija:", L"Nobena",
+            L"Razvrsti:", L"Najnovejše najprej", L"Najstarejše najprej", L"Splošno"
         };
         if (bcp.rfind(L"he", 0) == 0) return {
             L"גיבוי...", L"הגדרות גיבוי", L"תזמון אוטומטי",
@@ -882,7 +899,8 @@ namespace LocalizedExtras
             L"פעולת הגיבוי נכשלה.",
             L"בחר גיבוי מהרשימה.",
             L"סמן לפחות תחום אחד.",
-            L"גיבוי אחרון:", L"אין"
+            L"גיבוי אחרון:", L"אין",
+            L"מיון:", L"החדשים קודם", L"הישנים קודם", L"כללי"
         };
         if (bcp.rfind(L"vi", 0) == 0) return {
             L"Sao lưu...", L"Cài Đặt Sao Lưu", L"Lịch Tự Động",
@@ -897,7 +915,8 @@ namespace LocalizedExtras
             L"Thao tác sao lưu thất bại.",
             L"Vui lòng chọn một bản sao lưu.",
             L"Chọn ít nhất một phạm vi.",
-            L"Lần sao lưu cuối:", L"Chưa có"
+            L"Lần sao lưu cuối:", L"Chưa có",
+            L"Sắp xếp:", L"Mới nhất trước", L"Cũ nhất trước", L"Chung"
         };
         if (bcp == L"zh-CN") return {
             L"备份...", L"备份设置", L"自动计划",
@@ -912,7 +931,8 @@ namespace LocalizedExtras
             L"备份操作失败。",
             L"请在列表中选择一个备份。",
             L"请至少选择一个备份范围。",
-            L"上次备份:", L"无"
+            L"上次备份:", L"无",
+            L"排序:", L"最新优先", L"最旧优先", L"常规"
         };
         if (bcp == L"zh-TW") return {
             L"備份...", L"備份設定", L"自動排程",
@@ -927,7 +947,8 @@ namespace LocalizedExtras
             L"備份操作失敗。",
             L"請在清單中選擇一個備份。",
             L"請至少選擇一個備份範圍。",
-            L"上次備份:", L"無"
+            L"上次備份:", L"無",
+            L"排序:", L"最新優先", L"最舊優先", L"一般"
         };
         if (bcp.rfind(L"ja", 0) == 0) return {
             L"バックアップ...", L"バックアップ設定", L"自動スケジュール",
@@ -942,7 +963,8 @@ namespace LocalizedExtras
             L"バックアップ処理に失敗しました。",
             L"一覧からバックアップを選択してください。",
             L"少なくとも1つの対象を選択してください。",
-            L"最終バックアップ:", L"なし"
+            L"最終バックアップ:", L"なし",
+            L"並び替え:", L"新しい順", L"古い順", L"全般"
         };
         if (bcp.rfind(L"ko", 0) == 0) return {
             L"백업...", L"백업 설정", L"자동 일정",
@@ -957,7 +979,8 @@ namespace LocalizedExtras
             L"백업 작업에 실패했습니다.",
             L"목록에서 백업을 선택하세요.",
             L"최소 하나의 범위를 선택하세요.",
-            L"마지막 백업:", L"없음"
+            L"마지막 백업:", L"없음",
+            L"정렬:", L"최신순", L"오래된순", L"일반"
         };
         return {
             L"Backup...", L"Backup Settings", L"Automatic Schedule",
@@ -972,7 +995,8 @@ namespace LocalizedExtras
             L"Backup operation failed.",
             L"Select a backup from the list.",
             L"Check at least one scope option.",
-            L"Last backup:", L"Never"
+            L"Last backup:", L"Never",
+            L"Sort:", L"Newest first", L"Oldest first", L"General"
         };
     }
 
@@ -1016,5 +1040,49 @@ namespace LocalizedExtras
         if (bcp.rfind(L"ko", 0) == 0)
             return shown ? L"작업 표시줄 지표 숨기기" : L"작업 표시줄에 지표 표시";
         return shown ? L"Hide Taskbar Metrics" : L"Show Metrics on Taskbar";
+    }
+
+    inline const wchar_t* GetDesktopWidgetsToggleText(bool shown)
+    {
+        std::wstring bcp = theApp.m_str_table.GetLanguageInfo().bcp_47;
+        if (bcp == L"pt-PT")
+            return shown ? L"Ocultar Widgets do Ambiente de Trabalho" : L"Mostrar Widgets no Ambiente de Trabalho";
+        if (bcp == L"pt-BR" || bcp.rfind(L"pt", 0) == 0)
+            return shown ? L"Ocultar Widgets da Área de Trabalho" : L"Mostrar Widgets na Área de Trabalho";
+        if (bcp.rfind(L"zh-TW", 0) == 0 || bcp.rfind(L"zh-HK", 0) == 0 || bcp.rfind(L"zh-Hant", 0) == 0)
+            return shown ? L"隱藏桌面小工具" : L"顯示桌面小工具";
+        if (bcp.rfind(L"zh", 0) == 0)
+            return shown ? L"隐藏桌面小组件" : L"显示桌面小组件";
+        if (bcp.rfind(L"es", 0) == 0)
+            return shown ? L"Ocultar Widgets del Escritorio" : L"Mostrar Widgets en el Escritorio";
+        if (bcp.rfind(L"fr", 0) == 0)
+            return shown ? L"Masquer les Widgets du Bureau" : L"Afficher les Widgets sur le Bureau";
+        if (bcp.rfind(L"de", 0) == 0)
+            return shown ? L"Desktop-Widgets ausblenden" : L"Desktop-Widgets anzeigen";
+        if (bcp.rfind(L"it", 0) == 0)
+            return shown ? L"Nascondi Widget dal Desktop" : L"Mostra Widget sul Desktop";
+        if (bcp.rfind(L"nl", 0) == 0)
+            return shown ? L"Bureaubladwidgets verbergen" : L"Bureaubladwidgets tonen";
+        if (bcp.rfind(L"ru", 0) == 0)
+            return shown ? L"Скрыть виджеты с рабочего стола" : L"Показать виджеты на рабочем столе";
+        if (bcp.rfind(L"uk", 0) == 0)
+            return shown ? L"Приховати віджети з робочого столу" : L"Показати віджети на робочому столі";
+        if (bcp.rfind(L"pl", 0) == 0)
+            return shown ? L"Ukryj widżety z pulpitu" : L"Pokaż widżety na pulpicie";
+        if (bcp.rfind(L"tr", 0) == 0)
+            return shown ? L"Masaüstü Widget'larını Gizle" : L"Masaüstü Widget'larını Göster";
+        if (bcp.rfind(L"hu", 0) == 0)
+            return shown ? L"Asztali widgetek elrejtése" : L"Asztali widgetek megjelenítése";
+        if (bcp.rfind(L"sl", 0) == 0)
+            return shown ? L"Skrij gradnike z namizja" : L"Prikaži gradnike na namizju";
+        if (bcp.rfind(L"he", 0) == 0)
+            return shown ? L"הסתר ווידג'טים משולחן העבודה" : L"הצג ווידג'טים בשולחן העבודה";
+        if (bcp.rfind(L"vi", 0) == 0)
+            return shown ? L"Ẩn tiện ích khỏi màn hình nền" : L"Hiện tiện ích trên màn hình nền";
+        if (bcp.rfind(L"ja", 0) == 0)
+            return shown ? L"デスクトップウィジェットを非表示" : L"デスクトップウィジェットを表示";
+        if (bcp.rfind(L"ko", 0) == 0)
+            return shown ? L"바탕 화면 위젯 숨기기" : L"바탕 화면 위젯 표시";
+        return shown ? L"Hide Desktop Widgets" : L"Show Desktop Widgets";
     }
 }

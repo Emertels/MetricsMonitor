@@ -150,7 +150,7 @@ BOOL CAboutTabDlg::OnInitDialog()
     m_compile_static.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX, zero, this, IDC_ABOUT_TAB_COMPILE);
     m_curator_static.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX, zero, this, IDC_ABOUT_TAB_CURATOR);
     m_third_party_header.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX, zero, this, IDC_ABOUT_TAB_THIRD_HEADER);
-    m_links_header.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX, zero, this, IDC_ABOUT_TAB_LINKS_HEADER);
+    m_links_header.Create(L"", WS_CHILD | SS_LEFT | SS_NOPREFIX, zero, this, IDC_ABOUT_TAB_LINKS_HEADER);
     m_tips_header.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX, zero, this, IDC_ABOUT_TAB_TIPS_HEADER);
     m_tips_body.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX, zero, this, IDC_ABOUT_TAB_TIPS_BODY);
     m_lhm_link.Create(L"LibreHardwareMonitor", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOTIFY, zero, this, IDC_ABOUT_TAB_LHM_LINK);
@@ -217,7 +217,8 @@ void CAboutTabDlg::UpdateTexts()
     m_compile_static.SetWindowTextW(BuildCompileText());
     m_curator_static.SetWindowTextW(GetCuratorCreditText());
     m_third_party_header.SetWindowTextW(theApp.m_str_table.LoadText(L"TXT_ABOUT_THIRD_PARTY_LIB").c_str());
-    m_links_header.SetWindowTextW(GetAboutTabTitle());
+    m_links_header.SetWindowTextW(L"");
+    m_links_header.ShowWindow(SW_HIDE);
     m_license_link.SetWindowTextW(theApp.m_str_table.LoadText(L"TXT_ABOUT_LICENSE").c_str());
     m_tips_header.SetWindowTextW(GetQuickTipsHeader());
     m_tips_body.SetWindowTextW(GetQuickTipsBody());
@@ -379,8 +380,6 @@ void CAboutTabDlg::LayoutControls(int cx, int /*cy*/)
     m_tinyxml2_link.SetWindowPos(nullptr, padX + theApp.DPI(200), y, theApp.DPI(120), lineH, SWP_NOZORDER | SWP_NOACTIVATE);
 
     y += lineH + theApp.DPI(18);
-    m_links_header.SetWindowPos(nullptr, padX, y, contentW, lineH, SWP_NOZORDER | SWP_NOACTIVATE);
-    y += lineH + theApp.DPI(4);
     m_github_link.SetWindowPos(nullptr, padX + theApp.DPI(8), y, theApp.DPI(90), lineH, SWP_NOZORDER | SWP_NOACTIVATE);
     m_license_link.SetWindowPos(nullptr, padX + theApp.DPI(110), y, theApp.DPI(140), lineH, SWP_NOZORDER | SWP_NOACTIVATE);
 
@@ -462,7 +461,7 @@ void CAboutTabDlg::OnPaint()
         int lineH = theApp.DPI(20);
         int div1Y = rcPic.bottom + theApp.DPI(16) + lineH * 3 + theApp.DPI(14);
         int div2Y = div1Y + theApp.DPI(10) + lineH * 2 + theApp.DPI(12);
-        int div3Y = div2Y + theApp.DPI(10) + lineH * 2 + theApp.DPI(12);
+        int div3Y = div2Y + theApp.DPI(10) + lineH + theApp.DPI(10);
         dc.FillSolidRect(padX, div1Y, lineW, theApp.DPI(1), DarkMode::BORDER_COLOR);
         dc.FillSolidRect(padX, div2Y, lineW, theApp.DPI(1), DarkMode::BORDER_COLOR);
         dc.FillSolidRect(padX, div3Y, lineW, theApp.DPI(1), DarkMode::BORDER_COLOR);
@@ -856,7 +855,7 @@ BOOL COptionsDlg::OnInitDialog()
 
     SnapshotSavedData();
     m_auto_save_ready = true;
-    SetTimer(TIMER_AUTO_SAVE, 400, nullptr);
+    SetTimer(TIMER_AUTO_SAVE, 200, nullptr);
 
     return TRUE;
 }

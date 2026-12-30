@@ -139,7 +139,7 @@ Todos os **21 idiomas** possuem **440 chaves em paridade exata**, exibem seus **
 3. O idioma do Windows é reconhecido automaticamente na primeira abertura e pode ser alternado ao vivo em **Opções → Configurações Gerais → Idioma** sem reiniciar.
 4. Clique com o botão direito na janela flutuante ou no ícone da bandeja para acessar **Opções**, **Mostrar Janela da Barra de Tarefas**, **Trocar Skin** ou **Histórico de Tráfego**.
 
-> **Nota sobre monitoramento de hardware:** o monitoramento de temperatura vem desativado por padrão e utiliza a biblioteca `LibreHardwareMonitor 0.9.6.0`. Ative apenas se desejar, em **Opções → Configurações Gerais → Monitoramento de Hardware**.
+> **Nota sobre monitoramento de hardware:** o monitoramento de temperatura (**CPU, GPU, Disco e Placa-mãe**) já vem **ativado por padrão** usando a biblioteca embutida `LibreHardwareMonitor 0.9.6.0` (zero drivers antigos bloqueados pelo Defender; pode ser desativado a qualquer momento em **Opções → Configurações Gerais → Monitoramento de Hardware**).
 
 ---
 

@@ -265,13 +265,13 @@ void CMainWndSettingsDlg::LayoutOtherFunctionsSection()
     int y2 = y1 + btnH + rowGap;
     int y3 = y2 + btnH + rowGap;
 
-    // Close button (x) row placed last with matching white icon
+    // Close button row placed last: "Botão Fechar" [x] [combo]
     int closeY = y3 + btnH + S(16);
     int iconSz = S(16);
     int lblH = S(18);
     int cmbH = S(22);
-    int lblX = x1 + iconSz + S(6);
-    int lblW = DarkMode::MeasureControlTextWidth(m_close_action_label.GetSafeHwnd()) + S(8);
+    int lblW = DarkMode::MeasureControlTextWidth(m_close_action_label.GetSafeHwnd()) + S(4);
+    int iconX = x1 + lblW + S(4);
     int maxItemW = 0;
     if (HDC hdc = ::GetDC(m_close_action_combo.GetSafeHwnd()))
     {
@@ -290,7 +290,7 @@ void CMainWndSettingsDlg::LayoutOtherFunctionsSection()
         if (oldF) ::SelectObject(hdc, oldF);
         ::ReleaseDC(m_close_action_combo.GetSafeHwnd(), hdc);
     }
-    int cmbX = lblX + lblW + S(8);
+    int cmbX = iconX + iconSz + S(8);
     int cmbW = (std::max)(S(130), maxItemW + S(36));
     int maxRight = (std::max)(cmbX + S(120), grpRight - padX);
     if (cmbX + cmbW > maxRight)
@@ -305,8 +305,8 @@ void CMainWndSettingsDlg::LayoutOtherFunctionsSection()
     m_quick_plugins_btn.SetWindowPos(nullptr, x2, y2, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
     m_reset_factory_btn.SetWindowPos(nullptr, x1, y3, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
     m_backup_btn.SetWindowPos(nullptr, x2, y3, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_close_action_icon.SetWindowPos(nullptr, x1, closeY + (cmbH - iconSz) / 2, iconSz, iconSz, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_close_action_label.SetWindowPos(nullptr, lblX, closeY + (cmbH - lblH) / 2, lblW, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_close_action_label.SetWindowPos(nullptr, x1, closeY + (cmbH - lblH) / 2, lblW, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_close_action_icon.SetWindowPos(nullptr, iconX, closeY + (cmbH - iconSz) / 2, iconSz, iconSz, SWP_NOZORDER | SWP_NOACTIVATE);
     m_close_action_combo.SetWindowPos(nullptr, cmbX, closeY, cmbW, cmbH + S(80), SWP_NOZORDER | SWP_NOACTIVATE);
     m_other_funcs_group.Invalidate(FALSE);
 }
@@ -1011,15 +1011,16 @@ void CMainWndSettingsDlg::OnBnClickedResotreSkinDefaultButton()
     if (pMainWnd != nullptr)
     {
         CSkinManager::SkinSettingDataFronSkin(skin_setting_data, pMainWnd->GetCurSkin());
-        // Reset all skin text colors to pure white per default specification
-        constexpr COLORREF kWhite = RGB(255, 255, 255);
+        // Restore the skin's own default colors and specify_each_item_color flag from skin.xml
         m_data.text_colors = skin_setting_data.text_colors;
-        for (auto& kv : m_data.text_colors)
-            kv.second = kWhite;
         std::set<CommonDisplayItem> all_skin_items;
         pMainWnd->GetCurSkin().GetSkinDisplayItems(all_skin_items);
+        COLORREF fallbackClr = m_data.text_colors.empty() ? RGB(255, 255, 255) : m_data.text_colors.begin()->second;
         for (const auto& it : all_skin_items)
-            m_data.text_colors[it] = kWhite;
+        {
+            if (m_data.text_colors.find(it) == m_data.text_colors.end())
+                m_data.text_colors[it] = fallbackClr;
+        }
         m_data.specify_each_item_color = skin_setting_data.specify_each_item_color;
         m_data.font = skin_setting_data.font;
 
@@ -1125,27 +1126,9 @@ void CMainWndSettingsDlg::OnBnClickedMainResetFactory()
     if (CCommon::MessageBoxDark(m_hWnd, confirmTxt, APP_NAME, MB_YESNO | MB_ICONWARNING) != IDYES)
         return;
 
-    std::wstring cfgDir = theApp.m_config_dir;
-    if (!cfgDir.empty() && cfgDir.back() != L'\\' && cfgDir.back() != L'/')
-        cfgDir += L'\\';
-    std::wstring backupDir = cfgDir + L"config-backup";
-    ::CreateDirectoryW(backupDir.c_str(), nullptr);
-
-    SYSTEMTIME st{};
-    ::GetLocalTime(&st);
-    wchar_t stamp[32]{};
-    swprintf_s(stamp, L"%04u%02u%02u_%02u%02u%02u", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
-
-    std::wstring backupCfgPath = backupDir + L"\\config_" + stamp + L".ini";
-    if (CCommon::FileExist(theApp.m_config_path.c_str()))
-        ::CopyFileW(theApp.m_config_path.c_str(), backupCfgPath.c_str(), FALSE);
-
-    std::wstring histSrc = cfgDir + L"history_traffic.dat";
-    if (CCommon::FileExist(histSrc.c_str()))
-    {
-        std::wstring histDst = backupDir + L"\\history_traffic_" + stamp + L".dat";
-        ::CopyFileW(histSrc.c_str(), histDst.c_str(), FALSE);
-    }
+    std::wstring backupCfgPath;
+    if (!BackupManager::CreateBackup(&backupCfgPath, true))
+        backupCfgPath = BackupManager::GetBackupDir() + L"\\backup.env";
 
     if (CCommon::FileExist(theApp.m_config_path.c_str()))
         ::DeleteFileW(theApp.m_config_path.c_str());
@@ -1157,13 +1140,31 @@ void CMainWndSettingsDlg::OnBnClickedMainResetFactory()
     theApp.m_general_data = GeneralSettingData();
     theApp.LoadConfig();
     theApp.m_general_data.portable_mode = theApp.m_module_dir_writable;
+    theApp.m_cfg_data.m_skin_name = L"Skin 00 (Default)";
+    theApp.m_cfg_data.m_show_more_info = true;
+    theApp.m_cfg_data.skin_auto_adapt = true;
+    theApp.m_cfg_data.skin_name_dark_mode = L"Skin 00 (Default)";
+    theApp.m_cfg_data.skin_name_light_mode = L"Skin 01 (Blue)";
+    theApp.m_general_data.abbreviate_metric_names = true;
+    theApp.m_taskbar_data.show_status_bar = false;
+    theApp.m_taskbar_data.show_netspeed_figure = false;
+    theApp.m_general_data.hardware_monitor_item = HI_CPU | HI_GPU | HI_HDD | HI_MBD;
+    theApp.m_general_data.backup_auto_enable = true;
+    theApp.m_general_data.backup_max_count = 10;
 
-    for (const wchar_t* dlgName : { L"SetItemOrderDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_MainWnd", L"TaskbarColorDlg", L"MainWndColorDlg" })
+    for (const wchar_t* dlgName : { L"SetItemOrderDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_MainWnd", L"TaskbarColorDlg", L"MainWndColorDlg", L"SkinDlg" })
     {
         HWND hDlg = CBaseDialog::GetUniqueHandel(dlgName);
         if (hDlg != NULL && ::IsWindow(hDlg))
             ::PostMessageW(hDlg, WM_CLOSE, 0, 0);
     }
+
+#ifndef WITHOUT_TEMPERATURE
+    if (theApp.m_pMonitor != nullptr)
+        theApp.UpdateOpenHardwareMonitorEnableState();
+    else if (CTrafficMonitorDlg::Instance() != nullptr)
+        theApp.InitOpenHardwareLibInThread();
+#endif
 
     if (CTrafficMonitorDlg* pMain = CTrafficMonitorDlg::Instance())
     {
@@ -1190,8 +1191,8 @@ void CMainWndSettingsDlg::OnBnClickedMainResetFactory()
             theApp.m_pMainWnd->PostMessage(WM_COMMAND, ID_OPTIONS, 0);
     }
     CString msg = doneTxt + backupCfgPath.c_str();
-    HWND hOwner = (theApp.m_pMainWnd && ::IsWindow(theApp.m_pMainWnd->GetSafeHwnd())) ? theApp.m_pMainWnd->GetSafeHwnd() : m_hWnd;
-    CCommon::MessageBoxDark(hOwner, msg, APP_NAME, MB_OK | MB_ICONINFORMATION);
+    // Pass nullptr owner so the restore confirmation popup centers on the desktop instead of the bottom-right widget
+    CCommon::MessageBoxDark(nullptr, msg, APP_NAME, MB_OK | MB_ICONINFORMATION);
 }
 
 void CMainWndSettingsDlg::SyncFromControlsSilent()

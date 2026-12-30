@@ -634,94 +634,99 @@ HWND CTaskBarDlg::FindTaskbarHandle(bool& is_scendary_display)
 
 CString CTaskBarDlg::GetMouseTipsInfo()
 {
+    // Organized paired tooltip matching the floating widget tooltip across all 21 languages.
+    // Every row starts with "\u2022 " so DarkTooltipSubclassProc renders a crisp #60CDFF blue dot.
     CString tip_info;
     CString temp;
-    temp.Format(_T("%s: %s\r\n (%s: %s/%s: %s)"), CCommon::LoadText(IDS_TRAFFIC_USED_TODAY),
-        CCommon::KBytesToString((theApp.m_today_up_traffic + theApp.m_today_down_traffic) / 1024u),
-        CCommon::LoadText(IDS_UPLOAD), CCommon::KBytesToString(theApp.m_today_up_traffic / 1024u),
-        CCommon::LoadText(IDS_DOWNLOAD), CCommon::KBytesToString(theApp.m_today_down_traffic / 1024u)
-    );
+
+    // Network: Upload & Download live speeds + daily usage
+    temp.Format(_T("\u2022 %s: %s/s  (%s)"), CCommon::LoadText(IDS_UPLOAD),
+        CCommon::DataSizeToString(theApp.m_out_speed, theApp.m_taskbar_data),
+        CCommon::KBytesToString(theApp.m_today_up_traffic / 1024u));
     tip_info += temp;
-    if (!IsItemShow(TDI_UP))
-    {
-        temp.Format(_T("\r\n%s: %s/s"), CCommon::LoadText(IDS_UPLOAD),
-            CCommon::DataSizeToString(theApp.m_out_speed, theApp.m_taskbar_data));
-        tip_info += temp;
-    }
-    if (!IsItemShow(TDI_DOWN))
-    {
-        temp.Format(_T("\r\n%s: %s/s"), CCommon::LoadText(IDS_DOWNLOAD),
-            CCommon::DataSizeToString(theApp.m_in_speed, theApp.m_taskbar_data));
-        tip_info += temp;
-    }
-    if (!IsItemShow(TDI_CPU))
-    {
-        temp.Format(_T("\r\n%s: %d %%"), CCommon::LoadText(IDS_CPU_USAGE), theApp.m_cpu_usage);
-        tip_info += temp;
-    }
-    if (!IsShowCpuMemory())
-    {
-        temp.Format(_T("\r\n%s: %s/%s"),
-            CCommon::LoadText(IDS_MEMORY_USAGE),
-            CCommon::KBytesToString(theApp.m_used_memory), CCommon::KBytesToString(theApp.m_total_memory));
-    }
-    if (!IsItemShow(TDI_MEMORY))
-    {
-        temp.Format(_T("\r\n%s: %s/%s (%d %%)"), CCommon::LoadText(IDS_MEMORY_USAGE),
-            CCommon::KBytesToString(theApp.m_used_memory),
-            CCommon::KBytesToString(theApp.m_total_memory), theApp.m_memory_usage);
-        tip_info += temp;
-    }
-    else
-    {
-        temp.Format(_T("\r\n%s: %s/%s"), CCommon::LoadText(IDS_MEMORY_USAGE),
-            CCommon::KBytesToString(theApp.m_used_memory),
-            CCommon::KBytesToString(theApp.m_total_memory));
-        tip_info += temp;
-    }
-    if (!IsItemShow(TDI_CPU_FREQ) && theApp.m_cpu_freq > 0)
-    {
-        temp.Format(_T("\r\n%s: %s"), CCommon::LoadText(IDS_CPU_FREQ), CCommon::FreqToString(theApp.m_cpu_freq, theApp.m_taskbar_data));
-        tip_info += temp;
-    }
 
-    if (!IsItemShow(TDI_GPU_USAGE) && theApp.m_gpu_usage >= 0)
-    {
-        temp.Format(_T("\r\n%s: %d %%"), CCommon::LoadText(IDS_GPU_USAGE), theApp.m_gpu_usage);
-        tip_info += temp;
-    }
+    temp.Format(_T("\r\n\u2022 %s: %s/s  (%s)"), CCommon::LoadText(IDS_DOWNLOAD),
+        CCommon::DataSizeToString(theApp.m_in_speed, theApp.m_taskbar_data),
+        CCommon::KBytesToString(theApp.m_today_down_traffic / 1024u));
+    tip_info += temp;
 
+    temp.Format(_T("\r\n\u2022 %s: %s"), CCommon::LoadText(IDS_TRAFFIC_USED_TODAY),
+        CCommon::KBytesToString((theApp.m_today_up_traffic + theApp.m_today_down_traffic) / 1024u));
+    tip_info += temp;
+
+    // CPU: usage + freq + temperature
+    temp.Format(_T("\r\n\u2022 %s: %d %%"), CCommon::LoadText(IDS_CPU_USAGE), theApp.m_cpu_usage);
+    if (theApp.m_cpu_freq >= 0)
+    {
+        CString f;
+        f.Format(_T("  |  %s"), CCommon::FreqToString(theApp.m_cpu_freq, theApp.m_taskbar_data));
+        temp += f;
+    }
 #ifndef WITHOUT_TEMPERATURE
-    CTrafficMonitorDlg* pMainWnd = dynamic_cast<CTrafficMonitorDlg*>(theApp.m_pMainWnd);
-    if (pMainWnd->IsTemperatureNeeded())
+    if (theApp.m_cpu_temperature > 0)
     {
-        if (!IsItemShow(TDI_CPU_TEMP) && theApp.m_cpu_temperature > 0)
-        {
-            temp.Format(_T("\r\n%s: %s"), CCommon::LoadText(IDS_CPU_TEMPERATURE), CCommon::TemperatureToString(theApp.m_cpu_temperature, theApp.m_taskbar_data));
-            tip_info += temp;
-        }
-        if (!IsItemShow(TDI_GPU_TEMP) && theApp.m_gpu_temperature > 0)
-        {
-            temp.Format(_T("\r\n%s: %s"), CCommon::LoadText(IDS_GPU_TEMPERATURE), CCommon::TemperatureToString(theApp.m_gpu_temperature, theApp.m_taskbar_data));
-            tip_info += temp;
-        }
-        if (!IsItemShow(TDI_HDD_TEMP) && theApp.m_hdd_temperature > 0)
-        {
-            temp.Format(_T("\r\n%s: %s"), CCommon::LoadText(IDS_HDD_TEMPERATURE), CCommon::TemperatureToString(theApp.m_hdd_temperature, theApp.m_taskbar_data));
-            tip_info += temp;
-        }
-        if (!IsItemShow(TDI_MAIN_BOARD_TEMP) && theApp.m_main_board_temperature > 0)
-        {
-            temp.Format(_T("\r\n%s: %s"), CCommon::LoadText(IDS_MAINBOARD_TEMPERATURE), CCommon::TemperatureToString(theApp.m_main_board_temperature, theApp.m_taskbar_data));
-            tip_info += temp;
-        }
+        CString t;
+        t.Format(_T("  |  %s"), CCommon::TemperatureToString(theApp.m_cpu_temperature, theApp.m_taskbar_data));
+        temp += t;
     }
 #endif
-    if (!IsItemShow(TDI_HDD_USAGE) && theApp.m_hdd_usage >= 0)
+    tip_info += temp;
+
+    // GPU: usage + temperature
+    if (theApp.m_gpu_usage >= 0)
     {
-        temp.Format(_T("\r\n%s: %d %%"), CCommon::LoadText(IDS_HDD_USAGE), theApp.m_hdd_usage);
+        temp.Format(_T("\r\n\u2022 %s: %d %%"), CCommon::LoadText(IDS_GPU_USAGE), theApp.m_gpu_usage);
+#ifndef WITHOUT_TEMPERATURE
+        if (theApp.m_gpu_temperature > 0)
+        {
+            CString t;
+            t.Format(_T("  |  %s"), CCommon::TemperatureToString(theApp.m_gpu_temperature, theApp.m_taskbar_data));
+            temp += t;
+        }
+#endif
         tip_info += temp;
     }
+#ifndef WITHOUT_TEMPERATURE
+    else if (theApp.m_gpu_temperature > 0)
+    {
+        temp.Format(_T("\r\n\u2022 %s: %s"), CCommon::LoadText(IDS_GPU_TEMPERATURE), CCommon::TemperatureToString(theApp.m_gpu_temperature, theApp.m_taskbar_data));
+        tip_info += temp;
+    }
+#endif
+
+    // Memory: percentage + used / total
+    temp.Format(_T("\r\n\u2022 %s: %d %%  (%s / %s)"), CCommon::LoadText(IDS_MEMORY_USAGE),
+        theApp.m_memory_usage,
+        CCommon::KBytesToString(theApp.m_used_memory),
+        CCommon::KBytesToString(theApp.m_total_memory));
+    tip_info += temp;
+
+    // Disk: usage + temperature
+    if (theApp.m_hdd_usage >= 0)
+    {
+        temp.Format(_T("\r\n\u2022 %s: %d %%"), CCommon::LoadText(IDS_HDD_USAGE), theApp.m_hdd_usage);
+#ifndef WITHOUT_TEMPERATURE
+        if (theApp.m_hdd_temperature > 0)
+        {
+            CString t;
+            t.Format(_T("  |  %s"), CCommon::TemperatureToString(theApp.m_hdd_temperature, theApp.m_taskbar_data));
+            temp += t;
+        }
+#endif
+        tip_info += temp;
+    }
+#ifndef WITHOUT_TEMPERATURE
+    else if (theApp.m_hdd_temperature > 0)
+    {
+        temp.Format(_T("\r\n\u2022 %s: %s"), CCommon::LoadText(IDS_HDD_TEMPERATURE), CCommon::TemperatureToString(theApp.m_hdd_temperature, theApp.m_taskbar_data));
+        tip_info += temp;
+    }
+    if (theApp.m_main_board_temperature > 0)
+    {
+        temp.Format(_T("\r\n\u2022 %s: %s"), CCommon::LoadText(IDS_MAINBOARD_TEMPERATURE), CCommon::TemperatureToString(theApp.m_main_board_temperature, theApp.m_taskbar_data));
+        tip_info += temp;
+    }
+#endif
 
     //Add tooltip for plugin item
     tip_info += theApp.GetPlauginTooltipInfo().c_str();
@@ -957,16 +962,22 @@ void CTaskBarDlg::CalculateWindowSize()
 
 void CTaskBarDlg::SetToolTipsTopMost()
 {
-    m_tool_tips.SetWindowPos(&wndTopMost, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_SHOWWINDOW);
+    m_tool_tips.SetWindowPos(&wndTopMost, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
 }
 
 void CTaskBarDlg::UpdateToolTips()
 {
     if (theApp.m_taskbar_data.show_tool_tip && IsWindow(m_tool_tips.GetSafeHwnd()))
     {
-        CString tip_info;
-        tip_info = GetMouseTipsInfo();
-        m_tool_tips.UpdateTipText(tip_info, this);
+        CString tip_info = GetMouseTipsInfo();
+        static HWND s_last_tb_hwnd = nullptr;
+        static CString s_last_tb_tip;
+        if (m_tool_tips.GetSafeHwnd() != s_last_tb_hwnd || tip_info != s_last_tb_tip)
+        {
+            s_last_tb_hwnd = m_tool_tips.GetSafeHwnd();
+            s_last_tb_tip = tip_info;
+            m_tool_tips.UpdateTipText(tip_info, this);
+        }
     }
 }
 
@@ -1130,6 +1141,22 @@ void CTaskBarDlg::OnInitMenu(CMenu* pMenu)
     CDialogEx::OnInitMenu(pMenu);
 
     // TODO: Add message handler code here
+    // Dynamically match Show (na/no) vs Hide (da/do) labels across all 21 languages
+    {
+        const wchar_t* mainLabel = LocalizedExtras::GetDesktopWidgetsToggleText(!theApp.m_cfg_data.m_hide_main_window);
+        MENUITEMINFOW miiMain{};
+        miiMain.cbSize = sizeof(miiMain);
+        miiMain.fMask = MIIM_STRING;
+        miiMain.dwTypeData = const_cast<LPWSTR>(mainLabel);
+        ::SetMenuItemInfoW(pMenu->GetSafeHmenu(), ID_SHOW_MAIN_WND, FALSE, &miiMain);
+
+        const wchar_t* tbLabel = LocalizedExtras::GetTaskbarMetricsToggleText(theApp.m_cfg_data.m_show_task_bar_wnd);
+        MENUITEMINFOW miiTb{};
+        miiTb.cbSize = sizeof(miiTb);
+        miiTb.fMask = MIIM_STRING;
+        miiTb.dwTypeData = const_cast<LPWSTR>(tbLabel);
+        ::SetMenuItemInfoW(pMenu->GetSafeHmenu(), ID_SHOW_TASK_BAR_WND, FALSE, &miiTb);
+    }
     pMenu->CheckMenuItem(ID_SHOW_MAIN_WND, MF_BYCOMMAND | (!theApp.m_cfg_data.m_hide_main_window ? MF_CHECKED : MF_UNCHECKED));
 
     pMenu->EnableMenuItem(ID_SELECT_ALL_CONNECTION, MF_BYCOMMAND | (theApp.m_general_data.show_all_interface ? MF_GRAYED : MF_ENABLED));

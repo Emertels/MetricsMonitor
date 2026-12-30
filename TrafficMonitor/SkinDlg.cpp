@@ -243,6 +243,27 @@ void CSkinDlg::SyncCompactCheckbox()
         m_abbrev_metrics_chk.SetCheck(theApp.m_general_data.abbreviate_metric_names ? BST_CHECKED : BST_UNCHECKED);
 }
 
+void CSkinDlg::RefreshLanguage()
+{
+    CBaseDialog::RefreshLanguage();
+    if (m_abbrev_metrics_chk.GetSafeHwnd())
+    {
+        const wchar_t* showCompact = nullptr;
+        const wchar_t* showExpanded = nullptr;
+        const wchar_t* chkLbl = nullptr;
+        LocalizedExtras::GetCompactTextToggleLabels(showCompact, showExpanded, chkLbl);
+        m_abbrev_metrics_chk.SetWindowTextW(chkLbl);
+    }
+    if (IsModeless())
+    {
+        if (CWnd* pCancel = GetDlgItem(IDCANCEL))
+            pCancel->SetWindowTextW(theApp.m_str_table.LoadText(L"TXT_CLOSE").c_str());
+    }
+    LayoutSkinControls();
+    ShowPreview();
+    Invalidate(TRUE);
+}
+
 void CSkinDlg::OnBnClickedAbbrevMetricsCheck()
 {
     if (!m_abbrev_metrics_chk.GetSafeHwnd())
@@ -353,6 +374,7 @@ void CSkinDlg::OnBnClickedSkinAutoAdaptButton()
     }
     CSkinAutoAdaptSettingDlg* pDlg = new CSkinAutoAdaptSettingDlg(CWnd::GetDesktopWindow());
     pDlg->SetModeless(true);
+    pDlg->SetAnchorWindow(m_hWnd);
     pDlg->SetApplyCallback([](int dark_mode_skin, int light_mode_skin) {
         const auto& skins{ CSkinManager::Instance().GetSkinNames() };
         if (dark_mode_skin >= 0 && dark_mode_skin < static_cast<int>(skins.size()))

@@ -148,7 +148,45 @@ namespace BackupManager
         return dir + L"history_traffic.dat";
     }
 
-    inline std::vector<BackupEntry> ListBackups()
+    inline ULONGLONG GetFileSizeBytes(const std::wstring& path)
+    {
+        WIN32_FILE_ATTRIBUTE_DATA fad{};
+        if (!::GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &fad))
+            return 0;
+        if (fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+            return 0;
+        LARGE_INTEGER li{};
+        li.LowPart = fad.nFileSizeLow;
+        li.HighPart = static_cast<LONG>(fad.nFileSizeHigh);
+        return static_cast<ULONGLONG>(li.QuadPart);
+    }
+
+    inline ULONGLONG GetDirSizeBytes(const std::wstring& dir)
+    {
+        ULONGLONG total = 0;
+        WIN32_FIND_DATAW fd{};
+        HANDLE h = ::FindFirstFileW((dir + L"\\*").c_str(), &fd);
+        if (h == INVALID_HANDLE_VALUE)
+            return 0;
+        do
+        {
+            if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0) continue;
+            std::wstring child = dir + L"\\" + fd.cFileName;
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+                total += GetDirSizeBytes(child);
+            else
+            {
+                LARGE_INTEGER li{};
+                li.LowPart = fd.nFileSizeLow;
+                li.HighPart = static_cast<LONG>(fd.nFileSizeHigh);
+                total += static_cast<ULONGLONG>(li.QuadPart);
+            }
+        } while (::FindNextFileW(h, &fd));
+        ::FindClose(h);
+        return total;
+    }
+
+    inline std::vector<BackupEntry> ListBackups(bool newestFirst = true)
     {
         std::vector<BackupEntry> list;
         std::wstring dir = GetBackupDir();
@@ -200,14 +238,22 @@ namespace BackupManager
                 swprintf_s(buf, L"%04d-%02d-%02d %02d:%02d:%02d", stLocal.wYear, stLocal.wMonth, stLocal.wDay, stLocal.wHour, stLocal.wMinute, stLocal.wSecond);
                 e.timestamp = buf;
             }
+            if (!e.history_file.empty())
+                e.size_bytes += GetFileSizeBytes(dir + L"\\" + e.history_file);
+            if (!e.global_cfg_file.empty())
+                e.size_bytes += GetFileSizeBytes(dir + L"\\" + e.global_cfg_file);
+            if (!e.plugins_dir.empty())
+                e.size_bytes += GetDirSizeBytes(dir + L"\\" + e.plugins_dir);
+            if (!e.skins_dir.empty())
+                e.size_bytes += GetDirSizeBytes(dir + L"\\" + e.skins_dir);
             list.push_back(std::move(e));
         } while (::FindNextFileW(hFind, &fd));
         ::FindClose(hFind);
 
-        std::sort(list.begin(), list.end(), [](const BackupEntry& a, const BackupEntry& b) {
+        std::sort(list.begin(), list.end(), [newestFirst](const BackupEntry& a, const BackupEntry& b) {
             int cmp = ::CompareFileTime(&a.write_time, &b.write_time);
-            if (cmp != 0) return cmp > 0;
-            return a.file_name > b.file_name;
+            if (cmp != 0) return newestFirst ? (cmp > 0) : (cmp < 0);
+            return newestFirst ? (a.file_name > b.file_name) : (a.file_name < b.file_name);
         });
         return list;
     }
@@ -284,10 +330,14 @@ namespace BackupManager
             DeleteBackup(items[i]);
     }
 
-    inline bool CreateBackup(std::wstring* outMasterPath = nullptr)
+    inline bool CreateBackup(std::wstring* outMasterPath = nullptr, bool forceAllScopes = false)
     {
         const auto& gd = theApp.m_general_data;
-        if (!gd.backup_scope_main && !gd.backup_scope_taskbar && !gd.backup_scope_general && !gd.backup_scope_history)
+        const bool scMain = forceAllScopes || gd.backup_scope_main;
+        const bool scTaskbar = forceAllScopes || gd.backup_scope_taskbar;
+        const bool scGeneral = forceAllScopes || gd.backup_scope_general;
+        const bool scHistory = forceAllScopes || gd.backup_scope_history;
+        if (!scMain && !scTaskbar && !scGeneral && !scHistory)
             return false;
 
         // Flush latest settings to config.ini first
@@ -305,13 +355,13 @@ namespace BackupManager
 
         std::wstring scopes;
         auto addScope = [&](const wchar_t* s) { if (!scopes.empty()) scopes += L","; scopes += s; };
-        if (gd.backup_scope_main) addScope(L"main");
-        if (gd.backup_scope_taskbar) addScope(L"taskbar");
-        if (gd.backup_scope_general) addScope(L"general");
+        if (scMain) addScope(L"main");
+        if (scTaskbar) addScope(L"taskbar");
+        if (scGeneral) addScope(L"general");
 
         std::wstring dir = GetBackupDir();
         std::wstring historyName;
-        if (gd.backup_scope_history)
+        if (scHistory)
         {
             std::wstring srcHist = GetHistoryDataPath();
             if (::GetFileAttributesW(srcHist.c_str()) != INVALID_FILE_ATTRIBUTES)
@@ -325,7 +375,7 @@ namespace BackupManager
         // Also archive global_cfg.ini and plugin configuration files for comprehensive full-app backup
         std::wstring globalCfgName;
         std::wstring pluginBakDir;
-        if (gd.backup_scope_general)
+        if (scGeneral)
         {
             std::wstring srcGlobal = theApp.m_module_dir;
             if (!srcGlobal.empty() && srcGlobal.back() != L'\\' && srcGlobal.back() != L'/')
@@ -366,7 +416,7 @@ namespace BackupManager
 
         // Archive active/auto-adapt skins AND all custom user-created skin folders
         std::wstring skinsBakDir;
-        if (gd.backup_scope_main)
+        if (scMain)
         {
             std::wstring skinsRoot = theApp.m_skin_path;
             while (!skinsRoot.empty() && (skinsRoot.back() == L'\\' || skinsRoot.back() == L'/'))
@@ -422,9 +472,9 @@ namespace BackupManager
             }
             if (curSec.empty()) continue;
             int sc = SectionScope(curSec);
-            if ((sc == 0 && !gd.backup_scope_main) ||
-                (sc == 1 && !gd.backup_scope_taskbar) ||
-                (sc == 2 && !gd.backup_scope_general))
+            if ((sc == 0 && !scMain) ||
+                (sc == 1 && !scTaskbar) ||
+                (sc == 2 && !scGeneral))
                 continue;
             size_t eq = ln.find(L'=');
             if (eq == std::wstring::npos) continue;
@@ -494,8 +544,11 @@ namespace BackupManager
                 {
                     curSec = ln.substr(1, ln.size() - 2);
                     int sc = SectionScope(curSec);
-                    skipSec = ((sc == 0 && rMain) || (sc == 1 && rTaskbar) || (sc == 2 && rGeneral)) &&
-                              restoredSections.count(curSec) > 0;
+                    // Drop all stale per-skin overrides when restoring main scope so clean skin.xml defaults take effect
+                    bool isSkinSec = (curSec.rfind(L"skin_", 0) == 0);
+                    skipSec = (sc == 0 && rMain && (isSkinSec || restoredSections.count(curSec) > 0))
+                        || (sc == 1 && rTaskbar && restoredSections.count(curSec) > 0)
+                        || (sc == 2 && rGeneral && restoredSections.count(curSec) > 0);
                     if (!skipSec) merged.push_back(ln);
                     continue;
                 }
