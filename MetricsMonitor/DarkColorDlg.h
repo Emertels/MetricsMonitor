@@ -1402,13 +1402,38 @@ namespace DarkColorDlg
         if (newDpi <= 0) newDpi = 96;
 
         // If the user clicks the exact same swatch/option again, keep the window completely still
-        // (zero close/reopen flicker, zero shrink animation)
+        // (zero close/reopen flicker, zero shrink animation) while still re-pulsing the neighbor color 3 times
         if (st.hWnd && ::IsWindow(st.hWnd) && st.dpi == newDpi && !targetKey.empty() && st.targetKey == targetKey)
         {
+            ::KillTimer(st.hWnd, TIMER_DC_COMP_PULSE);
+            RevertPreviewToCur(st);
+            st.origColor = clrInit;
+            st.curColor = clrInit;
+            st.previewColor = clrInit;
+            st.companionColor = companionColor;
+            st.onOk = std::move(onOk);
+            st.onClose = std::move(onClose);
+            st.onPreview = std::move(onPreview);
+            RgbToHsl(clrInit, st.hue, st.sat, st.lum);
+            SyncEditsFromColor(st);
+            st.compHexIdx = -1;
+            st.compPulseOn = false;
+            st.compPulseTicks = 0;
+            if (st.companionColor != CLR_INVALID)
+            {
+                st.compHexIdx = FindClosestHexIndex(st, st.companionColor);
+                if (st.compHexIdx >= 0)
+                {
+                    st.compPulseOn = true;
+                    st.compPulseTicks = 5; // 3 crisp reference blinks on every click
+                    ::SetTimer(st.hWnd, TIMER_DC_COMP_PULSE, 220, nullptr);
+                }
+            }
             if (st.hOwner && ::IsWindow(st.hOwner))
                 ::EnableWindow(st.hOwner, TRUE);
             if (::IsIconic(st.hWnd))
                 ::ShowWindow(st.hWnd, SW_RESTORE);
+            ::InvalidateRect(st.hWnd, nullptr, FALSE);
             return;
         }
 
