@@ -4,6 +4,7 @@
 #include "stdafx.h"
 #include "WIC.h"
 #include "DarkModeHelper.h"
+#include "LocalizedExtras.h"
 #include "MetricsMonitor.h"
 #include "HistoryTrafficCalendarDlg.h"
 #include "afxdialogex.h"
@@ -135,6 +136,7 @@ CString CHistoryTrafficCalendarDlg::GetWeekdayString(int index)
 
 BEGIN_MESSAGE_MAP(CHistoryTrafficCalendarDlg, CTabDlg)
     ON_WM_PAINT()
+    ON_WM_SIZE()
     ON_CBN_SELCHANGE(IDC_YEAR_COMBO, &CHistoryTrafficCalendarDlg::OnCbnSelchangeYearCombo)
     ON_CBN_SELCHANGE(IDC_MONTH_COMBO, &CHistoryTrafficCalendarDlg::OnCbnSelchangeMonthCombo)
     ON_WM_MOUSEMOVE()
@@ -190,171 +192,366 @@ BOOL CHistoryTrafficCalendarDlg::OnInitDialog()
 }
 
 
+void CHistoryTrafficCalendarDlg::OnSize(UINT nType, int cx, int cy)
+{
+    CTabDlg::OnSize(nType, cx, cy);
+    if (nType != SIZE_MINIMIZED)
+        Invalidate(FALSE);
+}
+
 void CHistoryTrafficCalendarDlg::OnPaint()
 {
-    CPaintDC dc(this); // device context for painting
-                       // TODO: Add message handler code here
-                       // Do not call CTabDlg::OnPaint() for painting messages
-    CRect wndRect;
-    GetWindowRect(wndRect);
-    const int width = theApp.DPI(40);       //Width of each cell in the calendar
-    const int height = theApp.DPI(30);      //Height of the first cell in the calendar
+    CPaintDC dc(this);
+    CRect clientRect{};
+    GetClientRect(&clientRect);
+    const int width = theApp.DPI(40);       // Width of each cell in the calendar
+    const int height = theApp.DPI(30);      // Height of each row in the calendar
+    const int calW = CALENDAR_WIDTH * width;
+    const int calH = (CALENDAR_HEIGHT + 1) * height + theApp.DPI(2);
     m_draw_rect.left = m_start_x;
     m_draw_rect.top = m_start_y;
-    //m_draw_rect.right = m_draw_rect.left + (CALENDAR_WIDTH*width);
-    m_draw_rect.right = wndRect.Width() - m_start_x;
-    m_draw_rect.bottom = m_draw_rect.top + ((CALENDAR_HEIGHT + 2) * height) + theApp.DPI(20);
+    m_draw_rect.right = (std::max)(static_cast<int>(m_draw_rect.left) + calW + theApp.DPI(8), static_cast<int>(clientRect.right) - m_start_x);
+    m_draw_rect.bottom = (std::max)(static_cast<int>(m_draw_rect.top) + calH + theApp.DPI(62), static_cast<int>(clientRect.bottom) - theApp.DPI(8));
 
-    //Draw using double buffering
     CDrawDoubleBuffer draw_double_buffer(&dc, m_draw_rect);
+    HDC hdc = draw_double_buffer.GetMemDC()->GetSafeHdc();
 
-    //Drawing
     CDrawCommon draw;
     draw.Create(draw_double_buffer.GetMemDC(), this);
     draw.FillRect(CRect(0, 0, m_draw_rect.Width(), m_draw_rect.Height()), DarkMode::BG_COLOR);
-    CRect rect{};
-    rect.left = 0;
-    rect.top = 0;
-    rect.right = rect.left + width;
-    rect.bottom = rect.top + height;
-    //Draw day-of-week row
+
+    int activeDays = 0;
+    int totalMonthDays = 0;
+    int bucketCounts[5]{};
+    unsigned __int64 peakTraffic = 0;
+    int peakDay = 0;
+    unsigned __int64 lowTraffic = 0;
+    int lowDay = 0;
+    const bool hasHistory = !m_history_traffics.empty();
+
+    CRect rect{ 0, 0, width, height };
+    // Draw day-of-week row
     for (int i{}; i < CALENDAR_WIDTH; i++)
     {
         rect.MoveToX(i * width);
-
         if (IsWeekend(i))
             draw.SetBackColor(RGB(142, 53, 53));
         else if (i % 2 == 0)
             draw.SetBackColor(RGB(20, 74, 117));
         else
             draw.SetBackColor(RGB(25, 88, 139));
-        CString str = GetWeekdayString(i);
-        draw.DrawWindowText(rect, str, RGB(240, 240, 240), IDrawCommon::Alignment::CENTER, true);
+        draw.DrawWindowText(rect, GetWeekdayString(i), RGB(240, 240, 240), IDrawCommon::Alignment::CENTER, true);
     }
 
-    //Draw calendar
+    // Draw calendar cells & gather monthly stats
     for (int i{}; i < CALENDAR_HEIGHT; i++)
     {
         for (int j{}; j < CALENDAR_WIDTH; j++)
         {
-            //Set position of each day's rectangle in the calendar
             rect.MoveToXY(j * width, height + theApp.DPI(2) + i * height);
-            //Save rectangle position
             m_calendar[i][j].rect = rect;
-            //Draw data for the date
-            //Draw the background color of the cell
-            if (IsWeekend(j))       //When it is a weekend
-            {
-                if ((i + j) % 2 == 0)
-                    draw.SetBackColor(RGB(60, 39, 41));
-                else
-                    draw.SetBackColor(RGB(68, 45, 48));
-            }
+            if (IsWeekend(j))
+                draw.SetBackColor(((i + j) % 2 == 0) ? RGB(60, 39, 41) : RGB(68, 45, 48));
             else
-            {
-                if ((i + j) % 2 == 0)
-                    draw.SetBackColor(RGB(38, 50, 62));
-                else
-                    draw.SetBackColor(RGB(43, 56, 70));
-            }
+                draw.SetBackColor(((i + j) % 2 == 0) ? RGB(38, 50, 62) : RGB(43, 56, 70));
             draw.FillRectWithBackColor(rect);
-            //Draw the date number on the cell
-            CRect day_rect{ rect };
-            day_rect.bottom -= (rect.Height() / 2);
-            COLORREF text_color;
-            if (IsWeekend(j))
-                text_color = RGB(246, 210, 210);
-            else
-                text_color = RGB(232, 237, 242);
-            if (m_calendar[i][j].day != 0)
-                draw.DrawWindowText(day_rect, CCommon::IntToString(m_calendar[i][j].day), text_color, IDrawCommon::Alignment::CENTER, true);
-            //Draw a rectangular border around today's date
-            COLORREF frame_color;
-            if (IsWeekend(j))
-                frame_color = RGB(218, 91, 91);
-            else
-                frame_color = RGB(1, 133, 238);
-            if (m_year == m_history_traffics[0].year && m_month == m_history_traffics[0].month && m_calendar[i][j].day == m_history_traffics[0].day)
-                draw.DrawRectOutLine(rect, frame_color, theApp.DPI(2));
 
-            //Draw rectangle indicating traffic magnitude
-            COLORREF color;
-            if (m_calendar[i][j].traffic() < 1024 * 1024)       //Draw blue when traffic is below 1GB
-                color = TRAFFIC_COLOR_BLUE;
-            else if (m_calendar[i][j].traffic() < 10 * 1024 * 1024) //Draw green when traffic is below 10GB
-                color = TRAFFIC_COLOR_GREEN;
-            else if (m_calendar[i][j].traffic() < 100 * 1024 * 1024)    //Draw yellow when traffic is below 100GB
-                color = TRAFFIC_COLOR_YELLOE;
-            else if (m_calendar[i][j].traffic() < 1024 * 1024 * 1024)   //Draw red when traffic is below 1TB
-                color = TRAFFIC_COLOR_RED;
-            else        //Display dark red when traffic exceeds 1TB
-                color = TRAFFIC_COLOR_DARK_RED;
-            if (m_calendar[i][j].traffic() > 0)
+            const int dNum = m_calendar[i][j].day;
+            if (dNum > 0)
             {
-                CRect traffic_rect;
-                traffic_rect.left = rect.left + theApp.DPI(14);
-                traffic_rect.right = traffic_rect.left + theApp.DPI(12);
-                traffic_rect.top = rect.top + theApp.DPI(16);
-                traffic_rect.bottom = traffic_rect.top + theApp.DPI(12);
-                draw.FillRect(traffic_rect, color);
+                ++totalMonthDays;
+                CRect day_rect{ rect };
+                day_rect.bottom -= (rect.Height() / 2);
+                draw.DrawWindowText(day_rect, CCommon::IntToString(dNum),
+                    IsWeekend(j) ? RGB(246, 210, 210) : RGB(232, 237, 242), IDrawCommon::Alignment::CENTER, true);
+
+                if (hasHistory && m_year == m_history_traffics[0].year && m_month == m_history_traffics[0].month && dNum == m_history_traffics[0].day)
+                    draw.DrawRectOutLine(rect, IsWeekend(j) ? RGB(218, 91, 91) : RGB(1, 133, 238), theApp.DPI(2));
+
+                unsigned __int64 dayTot = static_cast<unsigned __int64>(m_calendar[i][j].traffic());
+                if (dayTot > 0)
+                {
+                    ++activeDays;
+                    int bIdx = 0;
+                    COLORREF color = TRAFFIC_COLOR_BLUE;
+                    if (dayTot < 1024ULL * 1024ULL) { bIdx = 0; color = TRAFFIC_COLOR_BLUE; }
+                    else if (dayTot < 10ULL * 1024ULL * 1024ULL) { bIdx = 1; color = TRAFFIC_COLOR_GREEN; }
+                    else if (dayTot < 100ULL * 1024ULL * 1024ULL) { bIdx = 2; color = TRAFFIC_COLOR_YELLOE; }
+                    else if (dayTot < 1024ULL * 1024ULL * 1024ULL) { bIdx = 3; color = TRAFFIC_COLOR_RED; }
+                    else { bIdx = 4; color = TRAFFIC_COLOR_DARK_RED; }
+                    ++bucketCounts[bIdx];
+
+                    if (dayTot > peakTraffic) { peakTraffic = dayTot; peakDay = dNum; }
+                    if (lowDay == 0 || dayTot < lowTraffic) { lowTraffic = dayTot; lowDay = dNum; }
+
+                    CRect traffic_rect;
+                    traffic_rect.left = rect.left + theApp.DPI(14);
+                    traffic_rect.right = traffic_rect.left + theApp.DPI(12);
+                    traffic_rect.top = rect.top + theApp.DPI(16);
+                    traffic_rect.bottom = traffic_rect.top + theApp.DPI(12);
+                    draw.FillRect(traffic_rect, color);
+                }
             }
         }
     }
 
+    // Compute previous month total for delta comparison
+    int prevY = m_year, prevM = m_month - 1;
+    if (prevM <= 0) { prevM = 12; --prevY; }
+    unsigned __int64 prevMonthTotal = 0;
+    for (const auto& t : m_history_traffics)
+    {
+        if (t.year == prevY && t.month == prevM)
+            prevMonthTotal += (t.up_kBytes + t.down_kBytes);
+    }
+
     const COLORREF text_color{ DarkMode::TEXT_COLOR };
-    //Draw total traffic for the current month
+    const COLORREF muted_color = RGB(168, 176, 186);
+    const COLORREF accent_color = RGB(96, 205, 255);
+    const COLORREF card_bg = RGB(28, 30, 34);
+    const COLORREF card_brd = RGB(64, 68, 74);
+    const unsigned __int64 monthTotal = static_cast<unsigned __int64>(m_month_total_upload + m_month_total_download);
+    auto stTx = LocalizedExtras::GetHistoryCalendarStatsTexts();
+
+    auto colorForTraffic = [](unsigned __int64 kb) -> COLORREF {
+        if (kb < 1024ULL * 1024ULL) return TRAFFIC_COLOR_BLUE;
+        if (kb < 10ULL * 1024ULL * 1024ULL) return TRAFFIC_COLOR_GREEN;
+        if (kb < 100ULL * 1024ULL * 1024ULL) return TRAFFIC_COLOR_YELLOE;
+        if (kb < 1024ULL * 1024ULL * 1024ULL) return TRAFFIC_COLOR_RED;
+        return TRAFFIC_COLOR_DARK_RED;
+    };
+
+    auto drawCardFrame = [&](const RECT& rcCard) {
+        HBRUSH bgBr = ::CreateSolidBrush(card_bg);
+        ::FillRect(hdc, &rcCard, bgBr);
+        ::DeleteObject(bgBr);
+        HBRUSH brdBr = ::CreateSolidBrush(card_brd);
+        ::FrameRect(hdc, &rcCard, brdBr);
+        ::DeleteObject(brdBr);
+    };
+
+    auto drawSummaryCard = [&](const RECT& rcCard) {
+        drawCardFrame(rcCard);
+        int padX = theApp.DPI(12);
+        int padY = theApp.DPI(10);
+        int innerL = rcCard.left + padX;
+        int innerR = rcCard.right - padX;
+        int innerW = (std::max)(theApp.DPI(60), innerR - innerL);
+        int cy = rcCard.top + padY;
+
+        ::SetBkMode(hdc, TRANSPARENT);
+        CFont* pF = GetFont();
+        HGDIOBJ oldF = (pF && pF->GetSafeHandle()) ? ::SelectObject(hdc, pF->GetSafeHandle()) : nullptr;
+
+        // Header
+        ::SetTextColor(hdc, accent_color);
+        RECT rcHdr{ innerL, cy, innerR, cy + theApp.DPI(18) };
+        ::DrawTextW(hdc, stTx.title_summary, -1, &rcHdr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+        cy += theApp.DPI(22);
+
+        // Proportional Upload vs Download bar
+        double upPct = (monthTotal > 0) ? (static_cast<double>(m_month_total_upload) * 100.0 / static_cast<double>(monthTotal)) : 0.0;
+        double dnPct = (monthTotal > 0) ? (100.0 - upPct) : 0.0;
+        int barH = theApp.DPI(10);
+        RECT rcBar{ innerL, cy, innerR, cy + barH };
+        HBRUSH trkBr = ::CreateSolidBrush(RGB(44, 48, 54));
+        ::FillRect(hdc, &rcBar, trkBr);
+        ::DeleteObject(trkBr);
+        if (monthTotal > 0)
+        {
+            int upW = static_cast<int>(std::lround(static_cast<double>(innerW) * upPct / 100.0));
+            upW = (std::max)(0, (std::min)(innerW, upW));
+            if (upW > 0)
+            {
+                RECT rcUp{ innerL, cy, innerL + upW, cy + barH };
+                HBRUSH uBr = ::CreateSolidBrush(RGB(59, 143, 204));
+                ::FillRect(hdc, &rcUp, uBr);
+                ::DeleteObject(uBr);
+            }
+            if (upW < innerW)
+            {
+                RECT rcDn{ innerL + upW, cy, innerR, cy + barH };
+                HBRUSH dBr = ::CreateSolidBrush(RGB(76, 204, 132));
+                ::FillRect(hdc, &rcDn, dBr);
+                ::DeleteObject(dBr);
+            }
+        }
+        cy += barH + theApp.DPI(5);
+
+        CString sUp, sDn;
+        sUp.Format(L"%s: %.1f%%", CCommon::LoadText(IDS_UPLOAD).GetString(), upPct);
+        sDn.Format(L"%s: %.1f%%", CCommon::LoadText(IDS_DOWNLOAD).GetString(), dnPct);
+        RECT rcUL{ innerL, cy, innerL + innerW / 2, cy + theApp.DPI(16) };
+        RECT rcDR{ innerL + innerW / 2, cy, innerR, cy + theApp.DPI(16) };
+        ::SetTextColor(hdc, RGB(110, 195, 255));
+        ::DrawTextW(hdc, sUp, -1, &rcUL, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+        ::SetTextColor(hdc, RGB(99, 227, 154));
+        ::DrawTextW(hdc, sDn, -1, &rcDR, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+        cy += theApp.DPI(20);
+
+        // Subtle divider
+        RECT rcSep{ innerL, cy, innerR, cy + 1 };
+        HBRUSH sepBr = ::CreateSolidBrush(RGB(52, 56, 62));
+        ::FillRect(hdc, &rcSep, sepBr);
+        ::DeleteObject(sepBr);
+        cy += theApp.DPI(8);
+
+        auto drawStatRow = [&](const wchar_t* lbl, const CString& val, COLORREF valCol, bool hasSwatch = false, COLORREF swCol = 0) {
+            int rowH = theApp.DPI(20);
+            if (cy + rowH > rcCard.bottom - theApp.DPI(4)) return;
+            int lblW = innerW * 48 / 100;
+            RECT rcL{ innerL, cy, innerL + lblW, cy + rowH };
+            ::SetTextColor(hdc, muted_color);
+            ::DrawTextW(hdc, lbl, -1, &rcL, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+
+            int valR = innerR;
+            if (hasSwatch)
+            {
+                int sw = theApp.DPI(9);
+                int sy = cy + (rowH - sw) / 2;
+                RECT rcSw{ valR - sw, sy, valR, sy + sw };
+                HBRUSH sb = ::CreateSolidBrush(swCol);
+                ::FillRect(hdc, &rcSw, sb);
+                ::DeleteObject(sb);
+                valR -= (sw + theApp.DPI(5));
+            }
+            RECT rcV{ innerL + lblW, cy, valR, cy + rowH };
+            ::SetTextColor(hdc, valCol);
+            ::DrawTextW(hdc, val, -1, &rcV, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+            cy += rowH + theApp.DPI(2);
+        };
+
+        CString sActive, sAvg, sPeak, sLow, sPrev;
+        sActive.Format(L"%d / %d", activeDays, totalMonthDays);
+        drawStatRow(stTx.lbl_active_days, sActive, text_color);
+
+        sAvg = (activeDays > 0) ? CCommon::KBytesToString(monthTotal / static_cast<unsigned __int64>(activeDays)) : CString(L"—");
+        drawStatRow(stTx.lbl_daily_avg, sAvg, text_color);
+
+        if (peakDay > 0)
+        {
+            sPeak.Format(L"%.2d/%.2d \u2014 %s", peakDay, m_month, CCommon::KBytesToString(peakTraffic).GetString());
+            drawStatRow(stTx.lbl_peak_day, sPeak, text_color, true, colorForTraffic(peakTraffic));
+        }
+        else
+            drawStatRow(stTx.lbl_peak_day, CString(L"—"), muted_color);
+
+        if (lowDay > 0)
+        {
+            sLow.Format(L"%.2d/%.2d \u2014 %s", lowDay, m_month, CCommon::KBytesToString(lowTraffic).GetString());
+            drawStatRow(stTx.lbl_low_day, sLow, text_color, true, colorForTraffic(lowTraffic));
+        }
+        else
+            drawStatRow(stTx.lbl_low_day, CString(L"—"), muted_color);
+
+        COLORREF prevCol = muted_color;
+        if (prevMonthTotal > 0 && monthTotal > 0)
+        {
+            double delta = (static_cast<double>(monthTotal) - static_cast<double>(prevMonthTotal)) * 100.0 / static_cast<double>(prevMonthTotal);
+            if (delta >= 0.05) { sPrev.Format(L"\u25B2 +%.1f%%", delta); prevCol = RGB(245, 168, 76); }
+            else if (delta <= -0.05) { sPrev.Format(L"\u25BC %.1f%%", delta); prevCol = RGB(99, 227, 154); }
+            else { sPrev = L"0.0%"; prevCol = text_color; }
+        }
+        else
+            sPrev = L"—";
+        drawStatRow(stTx.lbl_prev_month, sPrev, prevCol);
+
+        if (oldF) ::SelectObject(hdc, oldF);
+    };
+
+    auto drawLegendCard = [&](const RECT& rcCard, bool showCounts) {
+        drawCardFrame(rcCard);
+        int padX = theApp.DPI(12);
+        int padY = theApp.DPI(10);
+        int innerL = rcCard.left + padX;
+        int innerR = rcCard.right - padX;
+        int cy = rcCard.top + padY;
+
+        ::SetBkMode(hdc, TRANSPARENT);
+        CFont* pF = GetFont();
+        HGDIOBJ oldF = (pF && pF->GetSafeHandle()) ? ::SelectObject(hdc, pF->GetSafeHandle()) : nullptr;
+
+        ::SetTextColor(hdc, accent_color);
+        RECT rcHdr{ innerL, cy, innerR, cy + theApp.DPI(18) };
+        ::DrawTextW(hdc, CCommon::LoadText(IDS_LEGEND, _T(":")), -1, &rcHdr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+        cy += theApp.DPI(26);
+
+        const COLORREF colors[5] = { TRAFFIC_COLOR_BLUE, TRAFFIC_COLOR_GREEN, TRAFFIC_COLOR_YELLOE, TRAFFIC_COLOR_RED, TRAFFIC_COLOR_DARK_RED };
+        const wchar_t* labels[5] = { L"0~1GB", L"1GB~10GB", L"10GB~100GB", L"100GB~1TB", L"1TB~" };
+        const int boxSide = theApp.DPI(12);
+        const int rowH = theApp.DPI(22);
+        const int rowGap = theApp.DPI(6);
+
+        for (int i = 0; i < 5; ++i)
+        {
+            if (cy + rowH > rcCard.bottom - theApp.DPI(4)) break;
+            RECT rcBox{ innerL, cy + (rowH - boxSide) / 2, innerL + boxSide, cy + (rowH - boxSide) / 2 + boxSide };
+            HBRUSH br = ::CreateSolidBrush(colors[i]);
+            ::FillRect(hdc, &rcBox, br);
+            ::DeleteObject(br);
+
+            int cntArea = showCounts ? theApp.DPI(54) : 0;
+            RECT rcLbl{ rcBox.right + theApp.DPI(7), cy, innerR - cntArea, cy + rowH };
+            ::SetTextColor(hdc, text_color);
+            ::DrawTextW(hdc, labels[i], -1, &rcLbl, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+
+            if (showCounts)
+            {
+                CString cntStr;
+                cntStr.Format(L"%d %s", bucketCounts[i], stTx.word_days);
+                RECT rcCnt{ innerR - cntArea, cy, innerR, cy + rowH };
+                ::SetTextColor(hdc, (bucketCounts[i] > 0) ? text_color : muted_color);
+                ::DrawTextW(hdc, cntStr, -1, &rcCnt, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+            }
+            cy += rowH + rowGap;
+        }
+        if (oldF) ::SelectObject(hdc, oldF);
+    };
+
+    // Place right-hand dashboard cleanly beside the calendar (side-by-side when wide, graceful compact fallback)
+    const int panelGap = theApp.DPI(14);
+    const int panelX = calW + panelGap;
+    const int panelW = m_draw_rect.Width() - panelX;
+    if (panelW >= theApp.DPI(340))
+    {
+        const int legW = (std::max)(theApp.DPI(152), (std::min)(theApp.DPI(188), panelW * 41 / 100));
+        const int sumW = panelW - legW - panelGap;
+        RECT rcSum{ panelX, 0, panelX + sumW, calH };
+        RECT rcLeg{ panelX + sumW + panelGap, 0, panelX + panelW, calH };
+        drawSummaryCard(rcSum);
+        drawLegendCard(rcLeg, true);
+    }
+    else if (panelW >= theApp.DPI(130))
+    {
+        RECT rcLeg{ panelX, 0, panelX + panelW, calH };
+        drawLegendCard(rcLeg, panelW >= theApp.DPI(150));
+    }
+
+    // Bottom total summary line
     CString info;
     info.Format(_T("%s %s (%s: %s, %s: %s)"), CCommon::LoadText(IDS_CURRENT_MONTH_TOTAL_TRAFFIC),
-        CCommon::KBytesToString(m_month_total_upload + m_month_total_download),
+        CCommon::KBytesToString(monthTotal),
         CCommon::LoadText(IDS_UPLOAD), CCommon::KBytesToString(m_month_total_upload),
         CCommon::LoadText(IDS_DOWNLOAD), CCommon::KBytesToString(m_month_total_download)
     );
-    CRect info_rect;
-    info_rect.left = 0;
-    info_rect.top = height * (CALENDAR_HEIGHT + 1) + theApp.DPI(5);
-    info_rect.right = info_rect.left + m_draw_rect.Width();
-    info_rect.bottom = info_rect.top + theApp.DPI(36);
+    CRect info_rect{ 0, calH + theApp.DPI(8), m_draw_rect.Width(), calH + theApp.DPI(30) };
     draw.SetBackColor(DarkMode::BG_COLOR);
     draw.DrawWindowText(info_rect, info, text_color, IDrawCommon::Alignment::LEFT, true, true);
 
-    //Draw legend
-    CRect rc_legend{ info_rect };
-    rc_legend.MoveToXY(CALENDAR_WIDTH * width + theApp.DPI(32), theApp.DPI(16));
-    rc_legend.right = m_draw_rect.Width();
-    rc_legend.bottom = rc_legend.top + theApp.DPI(16);
-
-    draw.DrawWindowText(rc_legend, CCommon::LoadText(IDS_LEGEND, _T(":")), text_color, IDrawCommon::Alignment::LEFT, true, true);
-    rc_legend.MoveToY(rc_legend.bottom + theApp.DPI(6));
-    CRect rc_legend_box{ rc_legend };
-    const int box_side{ theApp.DPI(12) };
-    const int line_gap{ theApp.DPI(6) };
-    rc_legend_box.top = rc_legend.top + (rc_legend.Height() - box_side) / 2;
-    rc_legend_box.bottom = rc_legend_box.top + box_side;
-    rc_legend_box.right = rc_legend_box.left + box_side;
-    rc_legend.left = rc_legend_box.right + theApp.DPI(4);
-    //Blue legend
-    draw.FillRect(rc_legend_box, TRAFFIC_COLOR_BLUE);
-    draw.DrawWindowText(rc_legend, _T("0~1GB"), text_color);
-    //Green legend
-    rc_legend.MoveToY(rc_legend.bottom + line_gap);
-    rc_legend_box.MoveToY(rc_legend.top + (rc_legend.Height() - box_side) / 2);
-    draw.FillRect(rc_legend_box, TRAFFIC_COLOR_GREEN);
-    draw.DrawWindowText(rc_legend, _T("1GB~10GB"), text_color);
-    //Yellow legend
-    rc_legend.MoveToY(rc_legend.bottom + line_gap);
-    rc_legend_box.MoveToY(rc_legend.top + (rc_legend.Height() - box_side) / 2);
-    draw.FillRect(rc_legend_box, TRAFFIC_COLOR_YELLOE);
-    draw.DrawWindowText(rc_legend, _T("10GB~100GB"), text_color);
-    //Red legend
-    rc_legend.MoveToY(rc_legend.bottom + line_gap);
-    rc_legend_box.MoveToY(rc_legend.top + (rc_legend.Height() - box_side) / 2);
-    draw.FillRect(rc_legend_box, TRAFFIC_COLOR_RED);
-    draw.DrawWindowText(rc_legend, _T("100GB~1TB"), text_color);
-    //Dark red legend
-    rc_legend.MoveToY(rc_legend.bottom + line_gap);
-    rc_legend_box.MoveToY(rc_legend.top + (rc_legend.Height() - box_side) / 2);
-    draw.FillRect(rc_legend_box, TRAFFIC_COLOR_DARK_RED);
-    draw.DrawWindowText(rc_legend, _T("1TB~"), text_color);
+    // Subtle dark tip bar matching Lista's blue tips card
+    int tipTop = calH + theApp.DPI(34);
+    if (tipTop + theApp.DPI(26) <= m_draw_rect.Height())
+    {
+        RECT rcTipCard{ 0, tipTop, m_draw_rect.Width(), tipTop + theApp.DPI(28) };
+        drawCardFrame(rcTipCard);
+        ::SetBkMode(hdc, TRANSPARENT);
+        CFont* pF = GetFont();
+        HGDIOBJ oldF = (pF && pF->GetSafeHandle()) ? ::SelectObject(hdc, pF->GetSafeHandle()) : nullptr;
+        ::SetTextColor(hdc, accent_color);
+        RECT rcTipTxt{ rcTipCard.left + theApp.DPI(10), rcTipCard.top, rcTipCard.right - theApp.DPI(10), rcTipCard.bottom };
+        ::DrawTextW(hdc, stTx.tip_line, -1, &rcTipTxt, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+        if (oldF) ::SelectObject(hdc, oldF);
+    }
 }
 
 

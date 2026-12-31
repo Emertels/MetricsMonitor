@@ -69,6 +69,7 @@ protected:
     CStatic m_close_action_label;
     CComboBox2 m_close_action_combo;
     std::vector<std::wstring> m_hard_disk_raw_names;
+    UINT m_last_disabled_tip_id{ 0 };
 
     void CreateOtherOptionsSection();
     void UpdateOtherOptionsTexts();

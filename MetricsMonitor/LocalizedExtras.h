@@ -4807,4 +4807,224 @@ namespace LocalizedExtras
             L"Choose which columns to show or hide in Traffic History (at least one remains visible)."
         };
     }
+
+    struct HistoryCalendarStatsTexts
+    {
+        const wchar_t* title_summary;
+        const wchar_t* lbl_active_days;
+        const wchar_t* lbl_daily_avg;
+        const wchar_t* lbl_peak_day;
+        const wchar_t* lbl_low_day;
+        const wchar_t* lbl_prev_month;
+        const wchar_t* word_days;
+        const wchar_t* tip_line;
+    };
+
+    inline HistoryCalendarStatsTexts GetHistoryCalendarStatsTexts()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR" || bcp == L"pt-PT") return {
+            L"Resumo do M\u00EAs", L"Dias ativos:", L"M\u00E9dia di\u00E1ria:", L"Dia de pico:", L"Menor dia:", L"M\u00EAs anterior:", L"dias",
+            L"\u2022 Dica: Passe o mouse sobre um dia para ver detalhes, use \u2190/\u2192 ou a roda do mouse para mudar de m\u00EAs e \u2261 para voltar a hoje."
+        };
+        if (bcp.rfind(L"es", 0) == 0) return {
+            L"Resumen del Mes", L"D\u00EDas activos:", L"Promedio diario:", L"D\u00EDa pico:", L"Menor d\u00EDa:", L"Mes anterior:", L"d\u00EDas",
+            L"\u2022 Consejo: Pasa el cursor por un d\u00EDa para detalles, usa \u2190/\u2192 o la rueda del rat\u00F3n para cambiar de mes y \u2261 para ir a hoy."
+        };
+        if (bcp.rfind(L"fr", 0) == 0) return {
+            L"R\u00E9sum\u00E9 du Mois", L"Jours actifs :", L"Moy. journali\u00E8re :", L"Jour de pic :", L"Jour min. :", L"Mois pr\u00E9c. :", L"j",
+            L"\u2022 Astuce : Survolez un jour pour les d\u00E9tails, utilisez \u2190/\u2192 ou la molette pour changer de mois et \u2261 pour revenir \u00E0 aujourd'hui."
+        };
+        if (bcp.rfind(L"de", 0) == 0) return {
+            L"Monats\u00FCbersicht", L"Aktive Tage:", L"Tagesdurchschnitt:", L"Spitzentag:", L"Niedrigster Tag:", L"Vormonat:", L"T.",
+            L"\u2022 Tipp: Maus \u00FCber einen Tag f\u00FCr Details, \u2190/\u2192 oder Mausrad zum Monatswechsel, \u2261 f\u00FCr heute."
+        };
+        if (bcp.rfind(L"it", 0) == 0) return {
+            L"Riepilogo del Mese", L"Giorni attivi:", L"Media giornaliera:", L"Giorno di picco:", L"Giorno min.:", L"Mese prec.:", L"gg",
+            L"\u2022 Suggerimento: Passa il mouse su un giorno per i dettagli, usa \u2190/\u2192 o la rotellina per cambiare mese e \u2261 per tornare a oggi."
+        };
+        if (bcp.rfind(L"nl", 0) == 0) return {
+            L"Maandoverzicht", L"Actieve dagen:", L"Daggemiddelde:", L"Piekdag:", L"Laagste dag:", L"Vorige maand:", L"d",
+            L"\u2022 Tip: Beweeg over een dag voor details, gebruik \u2190/\u2192 of het muiswiel voor andere maanden en \u2261 voor vandaag."
+        };
+        if (bcp.rfind(L"ru", 0) == 0) return {
+            L"\u0421\u0432\u043E\u0434\u043A\u0430 \u0437\u0430 \u043C\u0435\u0441\u044F\u0446", L"\u0410\u043A\u0442\u0438\u0432\u043D\u044B\u0445 \u0434\u043D\u0435\u0439:", L"\u0412 \u0441\u0440\u0435\u0434\u043D\u0435\u043C/\u0434\u0435\u043D\u044C:", L"\u041F\u0438\u043A\u043E\u0432\u044B\u0439 \u0434\u0435\u043D\u044C:", L"\u041C\u0438\u043D. \u0434\u0435\u043D\u044C:", L"\u041F\u0440\u043E\u0448\u043B\u044B\u0439 \u043C\u0435\u0441.:", L"\u0434\u043D.",
+            L"\u2022 \u0421\u043E\u0432\u0435\u0442: \u041D\u0430\u0432\u0435\u0434\u0438\u0442\u0435 \u043D\u0430 \u0434\u0435\u043D\u044C \u0434\u043B\u044F \u043F\u043E\u0434\u0440\u043E\u0431\u043D\u043E\u0441\u0442\u0435\u0439, \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439\u0442\u0435 \u2190/\u2192 \u0438\u043B\u0438 \u043A\u043E\u043B\u0435\u0441\u043E \u043C\u044B\u0448\u0438 \u0438 \u2261 \u0434\u043B\u044F \u043F\u0435\u0440\u0435\u0445\u043E\u0434\u0430 \u043A \u0441\u0435\u0433\u043E\u0434\u043D\u044F."
+        };
+        if (bcp.rfind(L"uk", 0) == 0) return {
+            L"\u041F\u0456\u0434\u0441\u0443\u043C\u043E\u043A \u043C\u0456\u0441\u044F\u0446\u044F", L"\u0410\u043A\u0442\u0438\u0432\u043D\u0438\u0445 \u0434\u043D\u0456\u0432:", L"\u0421\u0435\u0440\u0435\u0434\u043D\u0454/\u0434\u0435\u043D\u044C:", L"\u041F\u0456\u043A\u043E\u0432\u0438\u0439 \u0434\u0435\u043D\u044C:", L"\u041C\u0456\u043D. \u0434\u0435\u043D\u044C:", L"\u041F\u043E\u043F. \u043C\u0456\u0441\u044F\u0446\u044C:", L"\u0434\u043D.",
+            L"\u2022 \u041F\u0456\u0434\u043A\u0430\u0437\u043A\u0430: \u041D\u0430\u0432\u0435\u0434\u0456\u0442\u044C \u043D\u0430 \u0434\u0435\u043D\u044C \u0434\u043B\u044F \u0434\u0435\u0442\u0430\u043B\u0435\u0439, \u0432\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u043E\u0432\u0443\u0439\u0442\u0435 \u2190/\u2192 \u0430\u0431\u043E \u043A\u043E\u043B\u0435\u0441\u043E \u0442\u0430 \u2261 \u0434\u043B\u044F \u0441\u044C\u043E\u0433\u043E\u0434\u043D\u0456."
+        };
+        if (bcp.rfind(L"pl", 0) == 0) return {
+            L"Podsumowanie Miesi\u0105ca", L"Aktywne dni:", L"\u015Arednia dzienna:", L"Szczytowy dzie\u0144:", L"Najmniejszy dzie\u0144:", L"Poprz. mies.:", L"dni",
+            L"\u2022 Wskaz\u00F3wka: Najed\u017A na dzie\u0144 po szczeg\u00F3\u0142y, u\u017Cyj \u2190/\u2192 lub k\u00F3\u0142ka myszy do zmiany miesi\u0105ca i \u2261 aby wr\u00F3ci\u0107 do dzi\u015B."
+        };
+        if (bcp.rfind(L"tr", 0) == 0) return {
+            L"Ayl\u0131k \u00D6zet", L"Aktif g\u00FCn:", L"G\u00FCnl\u00FCk ort.:", L"Zirve g\u00FCn:", L"En d\u00FC\u015F\u00FCk g\u00FCn:", L"\u00D6nceki ay:", L"g\u00FCn",
+            L"\u2022 \u0130pucu: Ayr\u0131nt\u0131lar i\u00E7in g\u00FCn\u00FCn \u00FCzerine gelin, ay de\u011Fi\u015Ftirmek i\u00E7in \u2190/\u2192 veya fare tekerle\u011Fini, bug\u00FCn i\u00E7in \u2261 kullan\u0131n."
+        };
+        if (bcp.rfind(L"hu", 0) == 0) return {
+            L"Havi \u00D6sszegz\u00E9s", L"Akt\u00EDv napok:", L"Napi \u00E1tlag:", L"Cs\u00FAcsnap:", L"Legalacsonyabb:", L"El\u0151z\u0151 h\u00F3nap:", L"nap",
+            L"\u2022 Tipp: Vigye az egeret egy nap f\u00F6l\u00E9 a r\u00E9szletek\u00E9rt, haszn\u00E1lja a \u2190/\u2192 vagy g\u00F6rg\u0151t, \u00E9s a \u2261 gombot a mai naphoz."
+        };
+        if (bcp.rfind(L"sl", 0) == 0) return {
+            L"Mese\u010Dni Povzetek", L"Aktivni dnevi:", L"Dnevno povpr.:", L"Najvi\u0161ji dan:", L"Najni\u017Eji dan:", L"Prej\u0161nji mesec:", L"dni",
+            L"\u2022 Namig: Z mi\u0161ko nad dnevom za podrobnosti, \u2190/\u2192 ali kolesce za menjavo meseca in \u2261 za skok na danes."
+        };
+        if (bcp.rfind(L"he", 0) == 0) return {
+            L"\u05E1\u05D9\u05DB\u05D5\u05DD \u05D7\u05D5\u05D3\u05E9\u05D9", L"\u05D9\u05DE\u05D9\u05DD \u05E4\u05E2\u05D9\u05DC\u05D9\u05DD:", L"\u05DE\u05DE\u05D5\u05E6\u05E2 \u05D9\u05D5\u05DE\u05D9:", L"\u05D9\u05D5\u05DD \u05E9\u05D9\u05D0:", L"\u05D9\u05D5\u05DD \u05E0\u05DE\u05D5\u05DA:", L"\u05D7\u05D5\u05D3\u05E9 \u05E7\u05D5\u05D3\u05DD:", L"\u05D9\u05DE\u05D9\u05DD",
+            L"\u2022 \u05E2\u05E6\u05D4: \u05E8\u05D7\u05E3 \u05DE\u05E2\u05DC \u05D9\u05D5\u05DD \u05DC\u05E4\u05E8\u05D8\u05D9\u05DD, \u05D4\u05E9\u05EA\u05DE\u05E9 \u05D1-\u2190/\u2192 \u05D0\u05D5 \u05D1\u05D2\u05DC\u05D2\u05DC\u05EA \u05D5\u05D1-\u2261 \u05DC\u05DE\u05E2\u05D1\u05E8 \u05DC\u05D4\u05D9\u05D5\u05DD."
+        };
+        if (bcp.rfind(L"vi", 0) == 0) return {
+            L"T\u1ED5ng quan Th\u00E1ng", L"Ng\u00E0y ho\u1EA1t \u0111\u1ED9ng:", L"Trung b\u00ECnh/ng\u00E0y:", L"Ng\u00E0y cao nh\u1EA5t:", L"Ng\u00E0y th\u1EA5p nh\u1EA5t:", L"Th\u00E1ng tr\u01B0\u1EDBc:", L"ng\u00E0y",
+            L"\u2022 M\u1EB9o: Di chu\u1ED9t v\u00E0o ng\u00E0y \u0111\u1EC3 xem chi ti\u1EBFt, d\u00F9ng \u2190/\u2192 ho\u1EB7c con l\u0103n \u0111\u1EC3 \u0111\u1ED5i th\u00E1ng v\u00E0 \u2261 v\u1EC1 h\u00F4m nay."
+        };
+        if (bcp.rfind(L"ja", 0) == 0) return {
+            L"\u6708\u9593\u30B5\u30DE\u30EA\u30FC", L"\u8A18\u9332\u65E5\u6570:", L"1\u65E5\u5E73\u5747:", L"\u30D4\u30FC\u30AF\u65E5:", L"\u6700\u5C0F\u65E5:", L"\u524D\u6708\u6BD4:", L"\u65E5",
+            L"\u2022 \u30D2\u30F3\u30C8: \u65E5\u4ED8\u306B\u30DE\u30A6\u30B9\u3092\u5408\u308F\u305B\u308B\u3068\u8A73\u7D30\u8868\u793A\u3002\u2190/\u2192 \u3084\u30DB\u30A4\u30FC\u30EB\u3067\u6708\u3092\u5207\u308A\u66FF\u3048\u3001\u2261 \u3067\u4ECA\u65E5\u3078\u623B\u308C\u307E\u3059\u3002"
+        };
+        if (bcp.rfind(L"ko", 0) == 0) return {
+            L"\uC6D4\uAC04 \uC694\uC57D", L"\uAE30\uB85D \uC77C\uC218:", L"\uC77C \uD3C9\uADE0:", L"\uCD5C\uACE0 \uC77C:", L"\uCD5C\uC800 \uC77C:", L"\uC804\uC6D4 \uB300\uBE44:", L"\uC77C",
+            L"\u2022 \uD301: \uB0A0\uC9DC\uC5D0 \uB9C8\uC6B0\uC2A4\uB97C \uC62C\uB824 \uC0C1\uC138 \uC815\uBCF4\uB97C \uBCF4\uACE0, \u2190/\u2192 \uB610\uB294 \uD720\uB85C \uC6D4 \uC774\uB3D9, \u2261 \uB85C \uC624\uB298\uB85C \uC774\uB3D9\uD569\uB2C8\uB2E4."
+        };
+        if (bcp == L"zh-CN") return {
+            L"\u672C\u6708\u6458\u8981", L"\u6D3B\u8DC3\u5929\u6570\uFF1A", L"\u65E5\u5747\u6D41\u91CF\uFF1A", L"\u5CF0\u503C\u65E5\u671F\uFF1A", L"\u6700\u4F4E\u65E5\u671F\uFF1A", L"\u8F83\u4E0A\u6708\uFF1A", L"\u5929",
+            L"\u2022 \u63D0\u793A\uFF1A\u60AC\u505C\u5728\u65E5\u671F\u4E0A\u67E5\u770B\u8BE6\u60C5\uFF0C\u4F7F\u7528 \u2190/\u2192 \u6216\u6EDA\u8F6E\u5207\u6362\u6708\u4EFD\uFF0C\u70B9\u51FB \u2261 \u8FD4\u56DE\u4ECA\u5929\u3002"
+        };
+        if (bcp == L"zh-TW") return {
+            L"\u672C\u6708\u6458\u8981", L"\u6D3B\u8E8D\u5929\u6578\uFF1A", L"\u65E5\u5747\u6D41\u91CF\uFF1A", L"\u5CF0\u503C\u65E5\u671F\uFF1A", L"\u6700\u4F4E\u65E5\u671F\uFF1A", L"\u8F03\u4E0A\u6708\uFF1A", L"\u5929",
+            L"\u2022 \u63D0\u793A\uFF1A\u61F8\u505C\u5728\u65E5\u671F\u4E0A\u6AA2\u8996\u8A73\u60C5\uFF0C\u4F7F\u7528 \u2190/\u2192 \u6216\u6EFE\u8F2A\u5207\u63DB\u6708\u4EFD\uFF0C\u9EDE\u9078 \u2261 \u8FD4\u56DE\u4ECA\u5929\u3002"
+        };
+        return {
+            L"Month Summary", L"Active days:", L"Daily avg:", L"Peak day:", L"Lowest day:", L"Prev month:", L"days",
+            L"\u2022 Tip: Hover a day for details, use \u2190/\u2192 or the mouse wheel to switch months, and \u2261 to jump to today."
+        };
+    }
+
+    struct AutoRunTips
+    {
+        const wchar_t* chk_autorun;
+        const wchar_t* btn_reset;
+        const wchar_t* radio_registry;
+        const wchar_t* radio_task;
+    };
+
+    inline AutoRunTips GetAutoRunTips()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR" || bcp == L"pt-PT") return {
+            L"Inicia o MetricsMonitor automaticamente ao entrar no Windows.",
+            L"Remove e recria a entrada de inicializa\u00E7\u00E3o autom\u00E1tica do Windows usando o caminho atual do execut\u00E1vel (\u00FAtil se voc\u00EA moveu a pasta ou se o app deixou de iniciar com o sistema).",
+            L"Usa a chave Run do Registro do Windows (sem privil\u00E9gios de administrador). Fica desabilitado automaticamente na edi\u00E7\u00E3o com temperaturas quando o UAC est\u00E1 ativo, pois o Windows bloqueia programas elevados pelo Registro.",
+            L"Usa o Agendador de Tarefas do Windows com permiss\u00E3o elevada para iniciar o MetricsMonitor e os sensores de temperatura automaticamente ao entrar no Windows, sem aviso de UAC."
+        };
+        if (bcp.rfind(L"es", 0) == 0) return {
+            L"Inicia MetricsMonitor autom\u00E1ticamente al iniciar sesi\u00F3n en Windows.",
+            L"Elimina y vuelve a crear la entrada de inicio autom\u00E1tico usando la ruta actual del ejecutable (\u00FAtil si moviste la carpeta o dej\u00F3 de iniciar solo).",
+            L"Usa el Registro de Windows (sin permisos de administrador). Se desactiva autom\u00E1ticamente cuando UAC est\u00E1 activo en la edici\u00F3n con temperaturas.",
+            L"Usa el Programador de tareas con privilegios elevados para iniciar sensores de temperatura autom\u00E1ticamente sin aviso de UAC."
+        };
+        if (bcp.rfind(L"fr", 0) == 0) return {
+            L"Lance MetricsMonitor automatiquement \u00E0 l'ouverture de session Windows.",
+            L"Supprime puis recr\u00E9e l'entr\u00E9e de d\u00E9marrage automatique avec le chemin actuel de l'ex\u00E9cutable (utile apr\u00E8s un d\u00E9placement de dossier).",
+            L"Utilise le Registre Windows (sans droits administrateur). D\u00E9sactiv\u00E9 automatiquement lorsque l'UAC est actif dans l'\u00E9dition avec temp\u00E9ratures.",
+            L"Utilise le Planificateur de t\u00E2ches avec droits \u00E9lev\u00E9s pour lancer les capteurs de temp\u00E9rature sans invite UAC."
+        };
+        if (bcp.rfind(L"de", 0) == 0) return {
+            L"Startet MetricsMonitor automatisch bei der Windows-Anmeldung.",
+            L"Entfernt den Autostart-Eintrag und legt ihn mit dem aktuellen Programmpfad neu an (hilfreich nach dem Verschieben des Ordners).",
+            L"Verwendet die Windows-Registrierung (ohne Adminrechte). Bei aktivem UAC in der Version mit Temperaturen automatisch deaktiviert.",
+            L"Verwendet die Aufgabenplanung mit erh\u00F6hten Rechten, um Temperatursensoren ohne UAC-Abfrage automatisch zu starten."
+        };
+        if (bcp.rfind(L"it", 0) == 0) return {
+            L"Avvia automaticamente MetricsMonitor all'accesso a Windows.",
+            L"Rimuove e ricrea la voce di avvio automatico usando il percorso attuale dell'eseguibile (utile se hai spostato la cartella).",
+            L"Usa il Registro di Windows (senza diritti di amministratore). Disabilitato automaticamente quando UAC \u00E8 attivo nell'edizione con temperature.",
+            L"Usa l'Utilit\u00E0 di pianificazione con privilegi elevati per avviare i sensori di temperatura senza richiesta UAC."
+        };
+        if (bcp.rfind(L"nl", 0) == 0) return {
+            L"Start MetricsMonitor automatisch bij het aanmelden bij Windows.",
+            L"Verwijdert de opstartvermelding en maakt deze opnieuw aan met het huidige pad (handig na het verplaatsen van de map).",
+            L"Gebruikt het Windows-register (zonder beheerdersrechten). Automatisch uitgeschakeld wanneer UAC actief is in de editie met temperaturen.",
+            L"Gebruikt de Windows Taakplanner met verhoogde rechten om temperatuursensoren zonder UAC-melding te starten."
+        };
+        if (bcp.rfind(L"ru", 0) == 0) return {
+            L"\u0410\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438 \u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0442\u044C MetricsMonitor \u043F\u0440\u0438 \u0432\u0445\u043E\u0434\u0435 \u0432 Windows.",
+            L"\u0423\u0434\u0430\u043B\u044F\u0435\u0442 \u0438 \u0437\u0430\u043D\u043E\u0432\u043E \u0441\u043E\u0437\u0434\u0430\u0451\u0442 \u0437\u0430\u043F\u0438\u0441\u044C \u0430\u0432\u0442\u043E\u0437\u0430\u043F\u0443\u0441\u043A\u0430 \u0441 \u0442\u0435\u043A\u0443\u0449\u0438\u043C \u043F\u0443\u0442\u0451\u043C (\u043F\u043E\u043B\u0435\u0437\u043D\u043E \u043F\u043E\u0441\u043B\u0435 \u043F\u0435\u0440\u0435\u043D\u043E\u0441\u0430 \u043F\u0430\u043F\u043A\u0438).",
+            L"\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u0442 \u0440\u0435\u0435\u0441\u0442\u0440 Windows (\u0431\u0435\u0437 \u043F\u0440\u0430\u0432 \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u0430). \u041E\u0442\u043A\u043B\u044E\u0447\u0430\u0435\u0442\u0441\u044F \u043F\u0440\u0438 \u0432\u043A\u043B\u044E\u0447\u0451\u043D\u043D\u043E\u043C UAC \u0432 \u0432\u0435\u0440\u0441\u0438\u0438 \u0441 \u0442\u0435\u043C\u043F\u0435\u0440\u0430\u0442\u0443\u0440\u0430\u043C\u0438.",
+            L"\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u0442 \u041F\u043B\u0430\u043D\u0438\u0440\u043E\u0432\u0449\u0438\u043A \u0437\u0430\u0434\u0430\u043D\u0438\u0439 Windows \u0441 \u043F\u043E\u0432\u044B\u0448\u0435\u043D\u043D\u044B\u043C\u0438 \u043F\u0440\u0430\u0432\u0430\u043C\u0438 \u0434\u043B\u044F \u0437\u0430\u043F\u0443\u0441\u043A\u0430 \u0434\u0430\u0442\u0447\u0438\u043A\u043E\u0432 \u0442\u0435\u043C\u043F\u0435\u0440\u0430\u0442\u0443\u0440\u044B \u0431\u0435\u0437 \u0437\u0430\u043F\u0440\u043E\u0441\u0430 UAC."
+        };
+        if (bcp.rfind(L"uk", 0) == 0) return {
+            L"\u0410\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u043D\u043E \u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0442\u0438 MetricsMonitor \u043F\u0456\u0434 \u0447\u0430\u0441 \u0432\u0445\u043E\u0434\u0443 \u0432 Windows.",
+            L"\u0412\u0438\u0434\u0430\u043B\u044F\u0454 \u0442\u0430 \u0437\u0430\u043D\u043E\u0432\u043E \u0441\u0442\u0432\u043E\u0440\u044E\u0454 \u0437\u0430\u043F\u0438\u0441 \u0430\u0432\u0442\u043E\u0437\u0430\u043F\u0443\u0441\u043A\u0443 \u0437 \u043F\u043E\u0442\u043E\u0447\u043D\u0438\u043C \u0448\u043B\u044F\u0445\u043E\u043C (\u043A\u043E\u0440\u0438\u0441\u043D\u043E \u043F\u0456\u0441\u043B\u044F \u043F\u0435\u0440\u0435\u043C\u0456\u0449\u0435\u043D\u043D\u044F \u0442\u0435\u043A\u0438).",
+            L"\u0412\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u043E\u0432\u0443\u0454 \u0440\u0435\u0454\u0441\u0442\u0440 Windows (\u0431\u0435\u0437 \u043F\u0440\u0430\u0432 \u0430\u0434\u043C\u0456\u043D\u0456\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u0430). \u0412\u0438\u043C\u043A\u043D\u0435\u043D\u043E \u043F\u0440\u0438 \u0443\u0432\u0456\u043C\u043A\u043D\u0435\u043D\u043E\u043C\u0443 UAC \u0443 \u0432\u0435\u0440\u0441\u0456\u0457 \u0437 \u0442\u0435\u043C\u043F\u0435\u0440\u0430\u0442\u0443\u0440\u0430\u043C\u0438.",
+            L"\u0412\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u043E\u0432\u0443\u0454 \u041F\u043B\u0430\u043D\u0443\u0432\u0430\u043B\u044C\u043D\u0438\u043A \u0437\u0430\u0432\u0434\u0430\u043D\u044C Windows \u0437 \u043F\u0440\u0430\u0432\u0430\u043C\u0438 \u0430\u0434\u043C\u0456\u043D\u0456\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u0430 \u0434\u043B\u044F \u0437\u0430\u043F\u0443\u0441\u043A\u0443 \u0434\u0430\u0442\u0447\u0438\u043A\u0456\u0432 \u0431\u0435\u0437 UAC."
+        };
+        if (bcp.rfind(L"pl", 0) == 0) return {
+            L"Uruchamia MetricsMonitor automatycznie po zalogowaniu do systemu Windows.",
+            L"Usuwa i ponownie tworzy wpis autostartu z bie\u017C\u0105c\u0105 \u015Bcie\u017Ck\u0105 programu (przydatne po przeniesieniu folderu).",
+            L"U\u017Cywa rejestru Windows (bez uprawnie\u0144 administratora). Automatycznie wy\u0142\u0105czone przy w\u0142\u0105czonym UAC w wersji z temperaturami.",
+            L"U\u017Cywa Harmonogramu zada\u0144 Windows z uprawnieniami administratora, aby uruchamia\u0107 czujniki temperatur bez okna UAC."
+        };
+        if (bcp.rfind(L"tr", 0) == 0) return {
+            L"Windows oturumu a\u00E7\u0131ld\u0131\u011F\u0131nda MetricsMonitor'u otomatik ba\u015Flat\u0131r.",
+            L"Mevcut uygulama yolunu kullanarak Windows otomatik ba\u015Flatma kayd\u0131n\u0131 kald\u0131r\u0131r ve yeniden olu\u015Fturur (klas\u00F6r ta\u015F\u0131nd\u0131ysa faydal\u0131d\u0131r).",
+            L"Windows Kay\u0131t Defteri'ni kullan\u0131r (y\u00F6netici yetkisiz). S\u0131cakl\u0131k s\u00FCr\u00FCm\u00FCnde UAC a\u00E7\u0131kken otomatik olarak devre d\u0131\u015F\u0131 b\u0131rak\u0131l\u0131r.",
+            L"S\u0131cakl\u0131k sens\u00F6rlerini UAC uyar\u0131s\u0131 olmadan ba\u015Flatmak i\u00E7in y\u00FCkseltilmi\u015F Windows G\u00F6rev Zamanlay\u0131c\u0131s\u0131 kullan\u0131r."
+        };
+        if (bcp.rfind(L"hu", 0) == 0) return {
+            L"Automatikusan elind\u00EDtja a MetricsMonitor programot Windows bejelentkez\u00E9skor.",
+            L"Elt\u00E1vol\u00EDtja \u00E9s \u00FAjra l\u00E9trehozza az automatikus ind\u00EDt\u00E1st a jelenlegi el\u00E9r\u00E9si \u00FAtvonallal (mappa \u00E1thelyez\u00E9se ut\u00E1n hasznos).",
+            L"A Windows be\u00E1ll\u00EDt\u00E1sjegyz\u00E9ket haszn\u00E1lja (rendszergazdai jog n\u00E9lk\u00FCl). Bekapcsolt UAC mellett a h\u0151m\u00E9rs\u00E9kletes verzi\u00F3ban le van tiltva.",
+            L"A Windows Feladat\u00FCtemez\u0151t haszn\u00E1lja emelt joggal, hogy a h\u0151m\u00E9rs\u00E9klet-szenzorok UAC k\u00E9rd\u00E9s n\u00E9lk\u00FCl induljanak."
+        };
+        if (bcp.rfind(L"sl", 0) == 0) return {
+            L"Samodejno za\u017Eene MetricsMonitor ob prijavi v Windows.",
+            L"Odstrani in znova ustvari vnos za samodejni zagon s trenutno potjo programa (koristno po premiku mape).",
+            L"Uporablja register Windows (brez skrbni\u0161kih pravic). Samodejno onemogo\u010Deno, ko je UAC vklopljen v razli\u010Dici s temperaturami.",
+            L"Uporablja Razporejevalnik opravil Windows s povi\u0161animi pravicami za zagon senzorjev temperatur brez poziva UAC."
+        };
+        if (bcp.rfind(L"he", 0) == 0) return {
+            L"\u05DE\u05E4\u05E2\u05D9\u05DC \u05D0\u05EA MetricsMonitor \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA \u05D1\u05DB\u05E0\u05D9\u05E1\u05D4 \u05DC-Windows.",
+            L"\u05DE\u05E1\u05D9\u05E8 \u05D5\u05D9\u05D5\u05E6\u05E8 \u05DE\u05D7\u05D3\u05E9 \u05D0\u05EA \u05E8\u05E9\u05D5\u05DE\u05EA \u05D4\u05D4\u05E4\u05E2\u05DC\u05D4 \u05D4\u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA \u05E2\u05DD \u05D4\u05E0\u05EA\u05D9\u05D1 \u05D4\u05E0\u05D5\u05DB\u05D7\u05D9.",
+            L"\u05DE\u05E9\u05EA\u05DE\u05E9 \u05D1\u05E8\u05D9\u05E9\u05D5\u05DD Windows (\u05DC\u05DC\u05D0 \u05D4\u05E8\u05E9\u05D0\u05D5\u05EA \u05DE\u05E0\u05D4\u05DC). \u05DE\u05D5\u05E9\u05D1\u05EA \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9\u05EA \u05DB\u05E9-UAC \u05E4\u05E2\u05D9\u05DC \u05D1\u05D2\u05E8\u05E1\u05D4 \u05E2\u05DD \u05D8\u05DE\u05E4\u05E8\u05D8\u05D5\u05E8\u05D5\u05EA.",
+            L"\u05DE\u05E9\u05EA\u05DE\u05E9 \u05D1\u05DE\u05EA\u05D6\u05DE\u05DF \u05D4\u05DE\u05E9\u05D9\u05DE\u05D5\u05EA \u05E9\u05DC Windows \u05E2\u05DD \u05D4\u05E8\u05E9\u05D0\u05D5\u05EA \u05DE\u05E0\u05D4\u05DC \u05DC\u05D4\u05E4\u05E2\u05DC\u05EA \u05D7\u05D9\u05D9\u05E9\u05E0\u05D9 \u05D8\u05DE\u05E4\u05E8\u05D8\u05D5\u05E8\u05D4 \u05DC\u05DC\u05D0 \u05D4\u05EA\u05E8\u05D0\u05EA UAC."
+        };
+        if (bcp.rfind(L"vi", 0) == 0) return {
+            L"T\u1EF1 \u0111\u1ED9ng ch\u1EA1y MetricsMonitor khi \u0111\u0103ng nh\u1EADp Windows.",
+            L"X\u00F3a v\u00E0 t\u1EA1o l\u1EA1i m\u1EE5c kh\u1EDFi \u0111\u1ED9ng c\u00F9ng Windows b\u1EB1ng \u0111\u01B0\u1EDDng d\u1EABn hi\u1EC7n t\u1EA1i (h\u1EEFu \u00EDch sau khi di chuy\u1EC3n th\u01B0 m\u1EE5c).",
+            L"D\u00F9ng Registry c\u1EE7a Windows (kh\u00F4ng c\u1EA7n quy\u1EC1n qu\u1EA3n tr\u1ECB). T\u1EF1 \u0111\u1ED9ng t\u1EAFt khi UAC b\u1EADt \u1EDF b\u1EA3n c\u00F3 theo d\u00F5i nhi\u1EC7t \u0111\u1ED9.",
+            L"D\u00F9ng Task Scheduler v\u1EDBi quy\u1EC1n qu\u1EA3n tr\u1ECB \u0111\u1EC3 ch\u1EA1y c\u1EA3m bi\u1EBFn nhi\u1EC7t \u0111\u1ED9 m\u00E0 kh\u00F4ng hi\u1EC7n h\u1ED9p tho\u1EA1i UAC."
+        };
+        if (bcp.rfind(L"ja", 0) == 0) return {
+            L"Windows \u30B5\u30A4\u30F3\u30A4\u30F3\u6642\u306B MetricsMonitor \u3092\u81EA\u52D5\u8D77\u52D5\u3057\u307E\u3059\u3002",
+            L"\u73FE\u5728\u306E\u5B9F\u884C\u30D5\u30A1\u30A4\u30EB\u306E\u30D1\u30B9\u3067\u81EA\u52D5\u8D77\u52D5\u767B\u9332\u3092\u524A\u9664\u30FB\u518D\u4F5C\u6210\u3057\u307E\u3059\uFF08\u30D5\u30A9\u30EB\u30C0\u30FC\u79FB\u52D5\u5F8C\u306B\u4FBF\u5229\uFF09\u3002",
+            L"Windows \u30EC\u30B8\u30B9\u30C8\u30EA\u3092\u4F7F\u7528\u3057\u307E\u3059\uFF08\u7BA1\u7406\u8005\u6A29\u9650\u306A\u3057\uFF09\u3002\u6E29\u5EA6\u76E3\u8996\u7248\u3067 UAC \u304C\u6709\u52B9\u306A\u5834\u5408\u306F\u81EA\u52D5\u7684\u306B\u7121\u52B9\u306B\u306A\u308A\u307E\u3059\u3002",
+            L"\u7BA1\u7406\u8005\u6A29\u9650\u306E\u30BF\u30B9\u30AF \u30B9\u30B1\u30B8\u30E5\u30FC\u30E9\u3092\u4F7F\u3044\u3001UAC \u78BA\u8A8D\u306A\u3057\u3067\u6E29\u5EA6\u30BB\u30F3\u30B5\u30FC\u3092\u81EA\u52D5\u8D77\u52D5\u3057\u307E\u3059\u3002"
+        };
+        if (bcp.rfind(L"ko", 0) == 0) return {
+            L"Windows \uB85C\uADF8\uC778 \uC2DC MetricsMonitor\uB97C \uC790\uB3D9 \uC2E4\uD589\uD569\uB2C8\uB2E4.",
+            L"\uD604\uC7AC \uC2E4\uD589 \uD30C\uC77C \uACBD\uB85C\uB85C \uC790\uB3D9 \uC2E4\uD589 \uD56D\uBAA9\uC744 \uC81C\uAC70 \uD6C4 \uB2E4\uC2DC \uB4F1\uB85D\uD569\uB2C8\uB2E4(\uD3F4\uB354 \uC774\uB3D9 \uD6C4 \uC720\uC6A9).",
+            L"Windows \uB808\uC9C0\uC2A4\uD2B8\uB9AC\uB97C \uC0AC\uC6A9\uD569\uB2C8\uB2E4(\uAD00\uB9AC\uC790 \uAD8C\uD55C \uC5C6\uC74C). \uC628\uB3C4 \uC9C0\uC6D0 \uBC84\uC804\uC5D0\uC11C UAC\uAC00 \uCF1C\uC838 \uC788\uC73C\uBA74 \uC790\uB3D9 \uBE44\uD65C\uC131\uD654\uB429\uB2C8\uB2E4.",
+            L"UAC \uCC3D \uC5C6\uC774 \uC628\uB3C4 \uC13C\uC11C\uB97C \uC790\uB3D9 \uC2E4\uD589\uD558\uAE30 \uC704\uD574 \uAD00\uB9AC\uC790 \uAD8C\uD55C Windows \uC791\uC5C5 \uC2A4\uCF00\uC904\uB7EC\uB97C \uC0AC\uC6A9\uD569\uB2C8\uB2E4."
+        };
+        if (bcp == L"zh-CN") return {
+            L"\u5728\u767B\u5F55 Windows \u65F6\u81EA\u52A8\u542F\u52A8 MetricsMonitor\u3002",
+            L"\u4F7F\u7528\u5F53\u524D\u7A0B\u5E8F\u8DEF\u5F84\u5220\u9664\u5E76\u91CD\u65B0\u521B\u5EFA\u5F00\u673A\u81EA\u542F\u52A8\u9879\uFF08\u79FB\u52A8\u6587\u4EF6\u5939\u540E\u5F88\u6709\u7528\uFF09\u3002",
+            L"\u4F7F\u7528 Windows \u6CE8\u518C\u8868\u542F\u52A8\uFF08\u65E0\u9700\u7BA1\u7406\u5458\u6743\u9650\uFF09\u3002\u5E26\u6E29\u5EA6\u7248\u672C\u5728 UAC \u5F00\u542F\u65F6\u4F1A\u81EA\u52A8\u7981\u7528\u3002",
+            L"\u4F7F\u7528\u7BA1\u7406\u5458\u6743\u9650\u7684 Windows \u4EFB\u52A1\u8BA1\u5212\u7A0B\u5E8F\uFF0C\u5728\u65E0 UAC \u63D0\u793A\u60C5\u51B5\u4E0B\u81EA\u52A8\u542F\u52A8\u6E29\u5EA6\u76D1\u63A7\u3002"
+        };
+        if (bcp == L"zh-TW") return {
+            L"\u5728\u767B\u5165 Windows \u6642\u81EA\u52D5\u555F\u52D5 MetricsMonitor\u3002",
+            L"\u4F7F\u7528\u76EE\u524D\u7A0B\u5F0F\u8DEF\u5F91\u79FB\u9664\u4E26\u91CD\u65B0\u5EFA\u7ACB\u958B\u6A5F\u81EA\u52D5\u555F\u52D5\u9805\uFF08\u79FB\u52D5\u8CC7\u6599\u593E\u5F8C\u5F88\u5BE6\u7528\uFF09\u3002",
+            L"\u4F7F\u7528 Windows \u767B\u9304\u6A94\u555F\u52D5\uFF08\u7121\u9700\u7BA1\u7406\u54E1\u6B0A\u9650\uFF09\u3002\u542B\u6EAB\u5EA6\u7248\u672C\u5728 UAC \u958B\u555F\u6642\u6703\u81EA\u52D5\u505C\u7528\u3002",
+            L"\u4F7F\u7528\u5177\u7BA1\u7406\u54E1\u6B0A\u9650\u7684 Windows \u5DE5\u4F5C\u6392\u7A0B\u5668\uFF0C\u5728\u7121 UAC \u63D0\u793A\u4E0B\u81EA\u52D5\u555F\u52D5\u6EAB\u5EA6\u76E3\u63A7\u3002"
+        };
+        return {
+            L"Automatically launches MetricsMonitor when you sign in to Windows.",
+            L"Removes and recreates the Windows auto-start entry using the current executable path (useful after moving the folder or if auto-start stops working).",
+            L"Uses the Windows Registry Run key (no admin rights). Automatically disabled in the temperature-enabled edition when UAC is on because Windows blocks elevated Registry startup.",
+            L"Uses Windows Task Scheduler with elevated privileges so temperature sensors start automatically at logon without a UAC prompt."
+        };
+    }
 }

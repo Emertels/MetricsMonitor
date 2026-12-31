@@ -599,30 +599,36 @@ bool CGeneralSettingsDlg::ShowHardwareMonitorWarning()
 
 void CGeneralSettingsDlg::AddOrUpdateAutoRunTooltip(bool add)
 {
+    auto arTips = LocalizedExtras::GetAutoRunTips();
+    CString str_chk = arTips.chk_autorun;
     if (m_data.auto_run)
     {
-        CString str_tool_tip;
-        if (m_data.auto_run_by_task_scheduler)
-            str_tool_tip = CCommon::LoadText(IDS_AUTO_RUN_METHOD_TASK_SCHEDULE);
-        else
-            str_tool_tip = CCommon::LoadText(IDS_AUTO_RUN_METHOD_REGESTRY);
+        str_chk += _T("\r\n");
+        str_chk += m_data.auto_run_by_task_scheduler
+            ? CCommon::LoadText(IDS_AUTO_RUN_METHOD_TASK_SCHEDULE)
+            : CCommon::LoadText(IDS_AUTO_RUN_METHOD_REGESTRY);
         if (!m_auto_run_path.empty())
         {
-            str_tool_tip += _T("\r\n");
-            str_tool_tip += CCommon::LoadText(IDS_PATH, _T(": "));
-            str_tool_tip += m_auto_run_path.c_str();
+            str_chk += _T("\r\n");
+            str_chk += CCommon::LoadText(IDS_PATH, _T(": "));
+            str_chk += m_auto_run_path.c_str();
         }
-        if (add)
-            m_toolTip.AddTool(GetDlgItem(IDC_AUTO_RUN_CHECK), str_tool_tip);
-        else
-            m_toolTip.UpdateTipText(str_tool_tip, GetDlgItem(IDC_AUTO_RUN_CHECK));
     }
-    else
+    auto setTip = [&](CWnd* pW, LPCTSTR txt) {
+        if (!pW || !::IsWindow(pW->GetSafeHwnd())) return;
+        if (add) m_toolTip.AddTool(pW, txt);
+        else m_toolTip.UpdateTipText(txt, pW);
+    };
+    setTip(GetDlgItem(IDC_AUTO_RUN_CHECK), str_chk);
+    setTip(GetDlgItem(IDC_RESET_AUTO_RUN_BUTTON), arTips.btn_reset);
+    setTip(GetDlgItem(IDC_AUTO_RUN_METHOD_REGESTRY_RADIO), arTips.radio_registry);
+    setTip(GetDlgItem(IDC_AUTO_RUN_METHOD_TASK_SCHEDULE_RADIO), arTips.radio_task);
+    if (add)
+        m_toolTip.AddTool(this, CString());
+    else if (m_last_disabled_tip_id != 0)
     {
-        if (add)
-            m_toolTip.AddTool(GetDlgItem(IDC_AUTO_RUN_CHECK), CString());
-        else
-            m_toolTip.UpdateTipText(CString(), GetDlgItem(IDC_AUTO_RUN_CHECK));
+        m_last_disabled_tip_id = 0;
+        m_toolTip.UpdateTipText(CString(), this);
     }
 }
 
@@ -1098,9 +1104,46 @@ void CGeneralSettingsDlg::OnBnClickedShowAllConnectionCheck()
 
 BOOL CGeneralSettingsDlg::PreTranslateMessage(MSG* pMsg)
 {
-    // TODO: Add specialized code here and/or call the base class
-    if (pMsg->message == WM_MOUSEMOVE)
+    if (pMsg->message == WM_MOUSEMOVE && m_toolTip.GetSafeHwnd())
+    {
+        // Win32 routes WM_MOUSEMOVE over disabled children to the parent dialog;
+        // detect disabled auto-start controls so their explanations still appear on hover!
+        UINT disabledHitId = 0;
+        if (pMsg->hwnd == m_hWnd)
+        {
+            CPoint pt(pMsg->pt);
+            ScreenToClient(&pt);
+            HWND hChild = ::ChildWindowFromPointEx(m_hWnd, pt, CWP_SKIPINVISIBLE);
+            if (hChild && hChild != m_hWnd && !::IsWindowEnabled(hChild))
+            {
+                UINT cid = static_cast<UINT>(::GetDlgCtrlID(hChild));
+                if (cid == IDC_RESET_AUTO_RUN_BUTTON
+                    || cid == IDC_AUTO_RUN_METHOD_REGESTRY_RADIO
+                    || cid == IDC_AUTO_RUN_METHOD_TASK_SCHEDULE_RADIO)
+                {
+                    disabledHitId = cid;
+                }
+            }
+        }
+        if (disabledHitId != m_last_disabled_tip_id)
+        {
+            m_last_disabled_tip_id = disabledHitId;
+            if (disabledHitId != 0)
+            {
+                auto arTips = LocalizedExtras::GetAutoRunTips();
+                const wchar_t* tip = (disabledHitId == IDC_RESET_AUTO_RUN_BUTTON) ? arTips.btn_reset
+                    : (disabledHitId == IDC_AUTO_RUN_METHOD_REGESTRY_RADIO) ? arTips.radio_registry
+                    : arTips.radio_task;
+                m_toolTip.UpdateTipText(tip, this);
+            }
+            else
+            {
+                m_toolTip.UpdateTipText(CString(), this);
+                m_toolTip.Pop();
+            }
+        }
         m_toolTip.RelayEvent(pMsg);
+    }
 
     return CTabDlg::PreTranslateMessage(pMsg);
 }
