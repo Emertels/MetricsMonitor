@@ -28,11 +28,14 @@ protected:
     deque<HistoryTraffic>& m_history_traffics;
 
     CTabCtrl m_tab;
+    CButton m_chk_oldest_first;
+    CToolTipCtrl m_toolTip;
     int m_tab_selected;
 
 protected:
     virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
     void SetTabWndSize();
+    void LayoutFooterControls();
     virtual CString GetDialogName() const override;
 
     DECLARE_MESSAGE_MAP()
@@ -41,4 +44,5 @@ public:
     virtual BOOL PreTranslateMessage(MSG* pMsg);
     afx_msg void OnTcnSelchangeTab1(NMHDR* pNMHDR, LRESULT* pResult);
     afx_msg void OnSize(UINT nType, int cx, int cy);
+    afx_msg void OnBnClickedOldestFirst();
 };

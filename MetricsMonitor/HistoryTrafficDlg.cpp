@@ -5,6 +5,13 @@
 #include "MetricsMonitor.h"
 #include "HistoryTrafficDlg.h"
 #include "afxdialogex.h"
+#include "DarkModeHelper.h"
+#include "LocalizedExtras.h"
+
+namespace
+{
+    constexpr UINT IDC_HIST_OLDEST_FIRST_CHK = 0x7719;
+}
 
 
 // CHistoryTrafficDlg dialog
@@ -48,10 +55,34 @@ void CHistoryTrafficDlg::SetTabWndSize()
 }
 
 
+void CHistoryTrafficDlg::LayoutFooterControls()
+{
+    if (!::IsWindow(m_hWnd) || !::IsWindow(m_chk_oldest_first.GetSafeHwnd()))
+        return;
+    CWnd* pOk = GetDlgItem(IDOK);
+    CRect rcTab{}, rcOk{};
+    m_tab.GetWindowRect(&rcTab); ScreenToClient(&rcTab);
+    int leftX = rcTab.left;
+    int topY = rcTab.bottom + theApp.DPI(8);
+    int h = theApp.DPI(22);
+    int maxRight = rcTab.right;
+    if (pOk && ::IsWindow(pOk->GetSafeHwnd()))
+    {
+        pOk->GetWindowRect(&rcOk); ScreenToClient(&rcOk);
+        topY = rcOk.top + (rcOk.Height() - h) / 2;
+        maxRight = rcOk.left - theApp.DPI(10);
+    }
+    int w = (std::min)((std::max)(theApp.DPI(80), maxRight - leftX),
+        DarkMode::MeasureControlTextWidth(m_chk_oldest_first.GetSafeHwnd()) + theApp.DPI(28));
+    m_chk_oldest_first.SetWindowPos(nullptr, leftX, topY, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_chk_oldest_first.ShowWindow(m_tab_selected == 0 ? SW_SHOW : SW_HIDE);
+}
+
 BEGIN_MESSAGE_MAP(CHistoryTrafficDlg, CBaseDialog)
     ON_WM_GETMINMAXINFO()
     ON_NOTIFY(TCN_SELCHANGE, IDC_TAB1, &CHistoryTrafficDlg::OnTcnSelchangeTab1)
     ON_WM_SIZE()
+    ON_BN_CLICKED(IDC_HIST_OLDEST_FIRST_CHK, &CHistoryTrafficDlg::OnBnClickedOldestFirst)
 END_MESSAGE_MAP()
 
 
@@ -85,6 +116,50 @@ BOOL CHistoryTrafficDlg::OnInitDialog()
     }
     m_tab.SetCurFocus(m_tab_selected);
 
+    // Persistent bottom-left "Oldest first" checkbox aligned with OK (applies to List view startup order)
+    {
+        auto tx = LocalizedExtras::GetHistoryOldestFirstTexts();
+        m_chk_oldest_first.Create(tx.label, WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
+            CRect(0, 0, 120, 22), this, IDC_HIST_OLDEST_FIRST_CHK);
+        if (CFont* pF = GetFont())
+            m_chk_oldest_first.SetFont(pF);
+        DarkMode::ApplyToControl(m_chk_oldest_first.GetSafeHwnd());
+        m_chk_oldest_first.SetCheck(theApp.m_cfg_data.m_history_oldest_first ? BST_CHECKED : BST_UNCHECKED);
+        m_toolTip.Create(this);
+        DarkMode::ApplyToTooltip(m_toolTip.GetSafeHwnd());
+        m_toolTip.SetMaxTipWidth(theApp.DPI(420));
+        m_toolTip.AddTool(&m_chk_oldest_first, tx.tip);
+    }
+
+    // Auto-size initial width across all 21 languages so "Logarithmic scale" never clips
+    {
+        int desiredTbW = m_tab1_dlg.GetDesiredToolbarWidth();
+        if (desiredTbW > 0)
+        {
+            CRect rcWnd{}, rcTab{};
+            GetWindowRect(&rcWnd);
+            m_tab.GetClientRect(&rcTab);
+            int chromeW = rcWnd.Width() - rcTab.Width() + theApp.DPI(24);
+            int targetW = (std::max)(static_cast<int>(rcWnd.Width()), desiredTbW + chromeW);
+            MONITORINFO mi{ sizeof(mi) };
+            if (HMONITOR hMon = ::MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST))
+            {
+                if (::GetMonitorInfoW(hMon, &mi))
+                    targetW = (std::min)(targetW, static_cast<int>(mi.rcWork.right - mi.rcWork.left - theApp.DPI(24)));
+            }
+            if (targetW > rcWnd.Width())
+            {
+                int newX = rcWnd.left - (targetW - rcWnd.Width()) / 2;
+                if (mi.rcWork.right > mi.rcWork.left)
+                    newX = (std::max)(static_cast<int>(mi.rcWork.left), (std::min)(static_cast<int>(mi.rcWork.right - targetW), newX));
+                SetWindowPos(nullptr, newX, rcWnd.top, targetW, rcWnd.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+                SetTabWndSize();
+                m_tab1_dlg.LayoutToolbar();
+            }
+        }
+    }
+    LayoutFooterControls();
+
     return TRUE;  // return TRUE unless you set the focus to a control
                   // Exception: OCX property pages should return FALSE
 }
@@ -93,20 +168,8 @@ BOOL CHistoryTrafficDlg::OnInitDialog()
 
 BOOL CHistoryTrafficDlg::PreTranslateMessage(MSG* pMsg)
 {
-    // TODO: Add specialized code here and/or call the base class
-    //if (GetKeyState(VK_CONTROL) & 0x80)
-    //{
-    //	if (pMsg->wParam == 'D')
-    //	{
-    //		HistoryTraffic h{};
-    //		h.year = 2018;
-    //		h.month = 4;
-    //		h.day = 29;
-    //		auto iter = std::lower_bound(m_history_traffics.begin(), m_history_traffics.end(), h, HistoryTraffic::DateGreater);
-    //		int index = iter - m_history_traffics.begin();
-    //	}
-    //}
-
+    if (m_toolTip.GetSafeHwnd())
+        m_toolTip.RelayEvent(pMsg);
     return CBaseDialog::PreTranslateMessage(pMsg);
 }
 
@@ -122,12 +185,14 @@ void CHistoryTrafficDlg::OnTcnSelchangeTab1(NMHDR* pNMHDR, LRESULT* pResult)
         m_tab1_dlg.SetFocus();
         break;
     case 1:
+        m_tab2_dlg.RefreshData();
         m_tab2_dlg.ShowWindow(SW_SHOW);
         m_tab1_dlg.ShowWindow(SW_HIDE);
         m_tab2_dlg.SetFocus();
         break;
     }
     *pResult = 0;
+    LayoutFooterControls();
 }
 
 
@@ -139,5 +204,14 @@ void CHistoryTrafficDlg::OnSize(UINT nType, int cx, int cy)
     if (nType != SIZE_MINIMIZED && m_tab1_dlg.GetSafeHwnd() != NULL && m_tab2_dlg.GetSafeHwnd() != NULL)
     {
         SetTabWndSize();
+        LayoutFooterControls();
     }
+}
+
+void CHistoryTrafficDlg::OnBnClickedOldestFirst()
+{
+    bool checked = (m_chk_oldest_first.GetCheck() == BST_CHECKED);
+    theApp.m_cfg_data.m_history_oldest_first = checked;
+    theApp.SaveConfig();
+    m_tab1_dlg.SetOldestFirst(checked);
 }

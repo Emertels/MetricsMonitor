@@ -638,7 +638,7 @@ namespace BackupManager
 
         std::wstring env;
         env += L"# MetricsMonitor V1.1.0 Full Configuration Backup (.zip)\r\n";
-        env += L"# Covers: widget (hidden items, widget_item_order, reflow, corner/margin_mm, opacity, tooltip_opacity, fonts/bold, label/value colors, texts, skins, skin_schedule_*), taskbar (order, texts, label/value colors, abbrev, fonts/bold, back_opacity, tooltip_opacity), general (notify_tip, backup, language, global_cfg.ini, plugins), history_traffic.dat\r\n";
+        env += L"# Covers: widget (hidden items [temps off by default], widget_item_order, reflow, corner=0/margin_mm=15, font_size=10, opacity, tooltip_opacity, bold, label/value colors, texts, skins, skin_schedule_*), taskbar (5 default items UP/DOWN/CPU/GPU/MEM, order, texts, label/value colors, abbrev, font_size=10, bold, back_opacity, tooltip_opacity, Direct2D), general (notify_tip, backup, language, global_cfg.ini, plugins), histroy_traffic (oldest_first, sort_col, sort_asc, use_log_scale, sunday_first, view_type, history_traffic.dat)\r\n";
         env += L"MM_BACKUP_VERSION=\"1.1.0\"\r\n";
         env += L"MM_BACKUP_TIMESTAMP=\"" + std::wstring(tsHuman) + L"\"\r\n";
         env += L"MM_BACKUP_SCOPES=\"" + scopes + L"\"\r\n";
@@ -671,7 +671,8 @@ namespace BackupManager
             while (!key.empty() && (key.back() == L' ' || key.back() == L'\t')) key.pop_back();
             while (!val.empty() && (val.front() == L' ' || val.front() == L'\t')) val.erase(val.begin());
             bool isWidgetExtraKey = (scMain && curSec == L"general" && key == L"abbreviate_metric_names");
-            if (!isWidgetExtraKey &&
+            bool isHistoryPrefKey = (scHistory && curSec == L"histroy_traffic");
+            if (!isWidgetExtraKey && !isHistoryPrefKey &&
                 ((sc == 0 && !scMain) ||
                  (sc == 1 && !scTaskbar) ||
                  (sc == 2 && !scGeneral)))
@@ -804,12 +805,12 @@ namespace BackupManager
                 hasAbbrevOverride = true;
                 abbrevOverrideVal = val;
             }
-            if ((sc == 0 && rMain) || (sc == 1 && rTaskbar) || (sc == 2 && rGeneral))
+            if ((sc == 0 && rMain) || (sc == 1 && rTaskbar) || (sc == 2 && rGeneral) || (rHistory && sec == L"histroy_traffic"))
                 restoredSections[sec].emplace_back(key, val);
         }
 
         // Merge selected sections into existing config.ini while keeping unselected sections intact
-        if (rMain || rTaskbar || rGeneral)
+        if (rMain || rTaskbar || rGeneral || rHistory)
         {
             std::vector<std::wstring> cfgLines;
             bool cfgBom = true;
@@ -828,7 +829,8 @@ namespace BackupManager
                     bool isSkinSec = (curSec.rfind(L"skin_", 0) == 0);
                     skipSec = (sc == 0 && rMain && (isSkinSec || restoredSections.count(curSec) > 0))
                         || (sc == 1 && rTaskbar && restoredSections.count(curSec) > 0)
-                        || (sc == 2 && rGeneral && restoredSections.count(curSec) > 0);
+                        || (sc == 2 && rGeneral && restoredSections.count(curSec) > 0)
+                        || (rHistory && curSec == L"histroy_traffic" && restoredSections.count(curSec) > 0);
                     if (!skipSec) merged.push_back(ln);
                     continue;
                 }

@@ -995,6 +995,18 @@ void CMetricsMonitorDlg::SaveHistoryTrafficFull()
     m_history_traffic.Save();
 }
 
+size_t CMetricsMonitorDlg::DeleteHistoryTrafficDates(const std::vector<std::tuple<int, int, int>>& dates)
+{
+    bool clearedToday = false;
+    size_t removed = m_history_traffic.RemoveByDates(dates, clearedToday);
+    if (clearedToday)
+    {
+        theApp.m_today_up_traffic = 0;
+        theApp.m_today_down_traffic = 0;
+    }
+    return removed;
+}
+
 void CMetricsMonitorDlg::LoadHistoryTraffic()
 {
     m_history_traffic.Load();

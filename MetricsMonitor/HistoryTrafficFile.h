@@ -1,5 +1,7 @@
 #pragma once
 #include "CommonData.h"
+#include <tuple>
+#include <vector>
 class CHistoryTrafficFile
 {
 public:
@@ -12,6 +14,7 @@ public:
 	void LoadSize();			//Read file size only
 	void Merge(const CHistoryTrafficFile& history_traffic, bool ignore_same_data = false);		//Merge another CHistoryTrafficFile object. If ignore_same_data is true, ignore items with the same date; otherwise sum traffic data for the same date
 	void OnDateChanged();		//Called when the date changes; move today's record to history and create a new record for today
+	size_t RemoveByDates(const std::vector<std::tuple<int, int, int>>& dates, bool& outClearedToday);
 
 	const wstring& GetFilePath() const { return m_file_path; }
 	const void SetFilePath(const wstring& file_path) { m_file_path = file_path; }

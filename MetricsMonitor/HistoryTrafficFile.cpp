@@ -442,3 +442,56 @@ void CHistoryTrafficFile::MormalizeData()
 	m_size = 1 + m_history_traffics.size();
 	InvalidateCache(); // Mark cache as stale
 }
+
+size_t CHistoryTrafficFile::RemoveByDates(const std::vector<std::tuple<int, int, int>>& dates, bool& outClearedToday)
+{
+	outClearedToday = false;
+	if (dates.empty())
+		return 0;
+
+	auto matches = [&dates](const HistoryTraffic& t) {
+		for (const auto& d : dates)
+		{
+			if (t.year == std::get<0>(d) && t.month == std::get<1>(d) && t.day == std::get<2>(d))
+				return true;
+		}
+		return false;
+	};
+
+	size_t removed = 0;
+	if (matches(m_today_traffic))
+	{
+		if (m_today_traffic.up_kBytes > 0 || m_today_traffic.down_kBytes > 0)
+			removed++;
+		m_today_traffic.up_kBytes = 0;
+		m_today_traffic.down_kBytes = 0;
+		m_today_traffic.mixed = false;
+		m_today_up_traffic = 0;
+		m_today_down_traffic = 0;
+		outClearedToday = true;
+	}
+
+	for (auto it = m_history_traffics.begin(); it != m_history_traffics.end(); )
+	{
+		if (matches(*it))
+		{
+			it = m_history_traffics.erase(it);
+			removed++;
+		}
+		else
+		{
+			++it;
+		}
+	}
+
+	if (removed > 0 || outClearedToday)
+	{
+		m_size = 1 + m_history_traffics.size();
+		InvalidateCache();
+		Save();
+		// Keep .bak synchronized so deleted dates never resurrect on next startup
+		wstring bak_path = m_file_path + L".bak";
+		::CopyFileW(m_file_path.c_str(), bak_path.c_str(), FALSE);
+	}
+	return removed;
+}

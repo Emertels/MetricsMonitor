@@ -237,6 +237,9 @@ struct MainConfigData
     bool m_use_log_scale{ false };          //Whether to use a logarithmic scale when drawing bars for historical traffic values in the "History Traffic Statistics" dialog
     HistoryTrafficViewType m_view_type{};
     bool m_sunday_first{ true };            //Whether to treat Sunday as the first day of the week
+    bool m_history_oldest_first{ false };   //Default false = newest first in Traffic History list
+    int m_history_sort_col{ 0 };            //0=Date, 1=Upload, 2=Download, 3=Total Traffic
+    bool m_history_sort_asc{ false };       //false=descending (largest/newest first), true=ascending
     StringSet plugin_disabled;      //Disabled plugins
 
 };

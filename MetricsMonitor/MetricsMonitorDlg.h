@@ -173,6 +173,7 @@ public:
     void OpenTaskBarWnd();  //Open taskbar window
     void ShowNotifyTip(const wchar_t* title, const wchar_t* message);       //Show notification area tooltip
     void RefreshLanguageLive();
+    size_t DeleteHistoryTrafficDates(const std::vector<std::tuple<int, int, int>>& dates);
 protected:
     void UpdateNotifyIconTip();     //Update notification area icon tooltip
 

@@ -353,6 +353,11 @@ void CMetricsMonitorApp::LoadConfig()
     //m_cfg_data.m_show_internet_ip = ini.GetBool(L"connection_details", L"show_internet_ip", false);
     m_cfg_data.m_use_log_scale = ini.GetBool(_T("histroy_traffic"), _T("use_log_scale"), true);
     m_cfg_data.m_sunday_first = ini.GetBool(_T("histroy_traffic"), _T("sunday_first"), true);
+    m_cfg_data.m_history_oldest_first = ini.GetBool(_T("histroy_traffic"), _T("oldest_first"), false);
+    m_cfg_data.m_history_sort_col = ini.GetInt(_T("histroy_traffic"), _T("sort_col"), 0);
+    if (m_cfg_data.m_history_sort_col < 0 || m_cfg_data.m_history_sort_col > 3)
+        m_cfg_data.m_history_sort_col = 0;
+    m_cfg_data.m_history_sort_asc = ini.GetBool(_T("histroy_traffic"), _T("sort_asc"), m_cfg_data.m_history_oldest_first);
     m_cfg_data.m_view_type = static_cast<HistoryTrafficViewType>(ini.GetInt(_T("histroy_traffic"), _T("view_type"), static_cast<int>(HistoryTrafficViewType::HV_DAY)));
 
     m_notify_interval = ini.GetInt(_T("other"), _T("notify_interval"), 60);
@@ -542,6 +547,9 @@ void CMetricsMonitorApp::SaveConfig()
     //ini.WriteBool(L"connection_details", L"show_internet_ip", m_cfg_data.m_show_internet_ip);
     ini.WriteBool(L"histroy_traffic", L"use_log_scale", m_cfg_data.m_use_log_scale);
     ini.WriteBool(L"histroy_traffic", L"sunday_first", m_cfg_data.m_sunday_first);
+    ini.WriteBool(L"histroy_traffic", L"oldest_first", m_cfg_data.m_history_oldest_first);
+    ini.WriteInt(L"histroy_traffic", L"sort_col", m_cfg_data.m_history_sort_col);
+    ini.WriteBool(L"histroy_traffic", L"sort_asc", m_cfg_data.m_history_sort_asc);
     ini.WriteInt(L"histroy_traffic", L"view_type", static_cast<int>(m_cfg_data.m_view_type));
 
     ini.WriteBool(_T("other"), _T("no_multistart_warning"), m_no_multistart_warning);

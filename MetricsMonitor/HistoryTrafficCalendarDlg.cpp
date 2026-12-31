@@ -561,3 +561,13 @@ void CHistoryTrafficCalendarDlg::OnCalendarJumpToToday()
     MonthSelectChanged();
 
 }
+
+void CHistoryTrafficCalendarDlg::RefreshData()
+{
+    if (!::IsWindow(m_hWnd) || m_history_traffics.empty())
+        return;
+    CCalendarHelper::GetCalendar(m_year, m_month, m_calendar, theApp.m_cfg_data.m_sunday_first);
+    SetDayTraffic();
+    CalculateMonthTotalTraffic();
+    Invalidate(FALSE);
+}

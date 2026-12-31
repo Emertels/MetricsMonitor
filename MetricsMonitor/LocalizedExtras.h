@@ -4363,4 +4363,199 @@ namespace LocalizedExtras
         if (bcp == L"zh-TW") return L"檢視所選網路連線的詳細資訊（IP、子網路遮罩、閘道、速率與流量）。";
         return L"View detailed information about the selected network connection (IP, subnet mask, gateway, speed, and traffic).";
     }
+
+    struct HistoryOldestFirstTexts
+    {
+        const wchar_t* label;
+        const wchar_t* tip;
+    };
+
+    inline HistoryOldestFirstTexts GetHistoryOldestFirstTexts()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return { L"Mais antigas primeiro", L"Quando marcado, o Histórico de Tráfego inicia exibindo as datas mais antigas no topo (desmarcado = mais recentes primeiro). Clique em qualquer coluna para inverter a ordem na hora." };
+        if (bcp == L"pt-PT") return { L"Mais antigas primeiro", L"Quando marcado, o Histórico de Tráfego inicia com as datas mais antigas no topo (desmarcado = mais recentes primeiro). Clique em qualquer coluna para inverter a ordem." };
+        if (bcp.rfind(L"es", 0) == 0) return { L"Más antiguas primero", L"Cuando está marcado, el Historial de Tráfico inicia mostrando las fechas más antiguas arriba (desmarcado = más recientes primero). Haz clic en cualquier columna para invertir el orden." };
+        if (bcp.rfind(L"fr", 0) == 0) return { L"Plus anciennes d'abord", L"Lorsque coché, l'Historique du trafic s'ouvre avec les dates les plus anciennes en haut (décoché = plus récentes d'abord). Cliquez sur n'importe quelle colonne pour inverser l'ordre." };
+        if (bcp.rfind(L"de", 0) == 0) return { L"Älteste zuerst", L"Wenn aktiviert, startet der Datenverkehrsverlauf mit den ältesten Einträgen oben (deaktiviert = neueste zuerst). Klicken Sie auf eine beliebige Spalte, um die Reihenfolge umzukehren." };
+        if (bcp.rfind(L"it", 0) == 0) return { L"Più vecchie prima", L"Se selezionato, la Cronologia traffico si apre con le date più vecchie in alto (deselezionato = più recenti prima). Clicca su qualsiasi colonna per invertire l'ordine." };
+        if (bcp.rfind(L"nl", 0) == 0) return { L"Oudste eerst", L"Indien aangevinkt opent Verkeersgeschiedenis met de oudste datums bovenaan (uit = nieuwste eerst). Klik op een willekeurige kolom om de volgorde om te keren." };
+        if (bcp.rfind(L"ru", 0) == 0) return { L"Сначала старые", L"Если отмечено, история трафика открывается со старыми датами сверху (снято = сначала новые). Нажмите на любой заголовок столбца, чтобы изменить порядок." };
+        if (bcp.rfind(L"uk", 0) == 0) return { L"Спочатку старі", L"Якщо позначено, історія трафіку відкривається зі старими датами зверху (знято = спочатку нові). Натисніть на будь-який заголовок стовпця, щоб змінити порядок." };
+        if (bcp.rfind(L"pl", 0) == 0) return { L"Najstarsze najpierw", L"Gdy zaznaczone, Historia ruchu otwiera się z najstarszymi datami u góry (odznaczone = najnowsze najpierw). Kliknij dowolną kolumnę, aby odwrócić kolejność." };
+        if (bcp.rfind(L"tr", 0) == 0) return { L"Önce en eskiler", L"İşaretliyse Trafik Geçmişi en eski tarihler üstte olacak şekilde açılır (işaretsiz = önce en yeniler). Sıralamayı tersine çevirmek için herhangi bir sütun başlığına tıklayın." };
+        if (bcp.rfind(L"hu", 0) == 0) return { L"Legrégebbiek elöl", L"Bejelölve a Forgalmi előzmények a legrégebbi dátumokkal felül nyílik meg (nincs bejelölve = legújabbak elöl). Bármelyik oszlopra kattintva megfordítható a sorrend." };
+        if (bcp.rfind(L"sl", 0) == 0) return { L"Najstarejše najprej", L"Ko je označeno, se Zgodovina prometa odpre z najstarejšimi datumi na vrhu (neoznačeno = najnovejše najprej). Kliknite kateri koli stolpec, da obrnete vrstni red." };
+        if (bcp.rfind(L"he", 0) == 0) return { L"הישנות קודם", L"כאשר מסומן, היסטוריית התעבורה נפתחת עם התאריכים הישנים למעלה (לא מסומן = החדשים קודם). לחצו על כל עמודה כדי להפוך את הסדר." };
+        if (bcp.rfind(L"vi", 0) == 0) return { L"Cũ nhất trước", L"Khi chọn, Lịch sử lưu lượng mở với ngày cũ nhất ở trên cùng (bỏ chọn = mới nhất trước). Nhấp vào bất kỳ cột nào để đảo ngược thứ tự." };
+        if (bcp.rfind(L"ja", 0) == 0) return { L"古い順に表示", L"チェックすると、通信履歴を開いたときに古い日付を上に表示します（未チェック = 新しい順）。任意の列ヘッダーをクリックすると順番を反転できます。" };
+        if (bcp.rfind(L"ko", 0) == 0) return { L"오래된 순으로", L"선택하면 트래픽 기록을 열 때 오래된 날짜가 위에 표시됩니다(해제 = 최신순). 아무 열 머리글이나 클릭하면 순서가 반전됩니다." };
+        if (bcp == L"zh-CN") return { L"最旧优先", L"勾选后，打开流量历史记录时将最旧的日期显示在顶部（不勾选 = 最新优先）。点击任意列标题可立即反转顺序。" };
+        if (bcp == L"zh-TW") return { L"最舊優先", L"勾選後，開啟流量歷史記錄時會將最舊的日期顯示在頂部（未勾選 = 最新優先）。點選任意欄標題即可反轉順序。" };
+        return { L"Oldest first", L"When checked, Traffic History opens with the oldest dates at the top (unchecked = newest first). Click any column header to reverse the order immediately." };
+    }
+
+    struct HistorySortMenuTexts
+    {
+        const wchar_t* lbl_sort;
+        const wchar_t* tip_sort;
+        const wchar_t* menu_details;
+        const wchar_t* menu_copy;
+        const wchar_t* menu_sort;
+        const wchar_t* menu_desc;
+        const wchar_t* menu_asc;
+        const wchar_t* menu_delete;
+        const wchar_t* confirm_del_one;
+        const wchar_t* confirm_del_multi;
+        const wchar_t* details_title;
+        const wchar_t* lbl_peak_share;
+        const wchar_t* lbl_total_share;
+        const wchar_t* lbl_up_down_share;
+        const wchar_t* lbl_today_zero_note;
+    };
+
+    inline HistorySortMenuTexts GetHistorySortMenuTexts()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return {
+            L"Ordenar por:", L"Escolhe o critério de ordenação da lista (Data, Upload, Download ou Tráfego Total). Clique novamente no cabeçalho para inverter.",
+            L"Detalhes da data...\tEnter", L"Copiar linha(s)\tCtrl+C", L"Ordenar por", L"Decrescente (maior / mais recente)", L"Crescente (menor / mais antigo)", L"Excluir selecionado(s)...\tDelete",
+            L"Deseja excluir permanentemente o registro de \"%s\"?\n\n(Se for a data de hoje, o contador de hoje será zerado.)",
+            L"Deseja excluir permanentemente os %d registros selecionados?",
+            L"Detalhes do Tráfego", L"Proporção do pico", L"Participação no total", L"Divisão Upload / Download", L"(Obs.: dados de hoje são zerados)"
+        };
+        if (bcp == L"pt-PT") return {
+            L"Ordenar por:", L"Escolhe o critério de ordenação da lista (Data, Upload, Download ou Tráfego Total). Clique novamente no cabeçalho para inverter.",
+            L"Detalhes da data...\tEnter", L"Copiar linha(s)\tCtrl+C", L"Ordenar por", L"Decrescente (maior / mais recente)", L"Crescente (menor / mais antigo)", L"Eliminar selecionado(s)...\tDelete",
+            L"Pretende eliminar permanentemente o registo de \"%s\"?\n\n(Se for a data de hoje, o contador de hoje será reposto a zero.)",
+            L"Pretende eliminar permanentemente os %d registos selecionados?",
+            L"Detalhes do Tráfego", L"Proporção do pico", L"Quota no total", L"Divisão Upload / Download", L"(Nota: os dados de hoje são repostos a zero)"
+        };
+        if (bcp.rfind(L"es", 0) == 0) return {
+            L"Ordenar por:", L"Elige el criterio de ordenación (Fecha, Subida, Descarga o Tráfico total). Haz clic de nuevo en el encabezado para invertir.",
+            L"Detalles...\tEnter", L"Copiar fila(s)\tCtrl+C", L"Ordenar por", L"Descendente (mayor / más reciente)", L"Ascendente (menor / más antiguo)", L"Eliminar seleccionado(s)...\tDelete",
+            L"¿Eliminar permanentemente el registro de \"%s\"?\n\n(Si es hoy, el contador de hoy se pondrá a cero.)",
+            L"¿Eliminar permanentemente los %d registros seleccionados?",
+            L"Detalles de Tráfico", L"Proporción del pico", L"Parte del total", L"División Subida / Descarga", L"(Nota: los datos de hoy se ponen a cero)"
+        };
+        if (bcp.rfind(L"fr", 0) == 0) return {
+            L"Trier par :", L"Choisit le critère de tri (Date, Envoi, Téléchargement ou Trafic total). Cliquez à nouveau sur l'en-tête pour inverser.",
+            L"Détails...\tEnter", L"Copier la/les ligne(s)\tCtrl+C", L"Trier par", L"Décroissant (plus grand / récent)", L"Croissant (plus petit / ancien)", L"Supprimer la sélection...\tDelete",
+            L"Supprimer définitivement l'enregistrement « %s » ?\n\n(Pour aujourd'hui, le compteur sera remis à zéro.)",
+            L"Supprimer définitivement les %d enregistrements sélectionnés ?",
+            L"Détails du Trafic", L"Part du pic", L"Part du total", L"Répartition Envoi / Téléchargement", L"(Note : aujourd'hui est remis à zéro)"
+        };
+        if (bcp.rfind(L"de", 0) == 0) return {
+            L"Sortieren nach:", L"Wählt das Sortierkriterium (Datum, Upload, Download oder Gesamtverkehr). Erneuter Klick auf die Spalte kehrt die Richtung um.",
+            L"Details...\tEnter", L"Zeile(n) kopieren\tCtrl+C", L"Sortieren nach", L"Absteigend (größte / neueste)", L"Aufsteigend (kleinste / älteste)", L"Auswahl löschen...\tDelete",
+            L"Eintrag „%s“ dauerhaft löschen?\n\n(Heutige Werte werden auf 0 zurückgesetzt.)",
+            L"%d ausgewählte Einträge dauerhaft löschen?",
+            L"Datenverkehrsdetails", L"Anteil am Spitzenwert", L"Anteil am Gesamtvolumen", L"Aufteilung Upload / Download", L"(Hinweis: Heute wird genullt)"
+        };
+        if (bcp.rfind(L"it", 0) == 0) return {
+            L"Ordina per:", L"Sceglie il criterio di ordinamento (Data, Upload, Download o Traffico totale). Clicca di nuovo sull'intestazione per invertire.",
+            L"Dettagli...\tEnter", L"Copia riga/e\tCtrl+C", L"Ordina per", L"Decrescente (maggiore / più recente)", L"Crescente (minore / più vecchio)", L"Elimina selezionati...\tDelete",
+            L"Eliminare definitivamente la voce \"%s\"?\n\n(Se è oggi, il contatore di oggi verrà azzerato.)",
+            L"Eliminare definitivamente le %d voci selezionate?",
+            L"Dettagli Traffico", L"Quota del picco", L"Quota del totale", L"Ripartizione Upload / Download", L"(Nota: i dati di oggi vengono azzerati)"
+        };
+        if (bcp.rfind(L"nl", 0) == 0) return {
+            L"Sorteren op:", L"Kiest de sorteerkolom (Datum, Upload, Download of Totaal verkeer). Klik opnieuw op de kolomkop om om te keren.",
+            L"Details...\tEnter", L"Rij(en) kopiëren\tCtrl+C", L"Sorteren op", L"Aflopend (grootste / nieuwste)", L"Oplopend (kleinste / oudste)", L"Selectie verwijderen...\tDelete",
+            L"Item \"%s\" definitief verwijderen?\n\n(Voor vandaag wordt de teller op nul gezet.)",
+            L"%d geselecteerde items definitief verwijderen?",
+            L"Verkeersdetails", L"Aandeel van piek", L"Aandeel van totaal", L"Verdeling Upload / Download", L"(Opmerking: vandaag wordt gewist)"
+        };
+        if (bcp.rfind(L"ru", 0) == 0) return {
+            L"Сортировка:", L"Выбирает критерий сортировки (Дата, Отправка, Загрузка или Всего). Повторный клик по заголовку меняет направление.",
+            L"Подробности...\tEnter", L"Копировать строку(и)\tCtrl+C", L"Сортировка", L"По убыванию (больше / новее)", L"По возрастанию (меньше / старее)", L"Удалить выбранное...\tDelete",
+            L"Безвозвратно удалить запись «%s»?\n\n(Счётчик за сегодня будет сброшен.)",
+            L"Безвозвратно удалить выбранные записи (%d)?",
+            L"Сведения о трафике", L"Доля от пика", L"Доля от общего объёма", L"Соотношение Отпр. / Загр.", L"(Примечание: сегодня обнуляется)"
+        };
+        if (bcp.rfind(L"uk", 0) == 0) return {
+            L"Сортування:", L"Вибирає критерій сортування (Дата, Відправлення, Завантаження або Всього). Повторний клік по заголовку змінює напрямок.",
+            L"Деталі...\tEnter", L"Копіювати рядок(ки)\tCtrl+C", L"Сортування", L"За спаданням (більше / новіше)", L"За зростанням (менше / старіше)", L"Видалити вибране...\tDelete",
+            L"Остаточно видалити запис «%s»?\n\n(Лічильник за сьогодні буде обнулено.)",
+            L"Остаточно видалити вибрані записи (%d)?",
+            L"Деталі трафіку", L"Частка від піку", L"Частка від загального", L"Співвідношення Відпр. / Зав.", L"(Примітка: сьогодні обнуляється)"
+        };
+        if (bcp.rfind(L"pl", 0) == 0) return {
+            L"Sortuj według:", L"Wybiera kryterium sortowania (Data, Wysyłanie, Pobieranie lub Łącznie). Ponowne kliknięcie nagłówka odwraca kolejność.",
+            L"Szczegóły...\tEnter", L"Kopiuj wiersz(e)\tCtrl+C", L"Sortuj według", L"Malejąco (największe / najnowsze)", L"Rosnąco (najmniejsze / najstarsze)", L"Usuń zaznaczone...\tDelete",
+            L"Trwale usunąć wpis „%s”?\n\n(Dzisiejszy licznik zostanie wyzerowany.)",
+            L"Trwale usunąć zaznaczone wpisy (%d)?",
+            L"Szczegóły ruchu", L"Udział względem szczytu", L"Udział w sumie", L"Podział Wysył. / Pobier.", L"(Uwaga: dziś zostanie wyzerowane)"
+        };
+        if (bcp.rfind(L"tr", 0) == 0) return {
+            L"Sırala:", L"Sıralama ölçütünü seçer (Tarih, Yükleme, İndirme veya Toplam). Yönü tersine çevirmek için başlığa tekrar tıklayın.",
+            L"Ayrıntılar...\tEnter", L"Satır(lar)ı kopyala\tCtrl+C", L"Sırala", L"Azalan (en büyük / en yeni)", L"Artan (en küçük / en eski)", L"Seçileni sil...\tDelete",
+            L"\"%s\" kaydı kalıcı olarak silinsin mi?\n\n(Bugün ise sayaç sıfırlanır.)",
+            L"Seçilen %d kayıt kalıcı olarak silinsin mi?",
+            L"Trafik Ayrıntıları", L"Tepe değere oranı", L"Toplamdaki pay", L"Yükleme / İndirme oranı", L"(Not: bugünün verisi sıfırlanır)"
+        };
+        if (bcp.rfind(L"hu", 0) == 0) return {
+            L"Rendezés:", L"Kiválasztja a rendezési szempontot (Dátum, Feltöltés, Letöltés vagy Összes). A fejlécre kattintva megfordítható az irány.",
+            L"Részletek...\tEnter", L"Sor(ok) másolása\tCtrl+C", L"Rendezés", L"Csökkenő (nagyobb / újabb)", L"Növekvő (kisebb / régebbi)", L"Kijelölt(ek) törlése...\tDelete",
+            L"Végleg törli a(z) „%s” bejegyzést?\n\n(Ha a mai nap, a számláló nullázódik.)",
+            L"Végleg törli a kijelölt %d bejegyzést?",
+            L"Forgalom részletei", L"Csúcsarány", L"Összes arány", L"Fel- / Letöltési arány", L"(Megjegyzés: a mai adat nullázódik)"
+        };
+        if (bcp.rfind(L"sl", 0) == 0) return {
+            L"Razvrsti po:", L"Izbere merilo razvrščanja (Datum, Prenos navzgor, Prenos navzdol ali Skupno). Ponovni klik na glavo obrne vrstni red.",
+            L"Podrobnosti...\tEnter", L"Kopiraj vrstico(e)\tCtrl+C", L"Razvrsti po", L"Padajoče (največ / najnovejše)", L"Naraščajoče (najmanj / najstarejše)", L"Izbriši izbrano...\tDelete",
+            L"Trajno izbrišem zapis »%s«?\n\n(Današnji števec se ponastavi na nič.)",
+            L"Trajno izbrišem izbrane zapise (%d)?",
+            L"Podrobnosti prometa", L"Delež glede na vrh", L"Delež v skupnem", L"Razmerje Navzgor / Navzdol", L"(Opomba: današnji dan se ponastavi)"
+        };
+        if (bcp.rfind(L"he", 0) == 0) return {
+            L"מיין לפי:", L"בוחר את עמודת המיון (תאריך, העלאה, הורדה או סה״כ). לחיצה חוזרת על הכותרת הופכת את הכיוון.",
+            L"פרטים...\tEnter", L"העתק שורה/ות\tCtrl+C", L"מיין לפי", L"יורד (הגדול / החדש ביותר)", L"עולה (הקטן / הישן ביותר)", L"מחק נבחרים...\tDelete",
+            L"למחוק לצמיתות את הרשומה \"%s\"?\n\n(אם זה היום, המונה של היום יאופס.)",
+            L"למחוק לצמיתות %d רשומות נבחרות?",
+            L"פרטי תעבורה", L"שיעור מהשיא", L"חלק מהסך הכל", L"יחס העלאה / הורדה", L"(הערה: נתוני היום מתאפסים)"
+        };
+        if (bcp.rfind(L"vi", 0) == 0) return {
+            L"Sắp xếp theo:", L"Chọn tiêu chí sắp xếp (Ngày, Tải lên, Tải xuống hoặc Tổng). Nhấp lại tiêu đề cột để đảo chiều.",
+            L"Chi tiết...\tEnter", L"Sao chép dòng\tCtrl+C", L"Sắp xếp theo", L"Giảm dần (lớn nhất / mới nhất)", L"Tăng dần (nhỏ nhất / cũ nhất)", L"Xóa mục đã chọn...\tDelete",
+            L"Xóa vĩnh viễn bản ghi \"%s\"?\n\n(Nếu là hôm nay, bộ đếm sẽ đặt về 0.)",
+            L"Xóa vĩnh viễn %d bản ghi đã chọn?",
+            L"Chi tiết lưu lượng", L"Tỷ lệ so với đỉnh", L"Tỷ trọng tổng cộng", L"Tỷ lệ Tải lên / Tải xuống", L"(Lưu ý: dữ liệu hôm nay đặt về 0)"
+        };
+        if (bcp.rfind(L"ja", 0) == 0) return {
+            L"並べ替え:", L"並べ替え基準（日付・アップロード・ダウンロード・合計）を選択します。見出しを再クリックすると昇順/降順を切り替えます。",
+            L"詳細...\tEnter", L"行をコピー\tCtrl+C", L"並べ替え", L"降順（大きい / 新しい）", L"昇順（小さい / 古い）", L"選択項目を削除...\tDelete",
+            L"「%s」の記録を完全に削除しますか？\n\n（本日の場合はカウンターが 0 に戻ります。）",
+            L"選択した %d 件の記録を完全に削除しますか？",
+            L"通信量の詳細", L"最大値との比", L"合計に対する割合", L"送信 / 受信比率", L"（注：本日は 0 にリセット）"
+        };
+        if (bcp.rfind(L"ko", 0) == 0) return {
+            L"정렬 기준:", L"정렬 기준(날짜, 업로드, 다운로드, 총 트래픽)을 선택합니다. 머리글을 다시 클릭하면 순서가 반전됩니다.",
+            L"상세 정보...\tEnter", L"행 복사\tCtrl+C", L"정렬 기준", L"내림차순 (큰 값 / 최신순)", L"오름차순 (작은 값 / 오래된 순)", L"선택 항목 삭제...\tDelete",
+            L"\"%s\" 기록을 영구적으로 삭제하시겠습니까?\n\n(오늘 날짜는 카운터가 0으로 초기화됩니다.)",
+            L"선택한 %d개 기록을 영구적으로 삭제하시겠습니까?",
+            L"트래픽 상세 정보", L"최대값 대비 비율", L"전체 대비 비중", L"업로드 / 다운로드 비율", L"(참고: 오늘은 0으로 초기화)"
+        };
+        if (bcp == L"zh-CN") return {
+            L"排序方式：", L"选择列表排序依据（日期、上传、下载或总流量）。再次点击列标题可切换升降序。",
+            L"详情...\tEnter", L"复制行\tCtrl+C", L"排序方式", L"降序（较大 / 较新）", L"升序（较小 / 较旧）", L"删除所选...\tDelete",
+            L"确定要永久删除“%s”的记录吗？\n\n（如果是今天，今日计数将清零。）",
+            L"确定要永久删除所选的 %d 条记录吗？",
+            L"流量详情", L"占峰值比例", L"占总量比例", L"上传 / 下载占比", L"（注：今日数据将清零）"
+        };
+        if (bcp == L"zh-TW") return {
+            L"排序方式：", L"選擇清單排序依據（日期、上傳、下載或總流量）。再次點選欄標題可切換升降冪。",
+            L"詳細資料...\tEnter", L"複製列\tCtrl+C", L"排序方式", L"遞減（較大 / 較新）", L"遞增（較小 / 較舊）", L"刪除所選...\tDelete",
+            L"確定要永久刪除「%s」的記錄嗎？\n\n（若為今日，今日計數將歸零。）",
+            L"確定要永久刪除所選的 %d 筆記錄嗎？",
+            L"流量詳細資料", L"占峰值比例", L"占總量比例", L"上傳 / 下載佔比", L"（註：今日資料將歸零）"
+        };
+        return {
+            L"Sort by:", L"Choose the sort criterion (Date, Upload, Download, or Total Traffic). Click the column header again to toggle direction.",
+            L"Details...\tEnter", L"Copy row(s)\tCtrl+C", L"Sort by", L"Descending (largest / newest)", L"Ascending (smallest / oldest)", L"Delete selected...\tDelete",
+            L"Permanently delete the record \"%s\"?\n\n(If this is today, today's counter will be reset to zero.)",
+            L"Permanently delete the %d selected records?",
+            L"Traffic Details", L"Share of peak", L"Share of total", L"Upload / Download split", L"(Note: today resets to zero)"
+        };
+    }
 }

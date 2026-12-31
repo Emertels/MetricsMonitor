@@ -2004,6 +2004,8 @@ namespace DarkMode
             int page{ 10 };
             int pos{ 0 };
             int cornerPad{ 0 };
+            int topPad{ 0 };
+            bool isListOverlay{ false };
             bool hover{ false };
             bool dragging{ false };
             int dragGrabPx{ 0 };
@@ -2027,10 +2029,13 @@ namespace DarkMode
             if (st->horizontal)
                 rcTrack.right = (std::max)(rcTrack.left, rcTrack.right - st->cornerPad);
             else
-                rcTrack.bottom = (std::max)(rcTrack.top, rcTrack.bottom - st->cornerPad);
+            {
+                rcTrack.top = (std::min)(rcTrack.bottom, rcTrack.top + st->topPad + S(2));
+                rcTrack.bottom = (std::max)(rcTrack.top, rcTrack.bottom - st->cornerPad - S(2));
+            }
 
             int trackLen = st->horizontal ? (rcTrack.right - rcTrack.left) : (rcTrack.bottom - rcTrack.top);
-            int thickness = (st->hover || st->dragging) ? S(7) : S(5);
+            int thickness = (st->hover || st->dragging) ? S(8) : S(6);
             int total = (std::max)(1, st->maxVal - st->minVal);
             int range = GetBarRange(st);
             if (trackLen <= S(8) || range <= 0)
@@ -2107,7 +2112,18 @@ namespace DarkMode
                     HBITMAP memBmp = ::CreateCompatibleBitmap(hdc, w, h);
                     HGDIOBJ oldBmp = ::SelectObject(memDC, memBmp);
 
-                    ::FillRect(memDC, &rc, GetBgBrush());
+                    ::FillRect(memDC, &rc, st->isListOverlay ? GetCtrlBrush() : GetBgBrush());
+                    if (st->isListOverlay && !st->horizontal && st->topPad > 0)
+                    {
+                        RECT rcHdrTop{ rc.left, rc.top, rc.right, (std::min)(rc.bottom, rc.top + st->topPad) };
+                        HBRUSH hdrBr = ::CreateSolidBrush(RGB(36, 36, 36));
+                        ::FillRect(memDC, &rcHdrTop, hdrBr);
+                        ::DeleteObject(hdrBr);
+                        RECT rcSep{ rc.left, (std::max)(rc.top, rcHdrTop.bottom - 1), rc.right, rcHdrTop.bottom };
+                        HBRUSH sepBr = ::CreateSolidBrush(RGB(64, 64, 64));
+                        ::FillRect(memDC, &rcSep, sepBr);
+                        ::DeleteObject(sepBr);
+                    }
                     RECT rcTrack{}, rcThumb{};
                     ComputeThumbRect(hWnd, st, rcTrack, rcThumb);
                     if (!::IsRectEmpty(&rcThumb))
@@ -2255,18 +2271,21 @@ namespace DarkMode
             return hBar;
         }
 
-        inline void UpdateState(HWND hBar, int minVal, int maxVal, int page, int pos, int cornerPad = 0)
+        inline void UpdateState(HWND hBar, int minVal, int maxVal, int page, int pos, int cornerPad = 0, int topPad = 0, bool isListOverlay = false)
         {
             if (!hBar || !::IsWindow(hBar)) return;
             BarState* st = reinterpret_cast<BarState*>(::GetWindowLongPtrW(hBar, GWLP_USERDATA));
             if (!st) return;
-            if (st->minVal == minVal && st->maxVal == maxVal && st->page == page && st->pos == pos && st->cornerPad == cornerPad)
+            if (st->minVal == minVal && st->maxVal == maxVal && st->page == page && st->pos == pos
+                && st->cornerPad == cornerPad && st->topPad == topPad && st->isListOverlay == isListOverlay)
                 return;
             st->minVal = minVal;
             st->maxVal = maxVal;
             st->page = page;
             st->pos = pos;
             st->cornerPad = cornerPad;
+            st->topPad = topPad;
+            st->isListOverlay = isListOverlay;
             ::InvalidateRect(hBar, nullptr, FALSE);
         }
 
@@ -2314,11 +2333,22 @@ namespace DarkMode
             if (hH <= 0) hH = ::GetSystemMetrics(SM_CYHSCROLL);
             int border = ((style & WS_BORDER) || (::GetWindowLongPtrW(ls->hList, GWL_EXSTYLE) & WS_EX_CLIENTEDGE)) ? 1 : 0;
 
+            int headerH = 0;
+            if (HWND hHdr = ListView_GetHeader(ls->hList))
+            {
+                if (::IsWindowVisible(hHdr))
+                {
+                    RECT rcH{};
+                    ::GetWindowRect(hHdr, &rcH);
+                    headerH = (std::max)(0, static_cast<int>(rcH.bottom - rcH.top));
+                }
+            }
+
             if (ls->hVBar && ::IsWindow(ls->hVBar))
             {
                 if (hasV)
                 {
-                    // Cover full native vertical scrollbar height including top ^ and bottom v arrows
+                    // Cover full native vertical scrollbar height (including ^ arrow), while starting the pill cleanly below headerH
                     RECT rcV{ rcList.right - border - vW, rcList.top + border, rcList.right - border, rcList.bottom - border };
                     if (rcV.bottom > rcV.top && rcV.right > rcV.left)
                     {
@@ -2331,7 +2361,7 @@ namespace DarkMode
                             ::SetWindowPos(ls->hVBar, HWND_TOP, rcV.left, rcV.top, rcV.right - rcV.left, rcV.bottom - rcV.top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
                             ::UpdateWindow(ls->hVBar);
                         }
-                        UpdateState(ls->hVBar, siv.nMin, siv.nMax + 1, static_cast<int>(siv.nPage), siv.nPos, hasH ? hH : 0);
+                        UpdateState(ls->hVBar, siv.nMin, siv.nMax + 1, static_cast<int>(siv.nPage), siv.nPos, hasH ? hH : 0, headerH, true);
                     }
                 }
                 else if (ls->lastVVis)
@@ -2358,7 +2388,7 @@ namespace DarkMode
                             ::SetWindowPos(ls->hHBar, HWND_TOP, rcH.left, rcH.top, rcH.right - rcH.left, rcH.bottom - rcH.top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
                             ::UpdateWindow(ls->hHBar);
                         }
-                        UpdateState(ls->hHBar, sih.nMin, sih.nMax + 1, static_cast<int>(sih.nPage), sih.nPos, 0);
+                        UpdateState(ls->hHBar, sih.nMin, sih.nMax + 1, static_cast<int>(sih.nPage), sih.nPos, 0, 0, true);
                     }
                 }
                 else if (ls->lastHVis)
