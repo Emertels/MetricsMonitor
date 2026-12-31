@@ -844,6 +844,7 @@ void COptionsDlg::DoDataExchange(CDataExchange* pDX)
 
 BEGIN_MESSAGE_MAP(COptionsDlg, CBaseDialog)
     ON_WM_SIZE()
+    ON_WM_EXITSIZEMOVE()
     ON_WM_CLOSE()
     ON_BN_CLICKED(IDC_APPLY_BUTTON, &COptionsDlg::OnBnClickedApplyButton)
     ON_WM_TIMER()
@@ -950,6 +951,8 @@ BOOL COptionsDlg::OnInitDialog()
         m_tab_selected = 0;
     m_tab.SetCurTab(m_tab_selected);
 
+    EnsureAdequateWindowSize(true);
+
     CRect rcClient;
     GetClientRect(&rcClient);
     PositionFooterControls(rcClient.Width(), rcClient.Height());
@@ -959,6 +962,103 @@ BOOL COptionsDlg::OnInitDialog()
     SetTimer(TIMER_AUTO_SAVE, 200, nullptr);
 
     return TRUE;
+}
+
+void COptionsDlg::EnsureAdequateWindowSize(bool force_expand_to_min)
+{
+    if (!::IsWindow(m_hWnd) || !::IsWindow(m_tab.GetSafeHwnd()))
+        return;
+
+    int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+    if (dpi <= 0) dpi = theApp.GetDpi();
+    if (dpi <= 0) dpi = 96;
+    auto S = [dpi](int px) { return ::MulDiv(px, dpi, 96); };
+
+    CRect rcWnd{}, rcClient{};
+    GetWindowRect(&rcWnd);
+    GetClientRect(&rcClient);
+    int frameW = (std::max)(0, rcWnd.Width() - rcClient.Width());
+    int frameH = (std::max)(0, rcWnd.Height() - rcClient.Height());
+
+    // Measure full width of all tab headers (so < > scroll arrows never appear)
+    int tabsNeedW = 0;
+    int tabCount = m_tab.GetItemCount();
+    if (HDC hdc = ::GetDC(m_tab.GetSafeHwnd()))
+    {
+        HFONT hFont = reinterpret_cast<HFONT>(::SendMessageW(m_tab.GetSafeHwnd(), WM_GETFONT, 0, 0));
+        HGDIOBJ oldF = hFont ? ::SelectObject(hdc, hFont) : nullptr;
+        for (int i = 0; i < tabCount; ++i)
+        {
+            wchar_t txt[256]{};
+            TCITEMW tci{};
+            tci.mask = TCIF_TEXT;
+            tci.pszText = txt;
+            tci.cchTextMax = _countof(txt);
+            if (m_tab.GetItem(i, &tci))
+            {
+                RECT rcM{};
+                ::DrawTextW(hdc, txt, -1, &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+                tabsNeedW += (rcM.right - rcM.left) + S(38);
+            }
+        }
+        if (oldF) ::SelectObject(hdc, oldF);
+        ::ReleaseDC(m_tab.GetSafeHwnd(), hdc);
+    }
+    int tabOuterMinW = tabsNeedW + S(32) + frameW;
+
+    // Measure minimum width needed for General -> Other Options single 5-button row
+    int otherOptsMinW = m_tab3_dlg.GetMinOtherOptionsWidth() + S(52) + frameW;
+
+    int minW = (std::max)({ S(790), tabOuterMinW, otherOptsMinW });
+    int minH = S(680);
+
+    // Clamp minimum size to 95% of current monitor work area
+    MONITORINFO mi{};
+    mi.cbSize = sizeof(mi);
+    HMONITOR hMon = ::MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST);
+    if (::GetMonitorInfoW(hMon, &mi))
+    {
+        int workW = mi.rcWork.right - mi.rcWork.left;
+        int workH = mi.rcWork.bottom - mi.rcWork.top;
+        if (workW > 0) minW = (std::min)(minW, workW * 95 / 100);
+        if (workH > 0) minH = (std::min)(minH, workH * 95 / 100);
+    }
+
+    SetMinSize(::MulDiv(minW, 96, dpi), ::MulDiv(minH, 96, dpi));
+
+    if (force_expand_to_min && !IsZoomed() && !IsIconic() && (rcWnd.Width() < minW || rcWnd.Height() < minH))
+    {
+        int newW = (std::max)(rcWnd.Width(), minW);
+        int newH = (std::max)(rcWnd.Height(), minH);
+        int newX = rcWnd.left;
+        int newY = rcWnd.top;
+        if (mi.cbSize == sizeof(mi) && mi.rcWork.right > mi.rcWork.left && mi.rcWork.bottom > mi.rcWork.top)
+        {
+            if (newX + newW > mi.rcWork.right)
+                newX = mi.rcWork.left + (mi.rcWork.right - mi.rcWork.left - newW) / 2;
+            if (newY + newH > mi.rcWork.bottom)
+                newY = mi.rcWork.top + (mi.rcWork.bottom - mi.rcWork.top - newH) / 2;
+            if (newX < mi.rcWork.left) newX = mi.rcWork.left;
+            if (newY < mi.rcWork.top) newY = mi.rcWork.top;
+        }
+        SetWindowPos(nullptr, newX, newY, newW, newH, SWP_NOZORDER | SWP_NOACTIVATE);
+        m_window_size.cx = newW;
+        m_window_size.cy = newH;
+        m_tab.AdjustTabWindowSize();
+        CRect rcNewClient{};
+        GetClientRect(&rcNewClient);
+        PositionFooterControls(rcNewClient.Width(), rcNewClient.Height());
+        for (size_t i = 0; i < m_tab_vect.size(); i++)
+        {
+            if (i == 0 && !m_tab_height.empty())
+                m_tab_height[0] = m_tab3_dlg.GetDesiredHeight();
+            if (i == 2 && m_tab_height.size() >= 3)
+                m_tab_height[2] = m_tab1_dlg.GetDesiredHeight();
+            if (i == 3 && m_tab_height.size() >= 4)
+                m_tab_height[3] = 0;
+            m_tab_vect[i]->SetScrollbarInfo(m_tab.m_tab_rect.Height(), m_tab_height[i]);
+        }
+    }
 }
 
 void COptionsDlg::PositionFooterControls(int cx, int cy)
@@ -1094,6 +1194,7 @@ void COptionsDlg::RefreshAllLanguages()
     m_tab1_dlg.m_data.font.name = theApp.m_main_wnd_data.font.name;
     m_tab1_dlg.SetDlgItemText(IDC_FONT_NAME_EDIT, m_tab1_dlg.m_data.font.name);
     m_tab2_dlg.m_data.disp_str = theApp.m_taskbar_data.disp_str;
+    EnsureAdequateWindowSize(true);
     if (!m_tab_height.empty() && !m_tab_vect.empty())
     {
         m_tab_height[0] = m_tab3_dlg.GetDesiredHeight();
@@ -1119,6 +1220,49 @@ LRESULT COptionsDlg::OnRefreshLangLive(WPARAM, LPARAM)
 {
     RefreshAllLanguages();
     return 0;
+}
+
+BOOL COptionsDlg::PreTranslateMessage(MSG* pMsg)
+{
+    if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN)
+    {
+        // Only Esc and Alt+F4 close Options; Enter toggles checkboxes/radios or clicks focused non-OK/Cancel buttons.
+        if (HWND hFocus = ::GetFocus())
+        {
+            wchar_t cls[32]{};
+            ::GetClassNameW(hFocus, cls, 32);
+            if (_wcsicmp(cls, L"Button") == 0)
+            {
+                DWORD btype = static_cast<DWORD>(::GetWindowLongPtrW(hFocus, GWL_STYLE)) & BS_TYPEMASK;
+                int ctrlId = ::GetDlgCtrlID(hFocus);
+                if (btype == BS_CHECKBOX || btype == BS_AUTOCHECKBOX || btype == BS_3STATE || btype == BS_AUTO3STATE
+                    || btype == BS_RADIOBUTTON || btype == BS_AUTORADIOBUTTON
+                    || ((btype == BS_PUSHBUTTON || btype == BS_DEFPUSHBUTTON) && ctrlId != IDOK && ctrlId != IDCANCEL))
+                {
+                    ::SendMessageW(hFocus, BM_CLICK, 0, 0);
+                    return TRUE;
+                }
+            }
+        }
+        return TRUE;
+    }
+    return CBaseDialog::PreTranslateMessage(pMsg);
+}
+
+void COptionsDlg::OnExitSizeMove()
+{
+    CBaseDialog::OnExitSizeMove();
+    if (!IsZoomed() && !IsIconic())
+    {
+        CRect rect;
+        GetWindowRect(&rect);
+        if (rect.Width() > 0 && rect.Height() > 0)
+        {
+            m_window_size.cx = rect.Width();
+            m_window_size.cy = rect.Height();
+            SaveConfig();
+        }
+    }
 }
 
 void COptionsDlg::OnOK()

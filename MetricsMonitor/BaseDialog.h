@@ -31,7 +31,6 @@ public:
 
 private:
     void LoadConfig();
-    void SaveConfig() const;
     void IterateControls(CWnd* pParent, std::function<void(CWnd*)> func);
     // Reapply layout manager parameters so the current control size/position becomes the baseline
     void ReLoadLayoutResource();
@@ -40,7 +39,6 @@ private:
 private:
     UINT m_nDialogID;                                   // Member variable used to store the resource ID
     CSize m_min_size{};     //Minimum window size (stored at 96dpi)
-    CSize m_window_size{ -1, -1 };
     CBrush m_brBkgr;
     CDC* m_pDC = nullptr;                               // Valid during InitializeControls, used to measure text length
     static std::map<CString, HWND> m_unique_hwnd;       //Unique window handle for each base class
@@ -49,6 +47,8 @@ private:
     int m_dpi;              //Window's own DPI
 
 protected:
+    void SaveConfig() const;
+    CSize m_window_size{ -1, -1 };
     CString m_caption_key;
     std::map<HWND, CString> m_ctrl_text_keys;
     CRect m_orig_client_rect{};

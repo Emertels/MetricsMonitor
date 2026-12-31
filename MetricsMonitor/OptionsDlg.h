@@ -105,6 +105,7 @@ protected:
     bool m_in_auto_save{ false };
 
     void PositionFooterControls(int cx, int cy);
+    void EnsureAdequateWindowSize(bool force_expand_to_min = true);
     bool HasSettingsChanged() const;
 
     virtual CString GetDialogName() const override;
@@ -113,8 +114,10 @@ protected:
     DECLARE_MESSAGE_MAP()
 public:
     virtual BOOL OnInitDialog();
+    virtual BOOL PreTranslateMessage(MSG* pMsg) override;
     virtual void OnOK();
     afx_msg void OnSize(UINT nType, int cx, int cy);
+    afx_msg void OnExitSizeMove();
     virtual void OnCancel();
     afx_msg void OnClose();
     afx_msg void OnBnClickedApplyButton();

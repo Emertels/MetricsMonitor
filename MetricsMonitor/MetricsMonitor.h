@@ -135,6 +135,7 @@ public:
 
     bool SetAutoRunByRegistry(bool auto_run);       //Implement auto-start at boot via the registry
     bool SetAutoRunByTaskScheduler(bool auto_run);  //Implement auto-start at boot via Task Scheduler
+    static bool IsUacEnabled();                     //Returns true when Windows UAC (EnableLUA) is enabled
 
     //Get system info text
     CString GetSystemInfoString();

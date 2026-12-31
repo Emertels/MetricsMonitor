@@ -29,7 +29,8 @@ BOOL CTabDlg::PreTranslateMessage(MSG* pMsg)
     }
     if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN)
     {
-        // Pressing Enter on a focused checkbox or radio toggles it instead of closing the parent dialog
+        // Pressing Enter on a focused checkbox, radio, or non-OK/Cancel push button activates that control;
+        // never send IDOK to close the parent Options dialog (use Esc or Alt+F4 to close).
         if (HWND hFocus = ::GetFocus())
         {
             wchar_t cls[32]{};
@@ -37,16 +38,16 @@ BOOL CTabDlg::PreTranslateMessage(MSG* pMsg)
             if (_wcsicmp(cls, L"Button") == 0)
             {
                 DWORD btype = static_cast<DWORD>(::GetWindowLongPtrW(hFocus, GWL_STYLE)) & BS_TYPEMASK;
+                int ctrlId = ::GetDlgCtrlID(hFocus);
                 if (btype == BS_CHECKBOX || btype == BS_AUTOCHECKBOX || btype == BS_3STATE || btype == BS_AUTO3STATE
-                    || btype == BS_RADIOBUTTON || btype == BS_AUTORADIOBUTTON)
+                    || btype == BS_RADIOBUTTON || btype == BS_AUTORADIOBUTTON
+                    || ((btype == BS_PUSHBUTTON || btype == BS_DEFPUSHBUTTON) && ctrlId != IDOK && ctrlId != IDCANCEL))
                 {
                     ::SendMessageW(hFocus, BM_CLICK, 0, 0);
                     return TRUE;
                 }
             }
         }
-        if (m_pParent != nullptr)
-            m_pParent->SendMessage(WM_COMMAND, IDOK);
         return TRUE;
     }
 

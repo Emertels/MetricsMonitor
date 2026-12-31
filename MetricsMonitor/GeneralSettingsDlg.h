@@ -30,6 +30,7 @@ public:
     void RefreshComboTexts();
     void SyncFromControlsSilent();
     int GetDesiredHeight() const;
+    int GetMinOtherOptionsWidth() const;
     //bool IsTaskbarItemModified() const { return m_taskbar_item_modified; }
 
 protected:

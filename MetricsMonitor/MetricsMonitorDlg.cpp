@@ -1573,6 +1573,17 @@ BOOL CMetricsMonitorDlg::OnInitDialog()
 
     SetTimer(TASKBAR_TIMER, 100, NULL);
 
+#ifndef WITHOUT_TEMPERATURE
+    // Automatically migrate any legacy HKCU\Run entry to a HighestAvailable Task Scheduler task
+    // because Windows Explorer silently skips requireAdministrator executables in HKCU\Run when UAC is on.
+    if (CMetricsMonitorApp::IsUacEnabled())
+    {
+        std::wstring regPath;
+        if (theApp.GetAutoRun(&regPath, false))
+            theApp.SetAutoRun(true, true);
+    }
+#endif
+
     return TRUE;  // Return TRUE unless you set the focus to a control
 }
 

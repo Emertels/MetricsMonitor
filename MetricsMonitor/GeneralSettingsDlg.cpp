@@ -303,6 +303,31 @@ void CGeneralSettingsDlg::UpdateOtherOptionsTexts()
     m_close_action_combo.SetCurSel(m_data.close_button_exits_app ? 1 : 0);
 }
 
+int CGeneralSettingsDlg::GetMinOtherOptionsWidth() const
+{
+    if (!m_other_opts_group.GetSafeHwnd())
+        return 0;
+    int dpi = ::IsWindow(m_hWnd) ? static_cast<int>(::GetDpiForWindow(m_hWnd)) : 96;
+    if (dpi <= 0) dpi = 96;
+    auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+    const CButton* btns[5] = {
+        &m_backup_btn,
+        &m_reset_factory_btn,
+        &m_quick_history_btn,
+        &m_quick_plugins_btn,
+        &m_quick_icon_btn
+    };
+    int padX = S(10);
+    int colGap = S(6);
+    int sumW = padX * 2 + colGap * 4;
+    for (int i = 0; i < 5; ++i)
+    {
+        if (btns[i]->GetSafeHwnd())
+            sumW += (std::max)(S(74), DarkMode::MeasureControlTextWidth(btns[i]->GetSafeHwnd()) + S(34));
+    }
+    return sumW;
+}
+
 void CGeneralSettingsDlg::LayoutOtherOptionsSection()
 {
     if (!m_other_opts_group.GetSafeHwnd() || !::IsWindow(m_hWnd))
@@ -355,35 +380,55 @@ void CGeneralSettingsDlg::LayoutOtherOptionsSection()
     }
 
     int padX = S(10);
-    int padTop = S(26);
-    int colGap = S(12);
-    int rowGap = S(10);
+    int padTop = S(24);
+    int colGap = S(6);
     int btnH = S(28);
-    int minBtnW = S(160);
 
-    // Paired grid + Change Icon (system tray icon) + Close button row at bottom:
-    // Row 1: Traffic History | Manage Plugins
-    // Row 2: Restore Factory Defaults | Backup
-    // Row 3: Change Icon
-    // Row 4 (last): Close Button [x] [combo]
-    int colW = (std::max)({ minBtnW,
-        DarkMode::MeasureControlTextWidth(m_quick_history_btn.GetSafeHwnd()) + S(46),
-        DarkMode::MeasureControlTextWidth(m_quick_plugins_btn.GetSafeHwnd()) + S(46),
-        DarkMode::MeasureControlTextWidth(m_reset_factory_btn.GetSafeHwnd()) + S(46),
-        DarkMode::MeasureControlTextWidth(m_backup_btn.GetSafeHwnd()) + S(46),
-        DarkMode::MeasureControlTextWidth(m_quick_icon_btn.GetSafeHwnd()) + S(46) });
+    // Single compact horizontal row:
+    // Backup | Reset to Factory Defaults | Traffic History | Manage Plugins | Change Icon
+    CButton* btns[5] = {
+        &m_backup_btn,
+        &m_reset_factory_btn,
+        &m_quick_history_btn,
+        &m_quick_plugins_btn,
+        &m_quick_icon_btn
+    };
+    int btnW[5]{};
+    int sumNeed = 0;
+    for (int i = 0; i < 5; ++i)
+    {
+        btnW[i] = (std::max)(S(74), DarkMode::MeasureControlTextWidth(btns[i]->GetSafeHwnd()) + S(34));
+        sumNeed += btnW[i];
+    }
+    int availW = (std::max)(S(300), (grpRight - grpLeft) - padX * 2 - colGap * 4);
+    if (availW > sumNeed)
+    {
+        int extra = availW - sumNeed;
+        int each = extra / 5;
+        int rem = extra % 5;
+        for (int i = 0; i < 5; ++i)
+            btnW[i] += each + (i >= 5 - rem ? 1 : 0);
+    }
+    else if (sumNeed > 0 && availW < sumNeed)
+    {
+        int used = 0;
+        for (int i = 0; i < 5; ++i)
+        {
+            if (i < 4)
+            {
+                btnW[i] = (std::max)(S(54), ::MulDiv(btnW[i], availW, sumNeed));
+                used += btnW[i];
+            }
+            else
+            {
+                btnW[i] = (std::max)(S(54), availW - used);
+            }
+        }
+    }
 
-    int availW = (grpRight - grpLeft) - padX * 2 - colGap;
-    if (availW > 160 && colW * 2 > availW)
-        colW = availW / 2;
-
-    int x1 = grpLeft + padX;
-    int x2 = x1 + colW + colGap;
     int y1 = grpTop + padTop;
-    int y2 = y1 + btnH + rowGap;
-    int y3 = y2 + btnH + rowGap;
-
-    int closeY = y3 + btnH + S(16);
+    int closeY = y1 + btnH + S(14);
+    int x1 = grpLeft + padX;
     int iconSz = S(16);
     int lblH = S(18);
     int cmbH = S(22);
@@ -416,11 +461,15 @@ void CGeneralSettingsDlg::LayoutOtherOptionsSection()
     int grpH = (closeY + cmbH + S(14)) - grpTop;
     m_other_opts_group.SetWindowPos(nullptr, grpLeft, grpTop, grpRight - grpLeft, grpH, SWP_NOZORDER | SWP_NOACTIVATE);
 
-    m_quick_history_btn.SetWindowPos(nullptr, x1, y1, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_quick_plugins_btn.SetWindowPos(nullptr, x2, y1, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_reset_factory_btn.SetWindowPos(nullptr, x1, y2, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_backup_btn.SetWindowPos(nullptr, x2, y2, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-    m_quick_icon_btn.SetWindowPos(nullptr, x1, y3, colW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+    int curX = x1;
+    HWND prevZ = m_other_opts_group.GetSafeHwnd();
+    for (int i = 0; i < 5; ++i)
+    {
+        HWND hBtn = btns[i]->GetSafeHwnd();
+        ::SetWindowPos(hBtn, prevZ, curX, y1, btnW[i], btnH, SWP_NOACTIVATE);
+        prevZ = hBtn;
+        curX += btnW[i] + colGap;
+    }
     m_close_action_label.SetWindowPos(nullptr, x1, closeY + (cmbH - lblH) / 2, lblW, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
     m_close_action_icon.SetWindowPos(nullptr, iconX, closeY + (cmbH - iconSz) / 2, iconSz, iconSz, SWP_NOZORDER | SWP_NOACTIVATE);
     m_close_action_combo.SetWindowPos(nullptr, cmbX, closeY, cmbW, cmbH + S(80), SWP_NOZORDER | SWP_NOACTIVATE);
@@ -572,7 +621,12 @@ void CGeneralSettingsDlg::SetControlEnable()
     EnableDlgCtrl(IDC_SELECT_CONNECTIONS_BUTTON, !m_data.show_all_interface);
 
     EnableDlgCtrl(IDC_RESET_AUTO_RUN_BUTTON, m_data.auto_run);
-    EnableDlgCtrl(IDC_AUTO_RUN_METHOD_REGESTRY_RADIO, m_data.auto_run);
+#ifndef WITHOUT_TEMPERATURE
+    const bool forceTaskScheduler = CMetricsMonitorApp::IsUacEnabled();
+#else
+    const bool forceTaskScheduler = false;
+#endif
+    EnableDlgCtrl(IDC_AUTO_RUN_METHOD_REGESTRY_RADIO, m_data.auto_run && !forceTaskScheduler);
     EnableDlgCtrl(IDC_AUTO_RUN_METHOD_TASK_SCHEDULE_RADIO, m_data.auto_run);
 }
 
@@ -650,36 +704,56 @@ BOOL CGeneralSettingsDlg::OnInitDialog()
 
     if (shortcut_exist)
     {
-        theApp.SetAutoRun(true, false);
+#ifndef WITHOUT_TEMPERATURE
+        bool useTaskSched = true;
+#else
+        bool useTaskSched = false;
+#endif
+        theApp.SetAutoRun(true, useTaskSched);
         m_data.auto_run = true;
+        m_data.auto_run_by_task_scheduler = useTaskSched;
         DeleteFile((start_up_path + L"\\MetricsMonitor.lnk").c_str());
-        CheckDlgButton(IDC_AUTO_RUN_METHOD_REGESTRY_RADIO, TRUE);
     }
-    //Check whether auto-start is configured via the registry or Task Scheduler and set the corresponding option
+    //Check whether auto-start is configured via Task Scheduler or the registry and set the corresponding option
     else
     {
-        bool auto_run_by_registry = theApp.GetAutoRun(&m_auto_run_path, false);
-        if (auto_run_by_registry)
+        bool auto_run_by_task_scheduler = theApp.GetAutoRun(&m_auto_run_path, true);
+        if (auto_run_by_task_scheduler)
         {
-            CheckDlgButton(IDC_AUTO_RUN_METHOD_REGESTRY_RADIO, TRUE);
             m_data.auto_run = true;
-            m_data.auto_run_by_task_scheduler = false;
+            m_data.auto_run_by_task_scheduler = true;
         }
         else
         {
-            bool auto_run_by_task_scheduler = theApp.GetAutoRun(&m_auto_run_path, true);
-            if (auto_run_by_task_scheduler)
+            bool auto_run_by_registry = theApp.GetAutoRun(&m_auto_run_path, false);
+            if (auto_run_by_registry)
             {
-                CheckDlgButton(IDC_AUTO_RUN_METHOD_TASK_SCHEDULE_RADIO, TRUE);
-                m_data.auto_run = true;
-                m_data.auto_run_by_task_scheduler = true;
+#ifndef WITHOUT_TEMPERATURE
+                if (CMetricsMonitorApp::IsUacEnabled() && theApp.SetAutoRun(true, true))
+                {
+                    theApp.GetAutoRun(&m_auto_run_path, true);
+                    m_data.auto_run = true;
+                    m_data.auto_run_by_task_scheduler = true;
+                }
+                else
+#endif
+                {
+                    m_data.auto_run = true;
+                    m_data.auto_run_by_task_scheduler = false;
+                }
             }
         }
     }
     if (m_data.auto_run_by_task_scheduler)
+    {
         CheckDlgButton(IDC_AUTO_RUN_METHOD_TASK_SCHEDULE_RADIO, TRUE);
+        CheckDlgButton(IDC_AUTO_RUN_METHOD_REGESTRY_RADIO, FALSE);
+    }
     else
+    {
         CheckDlgButton(IDC_AUTO_RUN_METHOD_REGESTRY_RADIO, TRUE);
+        CheckDlgButton(IDC_AUTO_RUN_METHOD_TASK_SCHEDULE_RADIO, FALSE);
+    }
 
 
     ((CButton*)GetDlgItem(IDC_SAVE_TO_APPDATA_RADIO))->SetCheck(!m_data.portable_mode);
@@ -1255,6 +1329,10 @@ void CGeneralSettingsDlg::OnBnClickedResetAutoRunButton()
     //Remove auto-run on boot first
     theApp.SetAutoRunByRegistry(false);
     theApp.SetAutoRunByTaskScheduler(false);
+#ifndef WITHOUT_TEMPERATURE
+    if (CMetricsMonitorApp::IsUacEnabled())
+        m_data.auto_run_by_task_scheduler = true;
+#endif
     if (!theApp.SetAutoRun(true, m_data.auto_run_by_task_scheduler))    //Reset auto-run at startup
     {
         CCommon::MessageBoxDark(m_hWnd, CCommon::LoadText(IDS_SET_AUTO_RUN_FAILED_WARNING), APP_NAME, MB_ICONWARNING | MB_OK);
@@ -1262,6 +1340,11 @@ void CGeneralSettingsDlg::OnBnClickedResetAutoRunButton()
     }
     //Get auto-start path on boot
     bool auto_run = theApp.GetAutoRun(&m_auto_run_path, m_data.auto_run_by_task_scheduler);
+    if (m_data.auto_run_by_task_scheduler)
+    {
+        CheckDlgButton(IDC_AUTO_RUN_METHOD_TASK_SCHEDULE_RADIO, TRUE);
+        CheckDlgButton(IDC_AUTO_RUN_METHOD_REGESTRY_RADIO, FALSE);
+    }
     //Re-check the "Run at startup" checkbox
     CheckDlgButton(IDC_AUTO_RUN_CHECK, auto_run);
     //Update tooltip

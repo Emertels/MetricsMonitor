@@ -769,8 +769,33 @@ UINT CMetricsMonitorApp::InitOpenHardwareMonitorLibThreadFunc(LPVOID lpParam)
     return 0;
 }
 
+bool CMetricsMonitorApp::IsUacEnabled()
+{
+    DWORD enableLua = 1;
+    DWORD dataSize = sizeof(enableLua);
+    DWORD type = 0;
+    if (::RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+            L"EnableLUA",
+            RRF_RT_REG_DWORD,
+            &type,
+            &enableLua,
+            &dataSize) == ERROR_SUCCESS)
+    {
+        return enableLua != 0;
+    }
+    return true;
+}
+
 bool  CMetricsMonitorApp::SetAutoRun(bool auto_run, bool task_scheduler)
 {
+#ifndef WITHOUT_TEMPERATURE
+    // Full build requests requireAdministrator in its manifest; Windows Explorer silently skips
+    // elevated Run-key entries when UAC is enabled, so always use Task Scheduler for logon auto-start.
+    if (auto_run && IsUacEnabled())
+        task_scheduler = true;
+#endif
     if (task_scheduler)
     {
         //Set auto-start on boot using Task Scheduler
@@ -802,21 +827,18 @@ bool CMetricsMonitorApp::GetAutoRun(wstring* auto_run_path, bool task_scheduler)
             //Return false if opening registry key "Software\\Microsoft\\Windows\\CurrentVersion\\Run" fails
             return false;
         }
-        wchar_t buff[256];
-        ULONG size{ 256 };
+        wchar_t buff[MAX_PATH * 2]{};
+        ULONG size{ _countof(buff) };
         if (key.QueryStringValue(APP_NAME, buff, &size) == ERROR_SUCCESS)       //If the "MetricsMonitor" key is found
         {
+            wstring unquoted = buff;
+            if (!unquoted.empty() && unquoted.front() == L'\"')
+                unquoted.erase(unquoted.begin());
+            if (!unquoted.empty() && unquoted.back() == L'\"')
+                unquoted.pop_back();
             if (auto_run_path != nullptr)
-            {
-                //Save path
-                *auto_run_path = buff;
-                //Strip leading and trailing quotes
-                if (auto_run_path->front() == L'\"')
-                    *auto_run_path = auto_run_path->substr(1);
-                if (auto_run_path->back() = L'\"')
-                    auto_run_path->pop_back();
-            }
-            return (m_module_path_reg == buff); //Return true if the value of "MetricsMonitor" matches the current executable path, otherwise return false
+                *auto_run_path = unquoted;
+            return (_wcsicmp(m_module_path.c_str(), unquoted.c_str()) == 0);
         }
         else
         {
@@ -831,7 +853,8 @@ bool CMetricsMonitorApp::SetAutoRunByRegistry(bool auto_run)
     //Open registry key
     if (key.Open(HKEY_CURRENT_USER, _T("Software\\Microsoft\\Windows\\CurrentVersion\\Run")) != ERROR_SUCCESS)
     {
-        AfxMessageBox(CCommon::LoadText(IDS_AUTORUN_FAILED_NO_KEY), MB_OK | MB_ICONWARNING);
+        if (auto_run)
+            AfxMessageBox(CCommon::LoadText(IDS_AUTORUN_FAILED_NO_KEY), MB_OK | MB_ICONWARNING);
         return false;
     }
     if (auto_run)       //Write registry entry
@@ -847,11 +870,11 @@ bool CMetricsMonitorApp::SetAutoRunByRegistry(bool auto_run)
     }
     else        //Delete registry entry
     {
-        //Before deleting, check if the registry entry exists; if not, return directly
-        wchar_t buff[256];
-        ULONG size{ 256 };
+        //Before deleting, check if the registry entry exists; if not, treat as already removed
+        wchar_t buff[MAX_PATH * 2]{};
+        ULONG size{ _countof(buff) };
         if (key.QueryStringValue(APP_NAME, buff, &size) != ERROR_SUCCESS)
-            return false;
+            return true;
         if (key.DeleteValue(APP_NAME) != ERROR_SUCCESS)
         {
             AfxMessageBox(CCommon::LoadText(IDS_AUTORUN_DELETE_FAILED), MB_OK | MB_ICONWARNING);

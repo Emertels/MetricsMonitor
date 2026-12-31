@@ -83,7 +83,7 @@ void CBaseDialog::LoadConfig()
 
 void CBaseDialog::SaveConfig() const
 {
-    if (!GetDialogName().IsEmpty() && m_remember_dlg_size)
+    if (!GetDialogName().IsEmpty() && m_remember_dlg_size && m_window_size.cx > 0 && m_window_size.cy > 0)
     {
         CIniHelper ini{ theApp.m_config_path };
         //Save window size settings
@@ -741,12 +741,13 @@ void CBaseDialog::OnSize(UINT nType, int cx, int cy)
     // TODO: Add message handler code here
     if (nType != SIZE_MAXIMIZED && nType != SIZE_MINIMIZED)
     {
-        //m_window_width = cx;
-        //m_window_hight = cy;
         CRect rect;
         GetWindowRect(&rect);
-        m_window_size.cx = rect.Width();
-        m_window_size.cy = rect.Height();
+        if (rect.Width() > 0 && rect.Height() > 0)
+        {
+            m_window_size.cx = rect.Width();
+            m_window_size.cy = rect.Height();
+        }
     }
 
 }

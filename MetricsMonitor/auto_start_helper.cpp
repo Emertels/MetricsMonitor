@@ -35,12 +35,15 @@ const DWORD USERNAME_LEN = UNLEN + 1; // User Name + '\0'
 
 bool create_auto_start_task_for_this_user(bool runElevated)
 {
+    HRESULT hrCo = ::CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
     HRESULT hr = S_OK;
 
     WCHAR username_domain[USERNAME_DOMAIN_LEN];
     WCHAR username[USERNAME_LEN];
 
     std::wstring wstrTaskName;
+    WCHAR wszExecutablePath[MAX_PATH]{};
+    std::wstring wstrWorkingDir;
 
     ITaskService* pService = NULL;
     ITaskFolder* pTaskFolder = NULL;
@@ -67,9 +70,14 @@ bool create_auto_start_task_for_this_user(bool runElevated)
     wstrTaskName = L"Autorun for ";
     wstrTaskName += username;
 
-    // Get the executable path passed to the custom action.
-    WCHAR wszExecutablePath[MAX_PATH];
-    GetModuleFileName(NULL, wszExecutablePath, MAX_PATH);
+    // Get the executable path and working directory.
+    GetModuleFileNameW(NULL, wszExecutablePath, MAX_PATH);
+    wstrWorkingDir = wszExecutablePath;
+    {
+        size_t lastSlash = wstrWorkingDir.find_last_of(L"\\/");
+        if (lastSlash != std::wstring::npos)
+            wstrWorkingDir.resize(lastSlash);
+    }
 
     // ------------------------------------------------------
     // Create an instance of the Task Service.
@@ -94,29 +102,12 @@ bool create_auto_start_task_for_this_user(bool runElevated)
         hr = pService->GetFolder(_bstr_t(L"\\"), &pRootFolder);
         ExitOnFailure(hr, "Cannot get Root Folder pointer: %x", hr);
         hr = pRootFolder->CreateFolder(_bstr_t(L"\\MetricsMonitor"), _variant_t(L""), &pTaskFolder);
-        if (FAILED(hr))
-        {
-            pRootFolder->Release();
-            ExitOnFailure(hr, "Cannot create MetricsMonitor task folder: %x", hr);
-        }
+        pRootFolder->Release();
+        ExitOnFailure(hr, "Cannot create MetricsMonitor task folder: %x", hr);
     }
 
-    // If the task exists, just enable it.
-    {
-        IRegisteredTask* pExistingRegisteredTask = NULL;
-        hr = pTaskFolder->GetTask(_bstr_t(wstrTaskName.c_str()), &pExistingRegisteredTask);
-        if (SUCCEEDED(hr))
-        {
-            // Task exists, try enabling it.
-            hr = pExistingRegisteredTask->put_Enabled(VARIANT_TRUE);
-            pExistingRegisteredTask->Release();
-            if (SUCCEEDED(hr))
-            {
-                // Function enable. Sounds like a success.
-                ExitFunction();
-            }
-        }
-    }
+    // Always recreate/update the task definition via TASK_CREATE_OR_UPDATE so moved folders,
+    // working directory, logon trigger, and highest run level are always accurate.
 
     // Create the task builder object to create the task.
     hr = pService->NewTask(0, &pTask);
@@ -195,8 +186,10 @@ bool create_auto_start_task_for_this_user(bool runElevated)
         pAction->Release();
         ExitOnFailure(hr, "QueryInterface call failed for IExecAction: %x", hr);
 
-        // Set the path of the executable to MetricsMonitor (passed as CustomActionData).
+        // Set the path and working directory of the executable to MetricsMonitor.
         hr = pExecAction->put_Path(_bstr_t(wszExecutablePath));
+        if (SUCCEEDED(hr) && !wstrWorkingDir.empty())
+            pExecAction->put_WorkingDirectory(_bstr_t(wstrWorkingDir.c_str()));
         pExecAction->Release();
         ExitOnFailure(hr, "Cannot set path of executable: %x", hr);
     }
@@ -257,12 +250,15 @@ LExit:
         pTriggerCollection->Release();
     if (pRegisteredTask)
         pRegisteredTask->Release();
+    if (SUCCEEDED(hrCo))
+        ::CoUninitialize();
 
     return (SUCCEEDED(hr));
 }
 
 bool delete_auto_start_task_for_this_user()
 {
+    HRESULT hrCo = ::CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
     HRESULT hr = S_OK;
 
     WCHAR username[USERNAME_LEN];
@@ -306,14 +302,18 @@ bool delete_auto_start_task_for_this_user()
     }
 
     // ------------------------------------------------------
-    // If the task exists, disable.
+    // If the task exists, delete it; if missing, treat as already removed.
     {
         IRegisteredTask* pExistingRegisteredTask = NULL;
         hr = pTaskFolder->GetTask(_bstr_t(wstrTaskName.c_str()), &pExistingRegisteredTask);
         if (SUCCEEDED(hr))
         {
-            // Task exists, try disabling it.
+            pExistingRegisteredTask->Release();
             hr = pTaskFolder->DeleteTask(_bstr_t(wstrTaskName.c_str()), 0);
+        }
+        else
+        {
+            hr = S_OK;
         }
     }
 
@@ -322,12 +322,15 @@ LExit:
         pService->Release();
     if (pTaskFolder)
         pTaskFolder->Release();
+    if (SUCCEEDED(hrCo))
+        ::CoUninitialize();
 
     return (SUCCEEDED(hr));
 }
 
 bool is_auto_start_task_active_for_this_user(std::wstring* path)
 {
+    HRESULT hrCo = ::CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
     HRESULT hr = S_OK;
 
     WCHAR username[USERNAME_LEN];
@@ -368,26 +371,33 @@ bool is_auto_start_task_active_for_this_user(std::wstring* path)
     ExitOnFailure(hr, "ITaskFolder doesn't exist: %x", hr);
 
     // ------------------------------------------------------
-    // If the task exists, disable.
+    // If the task exists, inspect whether it is enabled and points to this executable.
     {
         IRegisteredTask* pExistingRegisteredTask = NULL;
         hr = pTaskFolder->GetTask(_bstr_t(wstrTaskName.c_str()), &pExistingRegisteredTask);
         if (SUCCEEDED(hr))
         {
             // Task exists, get its value.
-            VARIANT_BOOL is_enabled;
+            VARIANT_BOOL is_enabled = VARIANT_FALSE;
             hr = pExistingRegisteredTask->get_Enabled(&is_enabled);
             //Check whether the exe file path in an existing scheduled task command matches the current exe path
-            BSTR xml_buff{};
-            pExistingRegisteredTask->get_Xml(&xml_buff);
-            CSimpleXML xml;
-            xml.LoadXMLContentDirect(xml_buff);
-            std::wstring command_path = xml.GetNode(L"Command", L"Exec");
-            if (path != nullptr)
-                *path = command_path;
-            WCHAR wszExecutablePath[MAX_PATH];
-            GetModuleFileName(NULL, wszExecutablePath, MAX_PATH);
-            command_path_match = (command_path == wszExecutablePath);
+            BSTR xml_buff = nullptr;
+            if (SUCCEEDED(pExistingRegisteredTask->get_Xml(&xml_buff)) && xml_buff != nullptr)
+            {
+                CSimpleXML xml;
+                xml.LoadXMLContentDirect(xml_buff);
+                ::SysFreeString(xml_buff);
+                std::wstring command_path = xml.GetNode(L"Command", L"Exec");
+                if (!command_path.empty() && command_path.front() == L'\"')
+                    command_path.erase(command_path.begin());
+                if (!command_path.empty() && command_path.back() == L'\"')
+                    command_path.pop_back();
+                if (path != nullptr)
+                    *path = command_path;
+                WCHAR wszExecutablePath[MAX_PATH]{};
+                GetModuleFileNameW(NULL, wszExecutablePath, MAX_PATH);
+                command_path_match = (_wcsicmp(command_path.c_str(), wszExecutablePath) == 0);
+            }
 
             pExistingRegisteredTask->Release();
             if (SUCCEEDED(hr))
@@ -404,7 +414,8 @@ LExit:
         pService->Release();
     if (pTaskFolder)
         pTaskFolder->Release();
-    //delete[] buff;
+    if (SUCCEEDED(hrCo))
+        ::CoUninitialize();
 
     return (SUCCEEDED(hr) && command_path_match);
 }
