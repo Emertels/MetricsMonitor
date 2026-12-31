@@ -96,7 +96,7 @@ namespace WidgetDisplayItemsDlg
         if (st.hBtnReset)
         {
             std::wstring rst = theApp.m_str_table.LoadText(L"TXT_RESTORE_DEFAULT");
-            if (rst.empty()) rst = L"Restaurar padrão";
+            if (rst.empty()) rst = L"Restaurar padr\u00E3o";
             // Strip mnemonic ampersand if any
             std::wstring clean;
             for (wchar_t ch : rst) if (ch != L'&') clean.push_back(ch);

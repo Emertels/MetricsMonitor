@@ -387,7 +387,7 @@ namespace UnifiedMetricsDlg
 
                 std::wstring rst = theApp.m_str_table.LoadText(L"TXT_RESTORE_DEFAULT_BUTTON");
                 if (rst.empty()) rst = theApp.m_str_table.LoadText(L"TXT_RESTORE_DEFAULT");
-                if (rst.empty()) rst = L"Restaurar Padrão";
+                if (rst.empty()) rst = L"Restaurar Padr\u00E3o";
                 std::wstring cls = theApp.m_str_table.LoadText(L"TXT_CLOSE");
                 if (cls.empty()) cls = L"Fechar";
                 std::wstring fnt = theApp.m_str_table.LoadText(L"TXT_SET_FONT_BUTTON");
@@ -1725,7 +1725,7 @@ namespace UnifiedMetricsDlg
         {
             std::wstring rst = theApp.m_str_table.LoadText(L"TXT_RESTORE_DEFAULT_BUTTON");
             if (rst.empty()) rst = theApp.m_str_table.LoadText(L"TXT_RESTORE_DEFAULT");
-            if (rst.empty()) rst = L"Restaurar padrão";
+            if (rst.empty()) rst = L"Restaurar padr\u00E3o";
             ::SetWindowTextW(st.hBtnReset, StripAmp(rst).c_str());
         }
         if (st.hBtnRestorePrev)
