@@ -114,7 +114,7 @@ void CTabDlg::SetScrollbarInfo(int nPage, int nMax)
             if (rc.bottom > measuredBottom)
                 measuredBottom = rc.bottom;
         }
-        m_last_max = (measuredBottom > 0) ? (measuredBottom + ::MulDiv(16, dpi, 96)) : nMax;
+        m_last_max = (measuredBottom > 0) ? (std::max)(nMax, measuredBottom + ::MulDiv(16, dpi, 96)) : nMax;
     }
     else
     {

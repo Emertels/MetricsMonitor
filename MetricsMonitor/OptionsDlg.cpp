@@ -940,6 +940,14 @@ BOOL COptionsDlg::OnInitDialog()
     m_tab.AddWindow(&m_tab1_dlg, CCommon::LoadText(IDS_MAIN_WINDOW_SETTINGS));
     m_tab.AddWindow(&m_tab4_dlg, GetAboutTabTitle());
     m_tab.SetOnTabChanged([this](int idx) {
+        if (idx == 3)
+        {
+            AutoFitAboutTabHeight(true);
+        }
+        else if (m_about_auto_expanded)
+        {
+            AutoFitAboutTabHeight(false);
+        }
         if (idx >= 0 && idx < 4 && m_tab_dirty[idx])
         {
             m_tab_dirty[idx] = false;
@@ -972,6 +980,8 @@ BOOL COptionsDlg::OnInitDialog()
     m_tab.SetCurTab(m_tab_selected);
 
     EnsureAdequateWindowSize(true);
+    if (m_tab_selected == 3)
+        AutoFitAboutTabHeight(true);
 
     CRect rcClient;
     GetClientRect(&rcClient);
@@ -1277,11 +1287,85 @@ BOOL COptionsDlg::PreTranslateMessage(MSG* pMsg)
     return CBaseDialog::PreTranslateMessage(pMsg);
 }
 
+void COptionsDlg::AutoFitAboutTabHeight(bool entering_about)
+{
+    if (!::IsWindow(m_hWnd) || !::IsWindow(m_tab.GetSafeHwnd()) || IsZoomed() || IsIconic())
+        return;
+
+    CRect rcWnd{};
+    GetWindowRect(&rcWnd);
+    if (rcWnd.Height() <= 0)
+        return;
+
+    MONITORINFO mi{};
+    mi.cbSize = sizeof(mi);
+    HMONITOR hMon = ::MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST);
+    bool hasMon = (::GetMonitorInfoW(hMon, &mi) != FALSE);
+
+    if (entering_about)
+    {
+        int curTabH = m_tab.m_tab_rect.Height();
+        int desiredAboutH = m_tab4_dlg.GetDesiredHeight(m_tab.m_tab_rect.Width());
+        int neededExtra = desiredAboutH - curTabH + theApp.DPI(4);
+        if (neededExtra > 0)
+        {
+            if (!m_about_auto_expanded)
+                m_pre_about_wnd_h = rcWnd.Height();
+            int newH = rcWnd.Height() + neededExtra;
+            int newY = rcWnd.top;
+            if (hasMon && mi.rcWork.bottom > mi.rcWork.top)
+            {
+                int maxWorkH = mi.rcWork.bottom - mi.rcWork.top - theApp.DPI(8);
+                if (maxWorkH > 0 && newH > maxWorkH)
+                    newH = maxWorkH;
+                if (newY + newH > mi.rcWork.bottom)
+                    newY = mi.rcWork.bottom - newH;
+                if (newY < mi.rcWork.top)
+                    newY = mi.rcWork.top;
+            }
+            if (newH > rcWnd.Height() || newY != rcWnd.top)
+            {
+                const int savedCfgH = m_window_size.cy;
+                m_about_auto_expanded = true;
+                SetWindowPos(nullptr, rcWnd.left, newY, rcWnd.Width(), newH, SWP_NOZORDER | SWP_NOACTIVATE);
+                m_window_size.cy = savedCfgH; // Preserve user's saved default height for non-About tabs
+                m_tab.AdjustTabWindowSize();
+                CRect rcC{};
+                GetClientRect(&rcC);
+                PositionFooterControls(rcC.Width(), rcC.Height());
+                UpdateTabLayout(3);
+                m_tab_dirty[3] = false;
+            }
+        }
+    }
+    else if (m_about_auto_expanded)
+    {
+        m_about_auto_expanded = false;
+        if (m_pre_about_wnd_h > 0)
+        {
+            int restoreH = m_pre_about_wnd_h;
+            m_pre_about_wnd_h = 0;
+            int newY = rcWnd.top;
+            if (hasMon && mi.rcWork.bottom > mi.rcWork.top && newY + restoreH > mi.rcWork.bottom)
+                newY = (std::max)(mi.rcWork.top, mi.rcWork.bottom - restoreH);
+            SetWindowPos(nullptr, rcWnd.left, newY, rcWnd.Width(), restoreH, SWP_NOZORDER | SWP_NOACTIVATE);
+            m_window_size.cy = restoreH;
+            m_tab.AdjustTabWindowSize();
+            CRect rcC{};
+            GetClientRect(&rcC);
+            PositionFooterControls(rcC.Width(), rcC.Height());
+        }
+    }
+}
+
 void COptionsDlg::OnExitSizeMove()
 {
     CBaseDialog::OnExitSizeMove();
     if (!IsZoomed() && !IsIconic())
     {
+        // Manual drag-resize overrides any temporary About auto-expand state
+        m_about_auto_expanded = false;
+        m_pre_about_wnd_h = 0;
         for (size_t i = 0; i < m_tab_vect.size() && i < 4; ++i)
         {
             if (m_tab_dirty[i])

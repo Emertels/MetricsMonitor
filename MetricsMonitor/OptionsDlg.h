@@ -108,8 +108,11 @@ protected:
     void PositionFooterControls(int cx, int cy);
     void EnsureAdequateWindowSize(bool force_expand_to_min = true);
     void UpdateTabLayout(size_t index);
+    void AutoFitAboutTabHeight(bool entering_about);
     bool HasSettingsChanged() const;
     bool m_tab_dirty[4]{};
+    int m_pre_about_wnd_h{ 0 };
+    bool m_about_auto_expanded{ false };
 
     virtual CString GetDialogName() const override;
     virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
