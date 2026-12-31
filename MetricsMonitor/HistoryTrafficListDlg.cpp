@@ -265,12 +265,13 @@ void CHistoryTrafficListDlg::PopulateColumnsMenu(CMenu& menu) const
     menu.AppendMenuW(MF_STRING | (m_hidden_cols_mask != 0 ? MF_ENABLED : MF_GRAYED), ID_HIST_COL_SHOWALL, colTx.menu_show_all);
 }
 
-void CHistoryTrafficListDlg::ShowColumnsPopupMenu(CPoint screenPt)
+void CHistoryTrafficListDlg::ShowColumnsPopupMenu(CPoint screenPt, bool alignBottom)
 {
     CMenu menu;
     menu.CreatePopupMenu();
     PopulateColumnsMenu(menu);
-    UINT cmd = static_cast<UINT>(menu.TrackPopupMenu(TPM_RETURNCMD | TPM_RIGHTBUTTON, screenPt.x, screenPt.y, this));
+    UINT flags = TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_LEFTALIGN | (alignBottom ? TPM_BOTTOMALIGN : TPM_TOPALIGN);
+    UINT cmd = static_cast<UINT>(menu.TrackPopupMenu(flags, screenPt.x, screenPt.y, this));
     if (cmd >= ID_HIST_COL_BASE && cmd < ID_HIST_COL_BASE + 5)
         ToggleColumnVisibility(static_cast<int>(cmd - ID_HIST_COL_BASE));
     else if (cmd == ID_HIST_COL_SHOWALL)
@@ -734,7 +735,7 @@ void CHistoryTrafficListDlg::ShowRowContextMenu(CPoint screenPt)
     PopulateColumnsMenu(colSub);
     auto colTx = LocalizedExtras::GetHistoryColumnTexts();
     std::wstring colLbl = colTx.btn_columns;
-    while (!colLbl.empty() && (colLbl.back() == L'\u25BE' || colLbl.back() == L' '))
+    while (!colLbl.empty() && (colLbl.back() == L'\u25BE' || colLbl.back() == L'\u25B8' || colLbl.back() == L' '))
         colLbl.pop_back();
     menu.AppendMenuW(MF_POPUP, reinterpret_cast<UINT_PTR>(colSub.GetSafeHmenu()), colLbl.c_str());
 

@@ -248,5 +248,6 @@ void CHistoryTrafficDlg::OnBnClickedColumns()
 {
     CRect rc{};
     m_btn_columns.GetWindowRect(&rc);
-    m_tab1_dlg.ShowColumnsPopupMenu(CPoint(rc.left, rc.top));
+    // Open immediately to the right of the button, expanding upward (matches ▸ arrow direction)
+    m_tab1_dlg.ShowColumnsPopupMenu(CPoint(rc.right + theApp.DPI(4), rc.bottom), true);
 }
