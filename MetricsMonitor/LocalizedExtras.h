@@ -4338,4 +4338,29 @@ namespace LocalizedExtras
             L"Adjust opacity (0% to 100%) for any taskbar background color while keeping text sharp."
         };
     }
+
+    inline const wchar_t* GetConnectionDetailsTip()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return L"Exibe informações detalhadas da conexão de rede selecionada (IP, máscara, gateway, velocidade e tráfego).";
+        if (bcp == L"pt-PT") return L"Apresenta informações detalhadas da ligação de rede selecionada (IP, máscara, gateway, velocidade e tráfego).";
+        if (bcp.rfind(L"es", 0) == 0) return L"Muestra información detallada de la conexión de red seleccionada (IP, máscara, puerta de enlace, velocidad y tráfico).";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Affiche les détails de la connexion réseau sélectionnée (IP, masque, passerelle, débit et trafic).";
+        if (bcp.rfind(L"de", 0) == 0) return L"Zeigt detaillierte Informationen zur ausgewählten Netzwerkverbindung (IP, Maske, Gateway, Geschwindigkeit und Datenverkehr).";
+        if (bcp.rfind(L"it", 0) == 0) return L"Mostra informazioni dettagliate sulla connessione di rete selezionata (IP, maschera, gateway, velocità e traffico).";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Toont gedetailleerde informatie over de geselecteerde netwerkverbinding (IP, masker, gateway, snelheid en verkeer).";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Показывает подробные сведения о выбранном сетевом подключении (IP, маска, шлюз, скорость и трафик).";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Показує докладну інформацію про вибране мережеве підключення (IP, маска, шлюз, швидкість і трафік).";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Wyświetla szczegółowe informacje o wybranym połączeniu sieciowym (IP, maska, brama, prędkość i ruch).";
+        if (bcp.rfind(L"tr", 0) == 0) return L"Seçili ağ bağlantısının ayrıntılarını gösterir (IP, alt ağ maskesi, ağ geçidi, hız ve trafik).";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Megjeleníti a kiválasztott hálózati kapcsolat részleteit (IP, maszk, átjáró, sebesség és forgalom).";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Prikaže podrobne podatke o izbrani omrežni povezavi (IP, maska, prehod, hitrost in promet).";
+        if (bcp.rfind(L"he", 0) == 0) return L"מציג פרטים מלאים על חיבור הרשת הנבחר (IP, מסיכה, שער, מהירות ותעבורה).";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Hiển thị thông tin chi tiết về kết nối mạng đã chọn (IP, mặt nạ mạng, cổng, tốc độ và lưu lượng).";
+        if (bcp.rfind(L"ja", 0) == 0) return L"選択中のネットワーク接続の詳細（IP、サブネットマスク、ゲートウェイ、速度、通信量）を表示します。";
+        if (bcp.rfind(L"ko", 0) == 0) return L"선택한 네트워크 연결의 세부 정보(IP, 서브넷 마스크, 게이트웨이, 속도, 트래픽)를 표시합니다.";
+        if (bcp == L"zh-CN") return L"查看所选网络连接的详细信息（IP、子网掩码、网关、速率和流量）。";
+        if (bcp == L"zh-TW") return L"檢視所選網路連線的詳細資訊（IP、子網路遮罩、閘道、速率與流量）。";
+        return L"View detailed information about the selected network connection (IP, subnet mask, gateway, speed, and traffic).";
+    }
 }

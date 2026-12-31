@@ -2490,28 +2490,8 @@ void CMetricsMonitorDlg::OnRButtonUp(UINT nFlags, CPoint point)
     CMenu* pContextMenu = (is_plugin_item_clicked ? theApp.m_main_menu_plugin.GetSubMenu(0) : theApp.m_main_menu.GetSubMenu(0));
     CPoint point1;  //Define a position used to determine cursor location
     GetCursorPos(&point1);  //Get current cursor position so the menu can follow the cursor
-    //Set default menu item
-    switch (theApp.m_main_wnd_data.double_click_action)
-    {
-    case DoubleClickAction::CONNECTION_INFO:
-        pContextMenu->SetDefaultItem(ID_NETWORK_INFO);
-        break;
-        //case DoubleClickAction::HISTORY_TRAFFIC:
-        //  pContextMenu->SetDefaultItem(ID_TRAFFIC_HISTORY);
-        //  break;
-    case DoubleClickAction::SHOW_MORE_INFO:
-        pContextMenu->SetDefaultItem(ID_SHOW_CPU_MEMORY);
-        break;
-    case DoubleClickAction::OPTIONS:
-        pContextMenu->SetDefaultItem(ID_OPTIONS);
-        break;
-        //case DoubleClickAction::CHANGE_SKIN:
-        //  pContextMenu->SetDefaultItem(ID_CHANGE_SKIN);
-        //  break;
-    default:
-        pContextMenu->SetDefaultItem(-1);
-        break;
-    }
+    // Keep all context menu items in regular (non-bold) weight
+    pContextMenu->SetDefaultItem(-1);
 
     if (plugin != nullptr)
     {

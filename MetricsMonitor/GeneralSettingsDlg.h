@@ -59,6 +59,7 @@ protected:
     CButton m_plugin_manager_btn;
     CButton m_select_connection_btn;
     CButton m_other_opts_group;
+    CButton m_quick_netinfo_btn;
     CButton m_quick_history_btn;
     CButton m_quick_plugins_btn;
     CButton m_reset_factory_btn;
@@ -123,6 +124,7 @@ public:
     afx_msg void OnBnClickedShowNotifyIconCheck();
     afx_msg void OnBnClickedSelectConnectionsButton();
     afx_msg void OnBnClickedResetAutoRunButton();
+    afx_msg void OnBnClickedQuickNetInfo();
     afx_msg void OnBnClickedQuickHistory();
     afx_msg void OnBnClickedQuickPlugins();
     afx_msg void OnBnClickedQuickIcon();

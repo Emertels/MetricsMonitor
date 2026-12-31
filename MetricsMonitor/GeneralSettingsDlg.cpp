@@ -79,6 +79,7 @@ namespace
     constexpr UINT IDC_GEN_CLOSE_ACTION_ICON = 0x7706;
     constexpr UINT IDC_GEN_CLOSE_ACTION_CMB  = 0x7707;
     constexpr UINT IDC_GEN_QUICK_ICON_BTN    = 0x7708;
+    constexpr UINT IDC_GEN_QUICK_NETINFO_BTN = 0x7709;
 
     CString StripMenuMnemonic(const std::wstring& s)
     {
@@ -239,11 +240,12 @@ void CGeneralSettingsDlg::CreateOtherOptionsSection()
     CRect rcZero(0, 0, 10, 10);
 
     m_other_opts_group.Create(L"", WS_CHILD | WS_VISIBLE | BS_GROUPBOX, rcZero, this, IDC_GEN_OTHER_OPTS_GROUP);
-    m_quick_history_btn.Create(L"", btnStyle, rcZero, this, IDC_GEN_QUICK_HISTORY_BTN);
-    m_quick_plugins_btn.Create(L"", btnStyle, rcZero, this, IDC_GEN_QUICK_PLUGINS_BTN);
-    m_reset_factory_btn.Create(L"", btnStyle, rcZero, this, IDC_GEN_RESET_FACTORY_BTN);
     m_backup_btn.Create(L"", btnStyle, rcZero, this, IDC_GEN_BACKUP_BTN);
+    m_reset_factory_btn.Create(L"", btnStyle, rcZero, this, IDC_GEN_RESET_FACTORY_BTN);
+    m_quick_netinfo_btn.Create(L"", btnStyle, rcZero, this, IDC_GEN_QUICK_NETINFO_BTN);
+    m_quick_history_btn.Create(L"", btnStyle, rcZero, this, IDC_GEN_QUICK_HISTORY_BTN);
     m_quick_icon_btn.Create(L"", btnStyle, rcZero, this, IDC_GEN_QUICK_ICON_BTN);
+    m_quick_plugins_btn.Create(L"", btnStyle, rcZero, this, IDC_GEN_QUICK_PLUGINS_BTN);
     m_close_action_icon.Create(L"", WS_CHILD | WS_VISIBLE | SS_ICON | SS_CENTERIMAGE, rcZero, this, IDC_GEN_CLOSE_ACTION_ICON);
     m_close_action_label.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE | SS_NOTIFY, rcZero, this, IDC_GEN_CLOSE_ACTION_LBL);
     m_close_action_combo.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST, CRect(0, 0, 220, 120), this, IDC_GEN_CLOSE_ACTION_CMB);
@@ -251,29 +253,32 @@ void CGeneralSettingsDlg::CreateOtherOptionsSection()
     if (pFont)
     {
         m_other_opts_group.SetFont(pFont);
-        m_quick_history_btn.SetFont(pFont);
-        m_quick_plugins_btn.SetFont(pFont);
-        m_reset_factory_btn.SetFont(pFont);
         m_backup_btn.SetFont(pFont);
+        m_reset_factory_btn.SetFont(pFont);
+        m_quick_netinfo_btn.SetFont(pFont);
+        m_quick_history_btn.SetFont(pFont);
         m_quick_icon_btn.SetFont(pFont);
+        m_quick_plugins_btn.SetFont(pFont);
         m_close_action_label.SetFont(pFont);
         m_close_action_combo.SetFont(pFont);
     }
 
-    m_quick_history_btn.SetIcon(theApp.GetMenuIcon(IDI_STATISTICS));
-    m_quick_plugins_btn.SetIcon(theApp.GetMenuIcon(IDI_PLUGINS));
-    m_reset_factory_btn.SetIcon(DarkMode::CreateMonochromeMenuIcon(9, theApp.DPI(16)));
     m_backup_btn.SetIcon(DarkMode::CreateMonochromeMenuIcon(8, theApp.DPI(16)));
+    m_reset_factory_btn.SetIcon(DarkMode::CreateMonochromeMenuIcon(9, theApp.DPI(16)));
+    m_quick_netinfo_btn.SetIcon(theApp.GetMenuIcon(IDI_INFO));
+    m_quick_history_btn.SetIcon(theApp.GetMenuIcon(IDI_STATISTICS));
     m_quick_icon_btn.SetIcon(theApp.GetMenuIcon(IDI_NOTIFY));
+    m_quick_plugins_btn.SetIcon(theApp.GetMenuIcon(IDI_PLUGINS));
     m_close_action_icon.SetIcon(DarkMode::CreateMonochromeMenuIcon(10, theApp.DPI(16)));
     m_close_action_combo.SetMouseWheelEnable(false);
 
     DarkMode::ApplyToControl(m_other_opts_group.GetSafeHwnd());
-    DarkMode::ApplyToControl(m_quick_history_btn.GetSafeHwnd());
-    DarkMode::ApplyToControl(m_quick_plugins_btn.GetSafeHwnd());
-    DarkMode::ApplyToControl(m_reset_factory_btn.GetSafeHwnd());
     DarkMode::ApplyToControl(m_backup_btn.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_reset_factory_btn.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_quick_netinfo_btn.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_quick_history_btn.GetSafeHwnd());
     DarkMode::ApplyToControl(m_quick_icon_btn.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_quick_plugins_btn.GetSafeHwnd());
     DarkMode::ApplyToControl(m_close_action_combo.GetSafeHwnd());
 
     UpdateOtherOptionsTexts();
@@ -285,6 +290,7 @@ void CGeneralSettingsDlg::UpdateOtherOptionsTexts()
     if (!m_other_opts_group.GetSafeHwnd())
         return;
     m_other_opts_group.SetWindowTextW(LocalizedExtras::GetOtherOptionsTitle());
+    m_quick_netinfo_btn.SetWindowTextW(L" " + StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_CONNECTION_DETAILS")));
     m_quick_history_btn.SetWindowTextW(L" " + StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_HISTORY_TRAFFIC_STATISTICS")));
     m_quick_plugins_btn.SetWindowTextW(StripMenuMnemonic(theApp.m_str_table.LoadMenuText(L"TXT_PLUGIN_MANAGE")));
 
@@ -310,22 +316,23 @@ int CGeneralSettingsDlg::GetMinOtherOptionsWidth() const
     int dpi = ::IsWindow(m_hWnd) ? static_cast<int>(::GetDpiForWindow(m_hWnd)) : 96;
     if (dpi <= 0) dpi = 96;
     auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
-    const CButton* btns[5] = {
-        &m_backup_btn,
-        &m_reset_factory_btn,
-        &m_quick_history_btn,
-        &m_quick_plugins_btn,
-        &m_quick_icon_btn
-    };
     int padX = S(10);
     int colGap = S(6);
-    int sumW = padX * 2 + colGap * 4;
-    for (int i = 0; i < 5; ++i)
+    int row1W = padX * 2 + colGap;
+    const CButton* r1[2] = { &m_backup_btn, &m_reset_factory_btn };
+    for (int i = 0; i < 2; ++i)
     {
-        if (btns[i]->GetSafeHwnd())
-            sumW += (std::max)(S(74), DarkMode::MeasureControlTextWidth(btns[i]->GetSafeHwnd()) + S(34));
+        if (r1[i]->GetSafeHwnd())
+            row1W += (std::max)(S(120), DarkMode::MeasureControlTextWidth(r1[i]->GetSafeHwnd()) + S(36));
     }
-    return sumW;
+    int row2W = padX * 2 + colGap * 3;
+    const CButton* r2[4] = { &m_quick_netinfo_btn, &m_quick_history_btn, &m_quick_icon_btn, &m_quick_plugins_btn };
+    for (int i = 0; i < 4; ++i)
+    {
+        if (r2[i]->GetSafeHwnd())
+            row2W += (std::max)(S(84), DarkMode::MeasureControlTextWidth(r2[i]->GetSafeHwnd()) + S(34));
+    }
+    return (std::max)(row1W, row2W);
 }
 
 void CGeneralSettingsDlg::LayoutOtherOptionsSection()
@@ -384,50 +391,55 @@ void CGeneralSettingsDlg::LayoutOtherOptionsSection()
     int colGap = S(6);
     int btnH = S(28);
 
-    // Single compact horizontal row:
-    // Backup | Reset to Factory Defaults | Traffic History | Change Icon | Manage Plugins
-    CButton* btns[5] = {
-        &m_backup_btn,
-        &m_reset_factory_btn,
-        &m_quick_history_btn,
-        &m_quick_icon_btn,
-        &m_quick_plugins_btn
-    };
-    int btnW[5]{};
-    int sumNeed = 0;
-    for (int i = 0; i < 5; ++i)
-    {
-        btnW[i] = (std::max)(S(74), DarkMode::MeasureControlTextWidth(btns[i]->GetSafeHwnd()) + S(34));
-        sumNeed += btnW[i];
-    }
-    int availW = (std::max)(S(300), (grpRight - grpLeft) - padX * 2 - colGap * 4);
-    if (availW > sumNeed)
-    {
-        int extra = availW - sumNeed;
-        int each = extra / 5;
-        int rem = extra % 5;
-        for (int i = 0; i < 5; ++i)
-            btnW[i] += each + (i >= 5 - rem ? 1 : 0);
-    }
-    else if (sumNeed > 0 && availW < sumNeed)
-    {
-        int used = 0;
-        for (int i = 0; i < 5; ++i)
+    // Two balanced horizontal rows:
+    // Row 1: Backup | Reset to Factory Defaults
+    // Row 2: Connection Details | Traffic History | Change Icon | Manage Plugins
+    int rowGap = S(8);
+    int totalInnerW = (std::max)(S(300), (grpRight - grpLeft) - padX * 2);
+
+    auto calcRowWidths = [&](CButton* const* arr, int count, int minEach, int* outW) {
+        int avail = (std::max)(S(200), totalInnerW - colGap * (count - 1));
+        int sumNeed = 0;
+        for (int i = 0; i < count; ++i)
         {
-            if (i < 4)
+            outW[i] = (std::max)(minEach, DarkMode::MeasureControlTextWidth(arr[i]->GetSafeHwnd()) + S(34));
+            sumNeed += outW[i];
+        }
+        if (avail > sumNeed)
+        {
+            int extra = avail - sumNeed;
+            int each = extra / count;
+            int rem = extra % count;
+            for (int i = 0; i < count; ++i)
+                outW[i] += each + (i >= count - rem ? 1 : 0);
+        }
+        else if (sumNeed > 0 && avail < sumNeed)
+        {
+            int used = 0;
+            for (int i = 0; i < count; ++i)
             {
-                btnW[i] = (std::max)(S(54), ::MulDiv(btnW[i], availW, sumNeed));
-                used += btnW[i];
-            }
-            else
-            {
-                btnW[i] = (std::max)(S(54), availW - used);
+                if (i < count - 1)
+                {
+                    outW[i] = (std::max)(S(54), ::MulDiv(outW[i], avail, sumNeed));
+                    used += outW[i];
+                }
+                else
+                {
+                    outW[i] = (std::max)(S(54), avail - used);
+                }
             }
         }
-    }
+    };
+
+    CButton* row1Btns[2] = { &m_backup_btn, &m_reset_factory_btn };
+    CButton* row2Btns[4] = { &m_quick_netinfo_btn, &m_quick_history_btn, &m_quick_icon_btn, &m_quick_plugins_btn };
+    int row1W[2]{}, row2W[4]{};
+    calcRowWidths(row1Btns, 2, S(120), row1W);
+    calcRowWidths(row2Btns, 4, S(84), row2W);
 
     int y1 = grpTop + padTop;
-    int closeY = y1 + btnH + S(14);
+    int y2 = y1 + btnH + rowGap;
+    int closeY = y2 + btnH + S(14);
     int x1 = grpLeft + padX;
     int iconSz = S(16);
     int lblH = S(18);
@@ -463,12 +475,20 @@ void CGeneralSettingsDlg::LayoutOtherOptionsSection()
 
     int curX = x1;
     HWND prevZ = m_other_opts_group.GetSafeHwnd();
-    for (int i = 0; i < 5; ++i)
+    for (int i = 0; i < 2; ++i)
     {
-        HWND hBtn = btns[i]->GetSafeHwnd();
-        ::SetWindowPos(hBtn, prevZ, curX, y1, btnW[i], btnH, SWP_NOACTIVATE);
+        HWND hBtn = row1Btns[i]->GetSafeHwnd();
+        ::SetWindowPos(hBtn, prevZ, curX, y1, row1W[i], btnH, SWP_NOACTIVATE);
         prevZ = hBtn;
-        curX += btnW[i] + colGap;
+        curX += row1W[i] + colGap;
+    }
+    curX = x1;
+    for (int i = 0; i < 4; ++i)
+    {
+        HWND hBtn = row2Btns[i]->GetSafeHwnd();
+        ::SetWindowPos(hBtn, prevZ, curX, y2, row2W[i], btnH, SWP_NOACTIVATE);
+        prevZ = hBtn;
+        curX += row2W[i] + colGap;
     }
     m_close_action_label.SetWindowPos(nullptr, x1, closeY + (cmbH - lblH) / 2, lblW, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
     m_close_action_icon.SetWindowPos(nullptr, iconX, closeY + (cmbH - iconSz) / 2, iconSz, iconSz, SWP_NOZORDER | SWP_NOACTIVATE);
@@ -658,6 +678,7 @@ BEGIN_MESSAGE_MAP(CGeneralSettingsDlg, CTabDlg)
     ON_BN_CLICKED(IDC_SHOW_NOTIFY_ICON_CHECK, &CGeneralSettingsDlg::OnBnClickedShowNotifyIconCheck)
     ON_BN_CLICKED(IDC_SELECT_CONNECTIONS_BUTTON, &CGeneralSettingsDlg::OnBnClickedSelectConnectionsButton)
     ON_BN_CLICKED(IDC_RESET_AUTO_RUN_BUTTON, &CGeneralSettingsDlg::OnBnClickedResetAutoRunButton)
+    ON_BN_CLICKED(IDC_GEN_QUICK_NETINFO_BTN, &CGeneralSettingsDlg::OnBnClickedQuickNetInfo)
     ON_BN_CLICKED(IDC_GEN_QUICK_HISTORY_BTN, &CGeneralSettingsDlg::OnBnClickedQuickHistory)
     ON_BN_CLICKED(IDC_GEN_QUICK_PLUGINS_BTN, &CGeneralSettingsDlg::OnBnClickedQuickPlugins)
     ON_BN_CLICKED(IDC_GEN_QUICK_ICON_BTN, &CGeneralSettingsDlg::OnBnClickedQuickIcon)
@@ -912,6 +933,7 @@ BOOL CGeneralSettingsDlg::OnInitDialog()
         auto addTip = [&](CWnd* pW, const wchar_t* txt) {
             if (pW && ::IsWindow(pW->GetSafeHwnd())) m_toolTip.AddTool(pW, txt);
         };
+        addTip(&m_quick_netinfo_btn, LocalizedExtras::GetConnectionDetailsTip());
         addTip(&m_quick_history_btn, tips.history);
         addTip(&m_quick_plugins_btn, tips.plugins);
         addTip(&m_quick_icon_btn, tips.icon);
@@ -1458,6 +1480,7 @@ void CGeneralSettingsDlg::RefreshComboTexts()
         auto updTip = [&](CWnd* pW, const wchar_t* txt) {
             if (pW && ::IsWindow(pW->GetSafeHwnd())) m_toolTip.UpdateTipText(txt, pW);
         };
+        updTip(&m_quick_netinfo_btn, LocalizedExtras::GetConnectionDetailsTip());
         updTip(&m_quick_history_btn, tips.history);
         updTip(&m_quick_plugins_btn, tips.plugins);
         updTip(&m_quick_icon_btn, tips.icon);
@@ -1480,6 +1503,12 @@ void CGeneralSettingsDlg::RefreshComboTexts()
     UpdateOtherOptionsTexts();
     LayoutOtherOptionsSection();
     AlignGeneralCombos(this);
+}
+
+void CGeneralSettingsDlg::OnBnClickedQuickNetInfo()
+{
+    if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+        pMain->PostMessage(WM_COMMAND, ID_NETWORK_INFO, 0);
 }
 
 void CGeneralSettingsDlg::OnBnClickedQuickHistory()

@@ -1560,29 +1560,8 @@ void CTaskBarDlg::OnInitMenu(CMenu* pMenu)
         }
     }
 
-    //pMenu->SetDefaultItem(ID_NETWORK_INFO);
-    //Set default menu item
-    switch (theApp.m_taskbar_data.double_click_action)
-    {
-    case DoubleClickAction::CONNECTION_INFO:
-        pMenu->SetDefaultItem(ID_NETWORK_INFO);
-        break;
-    case DoubleClickAction::HISTORY_TRAFFIC:
-        pMenu->SetDefaultItem(ID_TRAFFIC_HISTORY);
-        break;
-    case DoubleClickAction::SHOW_MORE_INFO:
-        pMenu->SetDefaultItem(ID_SHOW_CPU_MEMORY2);
-        break;
-    case DoubleClickAction::OPTIONS:
-        pMenu->SetDefaultItem(ID_OPTIONS2);
-        break;
-    case DoubleClickAction::TASK_MANAGER:
-        pMenu->SetDefaultItem(ID_OPEN_TASK_MANAGER);
-        break;
-    default:
-        pMenu->SetDefaultItem(-1);
-        break;
-    }
+    // Keep all context menu items in regular (non-bold) weight
+    pMenu->SetDefaultItem(-1);
 
     //Set checked state of plugin command
     ITMPlugin* plugin = theApp.m_plugins.GetPluginByItem(m_clicked_item.PluginItem());
