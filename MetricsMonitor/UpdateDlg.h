@@ -515,6 +515,9 @@ namespace UpdateDlg
             std::shared_ptr<WorkerState> worker;
 
             HWND hNotes{ nullptr };
+            HWND hNotesVScroll{ nullptr };
+            RECT lastNotesVRect{};
+            bool lastNotesVVis{ false };
             HWND hChkForce{ nullptr };
             HWND hChkClose{ nullptr };
             HWND hChkRelaunch{ nullptr };
@@ -700,19 +703,12 @@ namespace UpdateDlg
             Gdiplus::Color borderCol = disabled ? Gdiplus::Color(255, 76, 76, 76)
                 : Gdiplus::Color(255, 96, 205, 255);
 
-            Gdiplus::Graphics g(memDC);
-            g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
-            float r = 4.0f;
-            Gdiplus::GraphicsPath p;
-            p.AddArc(0.5f, 0.5f, r * 2, r * 2, 180.0f, 90.0f);
-            p.AddArc(static_cast<float>(w) - r * 2 - 1.0f, 0.5f, r * 2, r * 2, 270.0f, 90.0f);
-            p.AddArc(static_cast<float>(w) - r * 2 - 1.0f, static_cast<float>(h) - r * 2 - 1.0f, r * 2, r * 2, 0.0f, 90.0f);
-            p.AddArc(0.5f, static_cast<float>(h) - r * 2 - 1.0f, r * 2, r * 2, 90.0f, 90.0f);
-            p.CloseFigure();
-            Gdiplus::SolidBrush fbr(fillCol);
-            Gdiplus::Pen pen(borderCol, 1.0f);
-            g.FillPath(&fbr, &p);
-            g.DrawPath(&pen, &p);
+            HBRUSH fbr = ::CreateSolidBrush(fillCol.ToCOLORREF());
+            ::FillRect(memDC, &localRc, fbr);
+            ::DeleteObject(fbr);
+            HBRUSH bbr = ::CreateSolidBrush(borderCol.ToCOLORREF());
+            ::FrameRect(memDC, &localRc, bbr);
+            ::DeleteObject(bbr);
 
             wchar_t txt[128]{};
             ::GetWindowTextW(dis->hwndItem, txt, static_cast<int>(_countof(txt)));
@@ -765,6 +761,8 @@ namespace UpdateDlg
             return rc.right - rc.left;
         }
 
+        inline void SyncNotesScroll(HWND hWnd, State* st);
+
         inline void Layout(HWND hWnd, State* st)
         {
             if (!st) return;
@@ -812,6 +810,7 @@ namespace UpdateDlg
 
             st->rcNotesFrame = { pad, y, w - pad, y + notesH };
             if (st->hNotes) ::MoveWindow(st->hNotes, pad + 1, y + 1, (std::max)(10, w - pad * 2 - 2), (std::max)(10, notesH - 2), TRUE);
+            SyncNotesScroll(hWnd, st);
             if (st->hChkForce)
             {
                 ::ShowWindow(st->hChkForce, showForce ? SW_SHOW : SW_HIDE);
@@ -1377,6 +1376,104 @@ namespace UpdateDlg
             ::EndPaint(hWnd, &ps);
         }
 
+        inline void SyncNotesScroll(HWND hWnd, State* st)
+        {
+            if (!hWnd || !st || !st->hNotes || !::IsWindow(st->hNotes) || !st->hNotesVScroll || !::IsWindow(st->hNotesVScroll))
+                return;
+            RECT rcNotes{};
+            ::GetWindowRect(st->hNotes, &rcNotes);
+            ::MapWindowPoints(nullptr, hWnd, reinterpret_cast<LPPOINT>(&rcNotes), 2);
+            int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
+            if (dpi <= 0) dpi = 96;
+            int vW = ::GetSystemMetricsForDpi(SM_CXVSCROLL, static_cast<UINT>(dpi));
+            if (vW <= 0) vW = ::GetSystemMetrics(SM_CXVSCROLL);
+            RECT rcV{ rcNotes.right - vW, rcNotes.top, rcNotes.right, rcNotes.bottom };
+            const bool notesVis = (::IsWindowVisible(st->hNotes) != FALSE) && (rcV.right > rcV.left) && (rcV.bottom > rcV.top);
+            if (notesVis)
+            {
+                const bool needZ = (::GetWindow(st->hNotesVScroll, GW_HWNDPREV) != nullptr);
+                const bool rectChanged = !::EqualRect(&rcV, &st->lastNotesVRect);
+                if (rectChanged || !st->lastNotesVVis || needZ)
+                {
+                    st->lastNotesVRect = rcV;
+                    st->lastNotesVVis = true;
+                    ::SetWindowPos(st->hNotesVScroll, HWND_TOP, rcV.left, rcV.top, rcV.right - rcV.left, rcV.bottom - rcV.top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                    ::UpdateWindow(st->hNotesVScroll);
+                }
+                SCROLLINFO si{ sizeof(si), SIF_ALL };
+                if (::GetScrollInfo(st->hNotes, SB_VERT, &si) && si.nPage > 0 && si.nMax >= static_cast<int>(si.nPage))
+                    DarkMode::ThinScroll::UpdateState(st->hNotesVScroll, si.nMin, si.nMax + 1, static_cast<int>(si.nPage), si.nPos, 0, 0, false);
+                else
+                    DarkMode::ThinScroll::UpdateState(st->hNotesVScroll, 0, 0, 1, 0, 0, 0, false);
+            }
+            else if (st->lastNotesVVis)
+            {
+                st->lastNotesVVis = false;
+                ::ShowWindow(st->hNotesVScroll, SW_HIDE);
+            }
+        }
+
+        inline LRESULT CALLBACK NotesEditSubclassProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR uId, DWORD_PTR dwRef)
+        {
+            if (msg == WM_NCDESTROY)
+            {
+                ::RemoveWindowSubclass(hWnd, NotesEditSubclassProc, uId);
+                return ::DefSubclassProc(hWnd, msg, wParam, lParam);
+            }
+            LRESULT res = ::DefSubclassProc(hWnd, msg, wParam, lParam);
+            switch (msg)
+            {
+            case WM_VSCROLL:
+            case WM_MOUSEWHEEL:
+            case WM_KEYDOWN:
+            case WM_KEYUP:
+            case WM_CHAR:
+            case WM_LBUTTONDOWN:
+            case WM_LBUTTONUP:
+            case WM_SETFONT:
+            case WM_SETTEXT:
+            case EM_SCROLL:
+            case EM_SCROLLCARET:
+            case EM_LINESCROLL:
+            case EM_SETSEL:
+            case WM_SIZE:
+            case WM_WINDOWPOSCHANGED:
+            case WM_SHOWWINDOW:
+            case WM_PAINT:
+            case WM_NCPAINT:
+            case WM_NCMOUSEMOVE:
+                if (auto* st = reinterpret_cast<State*>(dwRef))
+                    SyncNotesScroll(::GetParent(hWnd), st);
+                break;
+            case WM_MOUSEMOVE:
+                if ((wParam & MK_LBUTTON) != 0)
+                {
+                    if (auto* st = reinterpret_cast<State*>(dwRef))
+                        SyncNotesScroll(::GetParent(hWnd), st);
+                }
+                break;
+            }
+            return res;
+        }
+
+        inline LRESULT CALLBACK NotesScrollWheelProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR uId, DWORD_PTR dwRef)
+        {
+            if (msg == WM_NCDESTROY)
+            {
+                ::RemoveWindowSubclass(hWnd, NotesScrollWheelProc, uId);
+                return ::DefSubclassProc(hWnd, msg, wParam, lParam);
+            }
+            if (msg == WM_MOUSEWHEEL)
+            {
+                if (auto* st = reinterpret_cast<State*>(dwRef))
+                {
+                    if (st->hNotes && ::IsWindow(st->hNotes))
+                        return ::SendMessageW(st->hNotes, msg, wParam, lParam);
+                }
+            }
+            return ::DefSubclassProc(hWnd, msg, wParam, lParam);
+        }
+
         inline LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
         {
             State* st = reinterpret_cast<State*>(::GetWindowLongPtrW(hWnd, GWLP_USERDATA));
@@ -1577,6 +1674,7 @@ namespace UpdateDlg
                         ::SendMessageW(stCur->hNotes, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(notes.c_str()));
                         ::SendMessageW(stCur->hNotes, EM_SETSEL, 0, 0);
                         ::SendMessageW(stCur->hNotes, EM_SCROLLCARET, 0, 0);
+                        Detail::SyncNotesScroll(hExisting, stCur);
                     }
                     Detail::SyncButtons(hExisting, stCur);
                     ::InvalidateRect(hExisting, nullptr, FALSE);
@@ -1663,7 +1761,7 @@ namespace UpdateDlg
         if (notes.empty())
             notes = info.is_update_available ? st->tx.status_available : st->tx.status_uptodate;
         st->hNotes = ::CreateWindowExW(0, L"EDIT", L"",
-            WS_CHILD | WS_VISIBLE | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL,
+            WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL,
             0, 0, 100, 100, hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(Detail::IDC_UPD_NOTES)), ::GetModuleHandleW(nullptr), nullptr);
         ::SendMessageW(st->hNotes, WM_SETFONT, reinterpret_cast<WPARAM>(st->hFont), TRUE);
         ::SendMessageW(st->hNotes, EM_LIMITTEXT, 0, 0);
@@ -1671,6 +1769,27 @@ namespace UpdateDlg
         ::SendMessageW(st->hNotes, EM_SETSEL, 0, 0);
         ::SendMessageW(st->hNotes, EM_SCROLLCARET, 0, 0);
         ::SetWindowTheme(st->hNotes, L"DarkMode_Explorer", nullptr);
+        st->hNotesVScroll = DarkMode::ThinScroll::CreateOverlay(hWnd, false, [hNotes = st->hNotes](int newPos) {
+            if (!hNotes || !::IsWindow(hNotes)) return;
+            SCROLLINFO si{ sizeof(si), SIF_ALL };
+            if (!::GetScrollInfo(hNotes, SB_VERT, &si)) return;
+            int maxPos = (std::max)(si.nMin, si.nMax - static_cast<int>(si.nPage) + 1);
+            if (newPos <= si.nMin)
+                ::SendMessageW(hNotes, WM_VSCROLL, SB_TOP, 0);
+            else if (newPos >= maxPos)
+                ::SendMessageW(hNotes, WM_VSCROLL, SB_BOTTOM, 0);
+            else
+            {
+                int firstVis = static_cast<int>(::SendMessageW(hNotes, EM_GETFIRSTVISIBLELINE, 0, 0));
+                int delta = newPos - firstVis;
+                if (delta != 0)
+                    ::SendMessageW(hNotes, EM_LINESCROLL, 0, static_cast<LPARAM>(delta));
+            }
+        });
+        DarkMode::ThinScroll::SetCustomBgColor(st->hNotesVScroll, RGB(24, 24, 24));
+        ::SetWindowSubclass(st->hNotes, Detail::NotesEditSubclassProc, 0x7A21, reinterpret_cast<DWORD_PTR>(st));
+        if (st->hNotesVScroll)
+            ::SetWindowSubclass(st->hNotesVScroll, Detail::NotesScrollWheelProc, 0x7A22, reinterpret_cast<DWORD_PTR>(st));
 
         st->hChkForce = ::CreateWindowExW(0, L"BUTTON", st->tx.chk_force_reinstall,
             WS_CHILD | WS_TABSTOP | BS_AUTOCHECKBOX,
@@ -1722,6 +1841,7 @@ namespace UpdateDlg
         DarkMode::ApplyToControl(st->hBtnCancel);
 
         Detail::SyncButtons(hWnd, st);
+        Detail::SyncNotesScroll(hWnd, st);
         ::ShowWindow(hWnd, SW_SHOW);
         ::SetForegroundWindow(hWnd);
     }

@@ -23,7 +23,7 @@ public:
 
 private:
     void ScrollWindowSimple(int step, bool absolute = false);
-    void SyncThinScrollBar();
+    void SyncThinScrollBar(bool force_visible = false);
 
 protected:
     void EnableDlgCtrl(UINT id, bool enable);

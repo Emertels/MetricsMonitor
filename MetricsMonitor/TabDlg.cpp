@@ -128,14 +128,16 @@ void CTabDlg::SetScrollbarInfo(int nPage, int nMax)
     SyncThinScrollBar();
 }
 
-void CTabDlg::SyncThinScrollBar()
+void CTabDlg::SyncThinScrollBar(bool force_visible)
 {
     if (!::IsWindow(m_hWnd))
         return;
     HWND hParent = ::GetParent(m_hWnd);
     if (!hParent || !::IsWindow(hParent))
         return;
-    bool need = m_scroll_enable && (m_last_max > m_last_page) && (m_last_page > 0) && (::IsWindowVisible(m_hWnd) != FALSE);
+    // Use local WS_VISIBLE (not ::IsWindowVisible, which returns FALSE during parent OnInitDialog before SW_SHOW)
+    const bool isVis = force_visible || ((GetStyle() & WS_VISIBLE) != 0);
+    bool need = m_scroll_enable && (m_last_max > m_last_page) && (m_last_page > 0) && isVis;
     if (!need)
     {
         if (m_thin_vscroll && ::IsWindow(m_thin_vscroll) && m_thin_last_vis)
@@ -373,7 +375,7 @@ void CTabDlg::OnShowWindow(BOOL bShow, UINT nStatus)
         ::ShowWindow(m_thin_vscroll, SW_HIDE);
     }
     else if (bShow)
-        SyncThinScrollBar();
+        SyncThinScrollBar(true);
 }
 
 void CTabDlg::OnDestroy()

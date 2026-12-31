@@ -2337,21 +2337,7 @@ void CMetricsMonitorDlg::OnTimer(UINT_PTR nIDEvent)
                 }
             }
 
-            //Automatically switch notification area icon based on current Win10 color mode
-            if (theApp.m_cfg_data.m_notify_icon_auto_adapt)
-            {
-                int notify_icon_selected = theApp.m_cfg_data.m_notify_icon_selected;
-                theApp.AutoSelectNotifyIcon();
-                if (notify_icon_selected != theApp.m_cfg_data.m_notify_icon_selected)
-                {
-                    m_ntIcon.hIcon = theApp.m_notify_icons[theApp.m_cfg_data.m_notify_icon_selected];
-                    if (theApp.m_general_data.show_notify_icon)
-                    {
-                        DeleteNotifyIcon();
-                        AddNotifyIcon();
-                    }
-                }
-            }
+            // Note: notification icon auto-adapt to Windows light/dark mode removed (dark-only app).
 
             //Automatically switch skin based on dark/light mode (only when scheduled switching is disabled)
             if (theApp.m_win_version.IsWindows10OrLater() && theApp.m_cfg_data.skin_auto_adapt && !theApp.m_cfg_data.skin_schedule_enable)
@@ -3572,7 +3558,7 @@ void CMetricsMonitorDlg::OnOptions2()
     CWnd* pParent = this;
     if (IsTaskbarWndValid())
         pParent = m_tBarDlg;
-    _OnOptions(1, pParent);
+    _OnOptions(0, pParent);
 }
 
 
@@ -3585,13 +3571,11 @@ afx_msg LRESULT CMetricsMonitorDlg::OnExitmenuloop(WPARAM wParam, LPARAM lParam)
 }
 
 
-void CMetricsMonitorDlg::ApplyNotifyIconSelection(int icon_idx, bool auto_adapt)
+void CMetricsMonitorDlg::ApplyNotifyIconSelection(int icon_idx)
 {
     theApp.m_cfg_data.m_notify_icon_selected = icon_idx;
-    theApp.m_cfg_data.m_notify_icon_auto_adapt = auto_adapt;
+    theApp.m_cfg_data.m_notify_icon_auto_adapt = false;
     m_ntIcon.hIcon = theApp.m_notify_icons[theApp.m_cfg_data.m_notify_icon_selected];
-    if (theApp.m_cfg_data.m_notify_icon_auto_adapt)
-        theApp.AutoSelectNotifyIcon();
     if (theApp.m_general_data.show_notify_icon)
     {
         DeleteNotifyIcon();
@@ -3611,7 +3595,6 @@ void CMetricsMonitorDlg::OnChangeNotifyIcon()
     }
     CIconSelectDlg* pDlg = new CIconSelectDlg(theApp.m_cfg_data.m_notify_icon_selected, CWnd::GetDesktopWindow());
     pDlg->SetModeless(true);
-    pDlg->SetAutoAdaptNotifyIcon(theApp.m_cfg_data.m_notify_icon_auto_adapt);
     if (pDlg->Create(IDD_ICON_SELECT_DIALOG, CWnd::GetDesktopWindow()))
         pDlg->ShowWindow(SW_SHOW);
     else

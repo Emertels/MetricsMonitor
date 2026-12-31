@@ -200,9 +200,7 @@ void CMetricsMonitorApp::LoadConfig()
         m_cfg_data.skin_auto_adapt = false;
 
     m_cfg_data.m_notify_icon_selected = ini.GetInt(_T("config"), _T("notify_icon_selected"), m_cfg_data.m_dft_notify_icon);
-    m_cfg_data.m_notify_icon_auto_adapt = ini.GetBool(_T("config"), _T("notify_icon_auto_adapt"), true);
-    if (m_cfg_data.m_notify_icon_auto_adapt)
-        AutoSelectNotifyIcon();
+    m_cfg_data.m_notify_icon_auto_adapt = false;
     m_main_wnd_data.swap_up_down = ini.GetBool(_T("config"), _T("swap_up_down"), false);
     m_main_wnd_data.hide_main_wnd_when_fullscreen = ini.GetBool(_T("config"), _T("hide_main_wnd_when_fullscreen"), true);
 
@@ -445,7 +443,6 @@ void CMetricsMonitorApp::SaveConfig()
     ini.WriteInt(L"skins", L"skin_schedule_light_min", m_cfg_data.skin_schedule_light_min);
 
     ini.WriteInt(L"config", L"notify_icon_selected", m_cfg_data.m_notify_icon_selected);
-    ini.WriteBool(L"config", L"notify_icon_auto_adapt", m_cfg_data.m_notify_icon_auto_adapt);
 
     //ini.SaveFontData(L"config", m_main_wnd_data.font);
 

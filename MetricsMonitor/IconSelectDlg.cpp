@@ -30,22 +30,11 @@ int CIconSelectDlg::GetIconSelected() const
     return m_icon_selected;
 }
 
-void CIconSelectDlg::SetAutoAdaptNotifyIcon(bool val)
-{
-    m_atuo_adapt_notify_icon = val;
-}
-
-bool CIconSelectDlg::AutoAdaptNotifyIcon() const
-{
-    return m_atuo_adapt_notify_icon;
-}
-
 void CIconSelectDlg::DoDataExchange(CDataExchange* pDX)
 {
     CBaseDialog::DoDataExchange(pDX);
     DDX_Control(pDX, IDC_ICON_PREVIEW, m_preview_pic);
     DDX_Control(pDX, IDC_COMBO1, m_icon_select_combo);
-    DDX_Control(pDX, IDC_AUTO_ADAPT_CHECK, m_auto_adapt_chk);
 }
 
 void CIconSelectDlg::DrawPreviewIcon(CDC* pDC)
@@ -62,7 +51,6 @@ BEGIN_MESSAGE_MAP(CIconSelectDlg, CBaseDialog)
     //ON_WM_TIMER()
     ON_CBN_SELCHANGE(IDC_COMBO1, &CIconSelectDlg::OnCbnSelchangeCombo1)
     ON_MESSAGE(WM_CONTROL_REPAINT, &CIconSelectDlg::OnControlRepaint)
-    ON_BN_CLICKED(IDC_AUTO_ADAPT_CHECK, &CIconSelectDlg::OnBnClickedAutoAdaptCheck)
     ON_WM_SIZE()
     ON_WM_GETMINMAXINFO()
 END_MESSAGE_MAP()
@@ -96,9 +84,6 @@ BOOL CIconSelectDlg::OnInitDialog()
     m_icon_select_combo.AddString(CCommon::LoadText(IDS_ICON, _T(" 5")));
     m_icon_select_combo.SetCurSel(m_icon_selected);
 
-    m_auto_adapt_chk.SetCheck(m_atuo_adapt_notify_icon);
-    m_auto_adapt_chk.EnableWindow(theApp.m_win_version.GetMajorVersion() >= 10);
-
     if (IsModeless())
     {
         if (CWnd* pOk = GetDlgItem(IDOK))
@@ -122,11 +107,11 @@ void CIconSelectDlg::EnsureMinimumSizeForLanguage()
     if (!::IsWindow(m_hWnd))
         return;
     int pad = theApp.DPI(14);
-    int gap = theApp.DPI(10);
+    int gap = theApp.DPI(8);
     int lblW = 0;
     if (CWnd* pLbl = GetDlgItem(IDC_SELECT_ICON_STATIC))
-        lblW = DarkMode::MeasureControlTextWidth(pLbl->GetSafeHwnd());
-    int cmbW = theApp.DPI(150);
+        lblW = DarkMode::MeasureControlTextWidth(pLbl->GetSafeHwnd()) + theApp.DPI(6);
+    int cmbW = theApp.DPI(104);
     if (::IsWindow(m_icon_select_combo.GetSafeHwnd()))
     {
         CDC* pDC = m_icon_select_combo.GetDC();
@@ -141,16 +126,13 @@ void CIconSelectDlg::EnsureMinimumSizeForLanguage()
                 m_icon_select_combo.GetLBText(i, txt);
                 CRect r{};
                 pDC->DrawTextW(txt, &r, DT_CALCRECT | DT_SINGLELINE);
-                int need = r.Width() + theApp.DPI(36);
+                int need = r.Width() + theApp.DPI(28);
                 if (need > cmbW) cmbW = need;
             }
             if (oldF) pDC->SelectObject(oldF);
             m_icon_select_combo.ReleaseDC(pDC);
         }
     }
-    int chkW = ::IsWindow(m_auto_adapt_chk.GetSafeHwnd())
-        ? DarkMode::MeasureControlTextWidth(m_auto_adapt_chk.GetSafeHwnd()) + theApp.DPI(28)
-        : theApp.DPI(220);
     int cancelW = theApp.DPI(76);
     if (CWnd* pCancel = GetDlgItem(IDCANCEL))
         cancelW = (std::max)(theApp.DPI(76), DarkMode::MeasureControlTextWidth(pCancel->GetSafeHwnd()) + theApp.DPI(28));
@@ -162,13 +144,12 @@ void CIconSelectDlg::EnsureMinimumSizeForLanguage()
     }
 
     int needClientW = (std::max)({
-        theApp.DPI(340),
+        theApp.DPI(238),
         pad + lblW + gap + cmbW + pad,
-        pad + chkW + pad,
         pad + PREVIEW_WIDTH + pad,
         pad + okW + cancelW + pad
     });
-    int needClientH = pad + theApp.DPI(24) + theApp.DPI(10) + theApp.DPI(18) + theApp.DPI(6) + PREVIEW_HEIGHT + theApp.DPI(14) + theApp.DPI(22) + theApp.DPI(14) + theApp.DPI(26) + pad;
+    int needClientH = pad + theApp.DPI(24) + theApp.DPI(10) + theApp.DPI(18) + theApp.DPI(6) + PREVIEW_HEIGHT + theApp.DPI(14) + theApp.DPI(26) + pad;
 
     CRect rcW{}, rcC{};
     GetWindowRect(&rcW);
@@ -178,8 +159,8 @@ void CIconSelectDlg::EnsureMinimumSizeForLanguage()
     if (ncW < theApp.DPI(8)) ncW = theApp.DPI(16);
     if (ncH < theApp.DPI(28)) ncH = theApp.DPI(39);
 
-    int targetW = (std::max)(rcW.Width(), needClientW + ncW);
-    int targetH = (std::max)(rcW.Height(), needClientH + ncH);
+    int targetW = needClientW + ncW;
+    int targetH = needClientH + ncH;
     HMONITOR hMon = ::MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST);
     MONITORINFO mi{ sizeof(mi) };
     if (hMon && ::GetMonitorInfoW(hMon, &mi))
@@ -199,18 +180,18 @@ void CIconSelectDlg::LayoutControls()
     CRect rcC{};
     GetClientRect(&rcC);
     int pad = theApp.DPI(14);
-    int gap = theApp.DPI(10);
+    int gap = theApp.DPI(8);
     int y = pad;
 
     CWnd* pLbl = GetDlgItem(IDC_SELECT_ICON_STATIC);
-    int lblW = pLbl ? DarkMode::MeasureControlTextWidth(pLbl->GetSafeHwnd()) : theApp.DPI(100);
+    int lblW = pLbl ? (DarkMode::MeasureControlTextWidth(pLbl->GetSafeHwnd()) + theApp.DPI(6)) : theApp.DPI(100);
     int rowH = theApp.DPI(24);
     if (pLbl)
-        pLbl->SetWindowPos(nullptr, pad, y + theApp.DPI(3), lblW + theApp.DPI(2), theApp.DPI(18), SWP_NOZORDER | SWP_NOACTIVATE);
+        pLbl->SetWindowPos(nullptr, pad, y + theApp.DPI(3), lblW, theApp.DPI(18), SWP_NOZORDER | SWP_NOACTIVATE);
     if (::IsWindow(m_icon_select_combo.GetSafeHwnd()))
     {
         int cmbX = pad + lblW + gap;
-        int cmbW = (std::max)(theApp.DPI(120), rcC.Width() - cmbX - pad);
+        int cmbW = (std::max)(theApp.DPI(96), rcC.Width() - cmbX - pad);
         m_icon_select_combo.SetWindowPos(nullptr, cmbX, y, cmbW, rowH * 6, SWP_NOZORDER | SWP_NOACTIVATE);
     }
     y += rowH + theApp.DPI(10);
@@ -226,13 +207,9 @@ void CIconSelectDlg::LayoutControls()
     y += theApp.DPI(22);
 
     if (::IsWindow(m_preview_pic.GetSafeHwnd()))
-        m_preview_pic.SetWindowPos(nullptr, pad, y, PREVIEW_WIDTH, PREVIEW_HEIGHT, SWP_NOZORDER | SWP_NOACTIVATE);
-    y += PREVIEW_HEIGHT + theApp.DPI(14);
-
-    if (::IsWindow(m_auto_adapt_chk.GetSafeHwnd()))
     {
-        int chkW = (std::max)(theApp.DPI(120), rcC.Width() - pad * 2);
-        m_auto_adapt_chk.SetWindowPos(nullptr, pad, y, chkW, theApp.DPI(22), SWP_NOZORDER | SWP_NOACTIVATE);
+        int picX = (std::max)(pad, (rcC.Width() - PREVIEW_WIDTH) / 2);
+        m_preview_pic.SetWindowPos(nullptr, picX, y, PREVIEW_WIDTH, PREVIEW_HEIGHT, SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
     int footerH = theApp.DPI(26);
@@ -289,8 +266,8 @@ void CIconSelectDlg::OnGetMinMaxInfo(MINMAXINFO* lpMMI)
     CBaseDialog::OnGetMinMaxInfo(lpMMI);
     if (lpMMI)
     {
-        lpMMI->ptMinTrackSize.x = theApp.DPI(360);
-        lpMMI->ptMinTrackSize.y = theApp.DPI(210);
+        lpMMI->ptMinTrackSize.x = theApp.DPI(248);
+        lpMMI->ptMinTrackSize.y = theApp.DPI(176);
     }
 }
 
@@ -313,7 +290,7 @@ void CIconSelectDlg::OnCbnSelchangeCombo1()
     if (IsModeless())
     {
         if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
-            pMain->ApplyNotifyIconSelection(GetIconSelected(), AutoAdaptNotifyIcon());
+            pMain->ApplyNotifyIconSelection(GetIconSelected());
     }
 }
 
@@ -331,23 +308,12 @@ afx_msg LRESULT CIconSelectDlg::OnControlRepaint(WPARAM wParam, LPARAM lParam)
 }
 
 
-void CIconSelectDlg::OnBnClickedAutoAdaptCheck()
-{
-    // TODO: Add control notification handler code here
-    m_atuo_adapt_notify_icon = (m_auto_adapt_chk.GetCheck() != 0);
-    if (IsModeless())
-    {
-        if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
-            pMain->ApplyNotifyIconSelection(GetIconSelected(), AutoAdaptNotifyIcon());
-    }
-}
-
 void CIconSelectDlg::OnOK()
 {
     if (IsModeless())
     {
         if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
-            pMain->ApplyNotifyIconSelection(GetIconSelected(), AutoAdaptNotifyIcon());
+            pMain->ApplyNotifyIconSelection(GetIconSelected());
     }
     CBaseDialog::OnOK();
 }

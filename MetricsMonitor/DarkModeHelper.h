@@ -2006,6 +2006,8 @@ namespace DarkMode
             int cornerPad{ 0 };
             int topPad{ 0 };
             bool isListOverlay{ false };
+            bool useCustomBg{ false };
+            HBRUSH customBgBrush{ nullptr };
             bool hover{ false };
             bool dragging{ false };
             int dragGrabPx{ 0 };
@@ -2112,7 +2114,10 @@ namespace DarkMode
                     HBITMAP memBmp = ::CreateCompatibleBitmap(hdc, w, h);
                     HGDIOBJ oldBmp = ::SelectObject(memDC, memBmp);
 
-                    ::FillRect(memDC, &rc, st->isListOverlay ? GetCtrlBrush() : GetBgBrush());
+                    HBRUSH bgBr = (st->useCustomBg && st->customBgBrush)
+                        ? st->customBgBrush
+                        : (st->isListOverlay ? GetCtrlBrush() : GetBgBrush());
+                    ::FillRect(memDC, &rc, bgBr);
                     if (st->isListOverlay && !st->horizontal && st->topPad > 0)
                     {
                         RECT rcHdrTop{ rc.left, rc.top, rc.right, (std::min)(rc.bottom, rc.top + st->topPad) };
@@ -2238,6 +2243,7 @@ namespace DarkMode
                 }
                 return 0;
             case WM_NCDESTROY:
+                if (st && st->customBgBrush) ::DeleteObject(st->customBgBrush);
                 delete st;
                 break;
             }
@@ -2286,6 +2292,17 @@ namespace DarkMode
             st->cornerPad = cornerPad;
             st->topPad = topPad;
             st->isListOverlay = isListOverlay;
+            ::InvalidateRect(hBar, nullptr, FALSE);
+        }
+
+        inline void SetCustomBgColor(HWND hBar, COLORREF col)
+        {
+            if (!hBar || !::IsWindow(hBar)) return;
+            BarState* st = reinterpret_cast<BarState*>(::GetWindowLongPtrW(hBar, GWLP_USERDATA));
+            if (!st) return;
+            if (st->customBgBrush) ::DeleteObject(st->customBgBrush);
+            st->customBgBrush = ::CreateSolidBrush(col);
+            st->useCustomBg = true;
             ::InvalidateRect(hBar, nullptr, FALSE);
         }
 
