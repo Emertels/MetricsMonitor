@@ -23,15 +23,15 @@ Portable Windows network and hardware monitor (**complete standard x64 edition**
 <table>
   <tr>
     <td align="center" width="50%">
-      <a href="./docs/screenshots/options-general.png">
-        <img src="./docs/screenshots/options-general.png" alt="MetricsMonitor — General Settings tab" width="100%" />
+      <a href="./options-general.png">
+        <img src="./options-general.png" alt="MetricsMonitor — General Settings tab" width="100%" />
       </a>
       <br /><strong>General Settings</strong>
       <br /><sub>Languages, GitHub updates, Task Scheduler auto-start, alerts, and hardware monitoring.</sub>
     </td>
     <td align="center" width="50%">
-      <a href="./docs/screenshots/options-taskbar.png">
-        <img src="./docs/screenshots/options-taskbar.png" alt="MetricsMonitor — Taskbar Metrics tab" width="100%" />
+      <a href="./options-taskbar.png">
+        <img src="./options-taskbar.png" alt="MetricsMonitor — Taskbar Metrics tab" width="100%" />
       </a>
       <br /><strong>Taskbar Metrics</strong>
       <br /><sub>Font, colors, Metric Options, light/dark auto-adapt, spacing, and resource usage graph.</sub>
@@ -39,15 +39,15 @@ Portable Windows network and hardware monitor (**complete standard x64 edition**
   </tr>
   <tr>
     <td align="center" width="50%">
-      <a href="./docs/screenshots/options-main-window.png">
-        <img src="./docs/screenshots/options-main-window.png" alt="MetricsMonitor — Desktop Widget tab" width="100%" />
+      <a href="./options-main-window.png">
+        <img src="./options-main-window.png" alt="MetricsMonitor — Desktop Widget tab" width="100%" />
       </a>
       <br /><strong>Desktop Widget</strong>
       <br /><sub>Font, per-skin colors, Metric Options, skins, opacity, default corner, and margin.</sub>
     </td>
     <td align="center" width="50%">
-      <a href="./docs/screenshots/options-about.png">
-        <img src="./docs/screenshots/options-about.png" alt="MetricsMonitor — About tab" width="100%" />
+      <a href="./options-about.png">
+        <img src="./options-about.png" alt="MetricsMonitor — About tab" width="100%" />
       </a>
       <br /><strong>About</strong>
       <br /><sub>Unified dark banner, curator credit, bundled libraries, 30 quick tips, and official links.</sub>
@@ -58,15 +58,15 @@ Portable Windows network and hardware monitor (**complete standard x64 edition**
 <table>
   <tr>
     <td align="center" width="50%">
-      <a href="./docs/screenshots/widget-tooltip-showcase.jpg">
-        <img src="./docs/screenshots/widget-tooltip-showcase.jpg" alt="MetricsMonitor — Skin 00 widget and real-time taskbar metrics" width="100%" />
+      <a href="./widget-tooltip-showcase.jpg">
+        <img src="./widget-tooltip-showcase.jpg" alt="MetricsMonitor — Skin 00 widget and real-time taskbar metrics" width="100%" />
       </a>
       <br /><strong>Floating widget and taskbar metrics</strong>
       <br /><sub>Skin 00 (Default) in the bottom-right corner with real-time taskbar metrics.</sub>
     </td>
     <td align="center" width="50%">
-      <a href="./docs/screenshots/tooltip-hover-showcase.jpg">
-        <img src="./docs/screenshots/tooltip-hover-showcase.jpg" alt="MetricsMonitor — Dark hover tooltip over the widget or taskbar metrics" width="100%" />
+      <a href="./tooltip-hover-showcase.jpg">
+        <img src="./tooltip-hover-showcase.jpg" alt="MetricsMonitor — Dark hover tooltip over the widget or taskbar metrics" width="100%" />
       </a>
       <br /><strong>Dark hover tooltip (widget &amp; taskbar)</strong>
       <br /><sub>Full live summary on mouse hover with <code>#60CDFF</code> blue dot indicators.</sub>
