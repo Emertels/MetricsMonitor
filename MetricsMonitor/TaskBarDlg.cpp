@@ -233,10 +233,11 @@ void CTaskBarDlg::ShowInfo(CDC* pDC)
         CRect item_rect = m_item_rects[*iter];
         if (!item_rect.IsRectEmpty())
         {
+            int col_lbl_w = (iter->col_label_width > 0) ? iter->col_label_width : iter->item_width.label_width;
             if (iter->IsPlugin())
-                DrawPluginItem(draw, iter->PluginItem(), item_rect, iter->item_width.label_width, iter->is_double_line);
+                DrawPluginItem(draw, iter->PluginItem(), item_rect, col_lbl_w, iter->is_double_line);
             else
-                DrawDisplayItem(draw, iter->ItemType(), item_rect, iter->item_width.label_width, iter->is_double_line);
+                DrawDisplayItem(draw, iter->ItemType(), item_rect, col_lbl_w, iter->is_double_line);
         }
     }
 
@@ -269,8 +270,9 @@ void CTaskBarDlg::DrawDisplayItem(IDrawCommon& drawer, DisplayItem type, CRect r
     CRect rect_value{ rect };
     if (!vertical)
     {
+        int gap = (label_width > 0) ? DPI(4) : 0;
         rect_label.right = rect_label.left + label_width;
-        rect_value.left = rect_label.right;
+        rect_value.left = min(rect_value.right, rect_label.right + gap);
     }
     else if (label_width != 0)
     {
@@ -442,9 +444,10 @@ void CTaskBarDlg::DrawPluginItem(IDrawCommon& drawer, IPluginItem* item, CRect r
         {
             if (!vertical)
             {
+                int gap = DPI(4);
                 rect_label = rect_value = rect;
                 rect_label.right = rect_label.left + label_width;
-                rect_value.left = rect_label.right;
+                rect_value.left = min(rect_value.right, rect_label.right + gap);
             }
             else
             {
@@ -873,7 +876,8 @@ void CTaskBarDlg::CalculateWindowSize()
     auto last_window_width{ m_window_width };
     auto last_window_height{ m_window_height };
 
-    //Calculate total window width/height and rectangle area
+    //Calculate total window width/height and rectangle area with uniform mathematical column alignment
+    const int label_value_gap = DPI(4);
     if (IsTasksbarOnTopOrBottom())  //When the taskbar is at the top or bottom of the desktop
     {
         if (!horizontal_arrange)
@@ -884,54 +888,51 @@ void CTaskBarDlg::CalculateWindowSize()
         m_window_width = 0;
         if (theApp.m_taskbar_data.horizontal_arrange)   //When arranged horizontally
         {
-            CRect item_rect{};
-            int index = 0;
+            int item_space = DPI(theApp.m_taskbar_data.item_space);
+            int current_x = item_space;
             for (auto iter = m_item_widths.begin(); iter != m_item_widths.end(); ++iter)
             {
-                m_window_width += iter->item_width.TotalWidth();
-                if (index > 0)
-                    item_rect.MoveToX(item_rect.right + DPI(theApp.m_taskbar_data.item_space));
-                item_rect.right = item_rect.left + iter->item_width.TotalWidth();
-                item_rect.bottom = item_rect.top + m_window_height;
-                m_item_rects[*iter] = item_rect;
-                index++;
+                iter->is_double_line = false;
+                iter->col_label_width = iter->item_width.label_width;
+                int w = iter->item_width.TotalWidth(label_value_gap);
+                m_item_rects[*iter].SetRect(current_x, 0, current_x + w, m_window_height);
+                current_x += w + item_space;
             }
-            m_window_width += DPI(theApp.m_taskbar_data.item_space) * item_count;   //Add the spacing between each label
+            m_window_width = current_x;   // Symmetric left/right outer margins and inter-item gaps
         }
         else        //When not arranged horizontally, arrange in pairs of two
         {
-            int current_x = DPI(theApp.m_taskbar_data.item_space); // Initial X coordinate is the left margin
             int item_space = DPI(theApp.m_taskbar_data.item_space);
+            int current_x = item_space; // Left outer margin matches inter-column gap
 
             //Calculate vertical positions of top and bottom areas when grouped in pairs
             int item_height = m_window_height / 2;
             int y_pos_up = -DPI(theApp.m_taskbar_data.vertical_margin) / 2;
             int y_pos_down = y_pos_up + item_height + DPI(theApp.m_taskbar_data.vertical_margin);
 
-            int width0 = 0;
-            int max_width0 = 0;
             bool has_first_item = false;
-            auto first_iter = m_item_widths.end(); // Stores iterator to the first item of the current column for later width adjustment
+            auto first_iter = m_item_widths.end();
 
             for (auto iter = m_item_widths.begin(); iter != m_item_widths.end(); ++iter)
             {
                 if (iter->IsDoubleLineExclusive())
                 {
-                    // If there is a preceding unpaired single-row item, it is now forced into its own column and should span two rows
                     if (has_first_item)
                     {
-                        int col_width = max_width0; // When spanning two rows, use MaxWidth() for width
+                        // Solo unpaired item: stack value centered directly beneath label
+                        int col_width = first_iter->item_width.MaxWidth() + DPI(2);
                         m_item_rects[*first_iter].SetRect(current_x, 0, current_x + col_width, m_window_height);
                         first_iter->is_double_line = true;
+                        first_iter->col_label_width = first_iter->item_width.label_width;
 
                         current_x += col_width + item_space;
                         has_first_item = false;
                     }
 
-                    // Handle the current exclusive double-row item; place it in its own column spanning two rows
-                    int col_width = iter->item_width.MaxWidth();
+                    int col_width = iter->item_width.MaxWidth() + DPI(2);
                     m_item_rects[*iter].SetRect(current_x, 0, current_x + col_width, m_window_height);
                     iter->is_double_line = true;
+                    iter->col_label_width = iter->item_width.label_width;
 
                     current_x += col_width + item_space;
                 }
@@ -940,25 +941,21 @@ void CTaskBarDlg::CalculateWindowSize()
                     iter->is_double_line = false;
                     if (!has_first_item)
                     {
-                        // First item of the current column (upper half), occupying one row
-                        width0 = iter->item_width.TotalWidth();
-                        max_width0 = iter->item_width.MaxWidth();
-
                         first_iter = iter;
-                        // Temporarily set rect; right boundary will be adjusted to the column max width upon pairing or when the loop ends
-                        m_item_rects[*iter].SetRect(current_x, y_pos_up, current_x + width0, y_pos_up + item_height);
-
                         has_first_item = true;
                     }
                     else
                     {
-                        // Second item of the current column (lower half), occupying one row, forming a column with the first item
-                        int col_width = max(width0, iter->item_width.TotalWidth());
+                        // Paired 2-row column: share max label width and max value width with uniform gap
+                        int col_lbl_w = max(first_iter->item_width.label_width, iter->item_width.label_width);
+                        int col_val_w = max(first_iter->item_width.value_width, iter->item_width.value_width);
+                        int col_gap = (col_lbl_w > 0 && col_val_w > 0) ? label_value_gap : 0;
+                        int col_width = col_lbl_w + col_gap + col_val_w;
 
-                        // Adjust the right boundary of the first item so two items in the same column have the same width
-                        m_item_rects[*first_iter].right = current_x + col_width;
+                        first_iter->col_label_width = col_lbl_w;
+                        iter->col_label_width = col_lbl_w;
 
-                        // Set rectangular region of the second item
+                        m_item_rects[*first_iter].SetRect(current_x, y_pos_up, current_x + col_width, y_pos_up + item_height);
                         m_item_rects[*iter].SetRect(current_x, y_pos_down, current_x + col_width, y_pos_down + item_height);
 
                         current_x += col_width + item_space;
@@ -967,36 +964,43 @@ void CTaskBarDlg::CalculateWindowSize()
                 }
             }
 
-            // After the loop ends, if an unpaired single-row item remains (e.g., odd total count and last item is not double-row), place it in its own column spanning two rows
+            // Unpaired trailing single item (e.g. MEM: alone): stack value centered beneath label
             if (has_first_item)
             {
-                int col_width = max_width0; // When spanning two rows, use MaxWidth() for width
+                int col_width = first_iter->item_width.MaxWidth() + DPI(2);
                 m_item_rects[*first_iter].SetRect(current_x, 0, current_x + col_width, m_window_height);
                 first_iter->is_double_line = true;
+                first_iter->col_label_width = first_iter->item_width.label_width;
 
                 current_x += col_width + item_space;
             }
 
-            // Save total width
             m_window_width = current_x;
         }
     }
     else        //When the taskbar is on the left or right edge of the desktop
     {
-        m_window_width = 0;
+        int max_lbl_w = 0;
+        int max_val_w = 0;
+        for (const auto& it : m_item_widths)
+        {
+            if (!it.IsDoubleLineExclusive())
+            {
+                max_lbl_w = max(max_lbl_w, it.item_width.label_width);
+                max_val_w = max(max_val_w, it.item_width.value_width);
+            }
+        }
+        int shared_w = max_lbl_w + ((max_lbl_w > 0 && max_val_w > 0) ? label_value_gap : 0) + max_val_w;
+        m_window_width = shared_w;
         m_window_height = 0;
         CRect item_rect;
         for (auto iter = m_item_widths.begin(); iter != m_item_widths.end(); ++iter)
         {
-            //The maximum width among all tabs becomes the window width
-            if (m_window_width < iter->item_width.TotalWidth())
-                m_window_width = iter->item_width.TotalWidth();
-
-            int item_height = TASKBAR_WND_HEIGHT / 2;
+            iter->col_label_width = iter->IsDoubleLineExclusive() ? iter->item_width.label_width : max_lbl_w;
             if (iter->IsDoubleLineExclusive())
-                item_height = TASKBAR_WND_HEIGHT;
+                m_window_width = max(m_window_width, iter->item_width.MaxWidth() + DPI(2));
 
-            //Calculate rectangle area
+            int item_height = iter->IsDoubleLineExclusive() ? TASKBAR_WND_HEIGHT : (TASKBAR_WND_HEIGHT / 2);
             item_rect.top = m_window_height;
             item_rect.bottom = item_rect.top + item_height;
             int item_width = min(m_window_width, m_rcTaskbar.Width() - DPI(2));

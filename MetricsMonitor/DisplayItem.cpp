@@ -333,20 +333,26 @@ CString CommonDisplayItem::GetItemValueSampleText(bool is_main_window) const
             bool hide_unit{ theApp.m_taskbar_data.hide_unit && theApp.m_taskbar_data.speed_unit != SpeedUnit::AUTO };
             if (theApp.m_taskbar_data.speed_short_mode)
             {
+                // Match realistic formatted short-mode widths (e.g. "88.8 M/s" for 4 digits) instead of bloated "8888.M/s"
+                int dn = theApp.m_taskbar_data.digits_number;
+                wstring numSample = (dn <= 3) ? wstring((std::max)(1, dn), L'8')
+                    : (wstring(dn - 2, L'8') + L".8");
                 if (hide_unit)
-                    sample_str.Format(_T("%s."), digits.c_str());
+                    sample_str.Format(_T("%s"), numSample.c_str());
+                else if (theApp.m_taskbar_data.separate_value_unit_with_space)
+                    sample_str.Format(_T("%s M/s"), numSample.c_str());
                 else
-                    sample_str.Format(_T("%s.M/s"), digits.c_str());
+                    sample_str.Format(_T("%sM/s"), numSample.c_str());
             }
             else
             {
                 if (hide_unit)
                     sample_str.Format(_T("%s.8"), digits.c_str());
+                else if (theApp.m_taskbar_data.separate_value_unit_with_space)
+                    sample_str.Format(_T("%s.8 MB/s"), digits.c_str());
                 else
                     sample_str.Format(_T("%s.8MB/s"), digits.c_str());
             }
-            if (!hide_unit && theApp.m_taskbar_data.separate_value_unit_with_space)
-                sample_str += _T(' ');
             if (theApp.m_taskbar_data.speed_short_mode && !theApp.m_taskbar_data.unit_byte && !theApp.m_taskbar_data.hide_unit)
                 sample_str += _T('b');
         }

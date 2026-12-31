@@ -112,9 +112,11 @@ protected:
         int label_width{};      //Label section width
         int value_width{};      //Width of the value portion
 
-        int TotalWidth() const  //Total width
+        int TotalWidth(int label_value_gap = 0) const  // Total width with uniform gap between label and value
         {
-            return label_width + value_width;
+            return (label_width > 0 && value_width > 0)
+                ? (label_width + label_value_gap + value_width)
+                : (label_width + value_width);
         }
 
         int MaxWidth() const	//Maximum width
@@ -126,7 +128,8 @@ protected:
     struct ItemWidthInfo : public CommonDisplayItem
     {
         ItemWidth item_width;
-        bool is_double_line{};  //Whether an item spans two lines
+        int col_label_width{};  // Shared label width for all rows in the same column so values align vertically
+        bool is_double_line{};  // Whether an item spans two lines (solo label stacked above centered value)
 
         ItemWidthInfo()
         {}

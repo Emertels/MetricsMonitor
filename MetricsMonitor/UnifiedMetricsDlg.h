@@ -1258,10 +1258,11 @@ namespace UnifiedMetricsDlg
         ::DeleteDC(memDC);
     }
 
-    inline bool HandleGridKey(State& st, WPARAM wParam)
+    inline bool HandleGridKey(State& st, WPARAM wParam, LPARAM lParam = 0)
     {
         int n = static_cast<int>(st.items.size());
-        const bool altDown = (::GetKeyState(VK_MENU) & 0x8000) != 0;
+        // Alt+Arrow arrives as WM_SYSKEYDOWN with bit 29 set in lParam
+        const bool altDown = ((::GetKeyState(VK_MENU) & 0x8000) != 0) || ((lParam & (1L << 29)) != 0);
         if (altDown && wParam == VK_UP)
         {
             MoveSelectedRow(st, -1);
@@ -1442,7 +1443,8 @@ namespace UnifiedMetricsDlg
             }
             break;
         case WM_KEYDOWN:
-            if (st && HandleGridKey(*st, wParam))
+        case WM_SYSKEYDOWN:
+            if (st && HandleGridKey(*st, wParam, lParam))
                 return 0;
             break;
         }
@@ -1905,7 +1907,8 @@ namespace UnifiedMetricsDlg
             }
             break;
         case WM_KEYDOWN:
-            if (st && HandleGridKey(*st, wParam))
+        case WM_SYSKEYDOWN:
+            if (st && HandleGridKey(*st, wParam, lParam))
                 return 0;
             if (wParam == VK_ESCAPE) { ::DestroyWindow(hWnd); return 0; }
             break;
