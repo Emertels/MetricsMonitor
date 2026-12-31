@@ -296,10 +296,10 @@ void CTaskBarSettingsDlg::PostResizeLayout()
     int grpInnerL = leftX + innerPadX;
     int grpInnerR = rightLimit - innerPadX;
     int grpInnerW = grpInnerR - grpInnerL;
-    int grpTopPad = S(20);
-    int grpBotPad = S(10);
-    int grpGap = S(8);
-    int rowGap = S(6);
+    int grpTopPad = S(18);
+    int grpBotPad = S(8);
+    int grpGap = S(6);
+    int rowGap = S(5);
     int chkH = S(20);
     int lblH = S(18);
     int ctrlH = S(23);
@@ -332,7 +332,7 @@ void CTaskBarSettingsDlg::PostResizeLayout()
     };
 
     // Deterministic top-to-bottom layout starting from scroll offset (zero cumulative drift!)
-    int y = S(8) - m_last_pos;
+    int y = S(4) - m_last_pos;
 
     // ------------------------------------------------------------------
     // 1. Barra de Tarefas
@@ -368,14 +368,20 @@ void CTaskBarSettingsDlg::PostResizeLayout()
 
         place(hDblLbl, grpInnerL, cy + (ctrlH - lblH) / 2, sharedLblW, lblH);
         place(hDblCmb, fieldX, cy, fieldW, ctrlH);
-        cy += ctrlH + rowGap;
-
-        int browseW = (std::min)(S(120), (std::max)(S(72), measW(hBrowse) + S(20)));
-        int exeW = (std::max)(S(80), grpInnerR - fieldX - browseW - S(6));
-        place(hExeLbl, grpInnerL, cy + (ctrlH - lblH) / 2, sharedLblW, lblH);
-        place(hExeEdit, fieldX, cy, exeW, ctrlH);
-        place(hBrowse, fieldX + exeW + S(6), cy, browseW, btnH);
-        cy += btnH + grpBotPad;
+        if (m_data.double_click_action == DoubleClickAction::SEPCIFIC_APP)
+        {
+            cy += ctrlH + rowGap;
+            int browseW = (std::min)(S(120), (std::max)(S(72), measW(hBrowse) + S(20)));
+            int exeW = (std::max)(S(80), grpInnerR - fieldX - browseW - S(6));
+            place(hExeLbl, grpInnerL, cy + (ctrlH - lblH) / 2, sharedLblW, lblH);
+            place(hExeEdit, fieldX, cy, exeW, ctrlH);
+            place(hBrowse, fieldX + exeW + S(6), cy, browseW, btnH);
+            cy += btnH + grpBotPad;
+        }
+        else
+        {
+            cy += ctrlH + grpBotPad;
+        }
 
         place(m_grp_taskbar, leftX, grpTop, totalW, cy - grpTop);
         y = cy + grpGap;
@@ -728,7 +734,7 @@ void CTaskBarSettingsDlg::PostResizeLayout()
         y = cy;
     }
 
-    m_desired_height = y + m_last_pos + S(12);
+    m_desired_height = y + m_last_pos + S(8);
     Invalidate(FALSE);
 }
 
@@ -1483,6 +1489,9 @@ void CTaskBarSettingsDlg::OnCbnSelchangeDoubleClickCombo()
     // TODO: Add control notification handler code here
     m_data.double_click_action = static_cast<DoubleClickAction>(m_double_click_combo.GetCurSel());
     EnableControl();
+    PostResizeLayout();
+    SetScrollbarInfo(m_last_page, m_desired_height);
+    Invalidate(TRUE);
 }
 
 

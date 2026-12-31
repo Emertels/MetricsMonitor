@@ -2365,8 +2365,8 @@ namespace DarkMode
             {
                 if (hasV)
                 {
-                    // Cover full native vertical scrollbar height (including ^ arrow), while starting the pill cleanly below headerH
-                    RECT rcV{ rcList.right - border - vW, rcList.top + border, rcList.right - border, rcList.bottom - border };
+                    // Cover full native vertical scrollbar height + its 1px left dark seam so zero leftover line shows beside ThinScroll
+                    RECT rcV{ rcList.right - border - vW - 1, rcList.top + border, rcList.right - border, rcList.bottom - border };
                     if (rcV.bottom > rcV.top && rcV.right > rcV.left)
                     {
                         const bool needZ = (::GetWindow(ls->hVBar, GW_HWNDPREV) != nullptr);
