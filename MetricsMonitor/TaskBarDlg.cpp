@@ -1168,8 +1168,8 @@ BOOL CTaskBarDlg::OnInitDialog()
 
     SetBackgroundColor(theApp.m_taskbar_data.back_color);
 
-    //Initialize tooltip
-    if (IsWindow(GetSafeHwnd()) && m_tool_tips.Create(this, TTS_ALWAYSTIP) && IsWindow(m_tool_tips.GetSafeHwnd()))
+    //Initialize tooltip (disable fade/animate so custom hover tooltip opacity is applied immediately)
+    if (IsWindow(GetSafeHwnd()) && m_tool_tips.Create(this, TTS_ALWAYSTIP | TTS_NOFADE | TTS_NOANIMATE) && IsWindow(m_tool_tips.GetSafeHwnd()))
     {
         DarkMode::ApplyToTooltip(m_tool_tips.GetSafeHwnd(), 3500, m_hWnd);
         DarkMode::SetTooltipOpacity(m_tool_tips.GetSafeHwnd(), theApp.m_taskbar_data.tooltip_opacity);

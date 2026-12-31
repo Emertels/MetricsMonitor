@@ -2857,12 +2857,41 @@ namespace DarkMode
             HWND hOwner{ nullptr };
             bool timerArmed{ false };
             bool mutedUntilLeave{ false };
+            int opacityPct{ 100 };
         };
 
         inline std::map<HWND, AutoPopTipState>& GetAutoPopTipStates()
         {
             static std::map<HWND, AutoPopTipState> s_states;
             return s_states;
+        }
+
+        inline void ApplyStoredTooltipAlpha(HWND hTip, int opacityPct)
+        {
+            if (hTip == nullptr || !::IsWindow(hTip))
+                return;
+            int clamped = (std::max)(10, (std::min)(100, opacityPct));
+            LONG_PTR exStyle = ::GetWindowLongPtrW(hTip, GWL_EXSTYLE);
+            if (clamped >= 100)
+            {
+                if (exStyle & WS_EX_LAYERED)
+                {
+                    ::SetLayeredWindowAttributes(hTip, 0, 255, LWA_ALPHA);
+                    ::SetWindowLongPtrW(hTip, GWL_EXSTYLE, exStyle & ~WS_EX_LAYERED);
+                }
+                return;
+            }
+            if (!(exStyle & WS_EX_LAYERED))
+                ::SetWindowLongPtrW(hTip, GWL_EXSTYLE, exStyle | WS_EX_LAYERED);
+            BYTE target = static_cast<BYTE>(std::lround(static_cast<double>(clamped) * 255.0 / 100.0));
+            BYTE curAlpha = 255;
+            DWORD curFlags = 0;
+            if (!::GetLayeredWindowAttributes(hTip, nullptr, &curAlpha, &curFlags)
+                || !(curFlags & LWA_ALPHA)
+                || curAlpha != target)
+            {
+                ::SetLayeredWindowAttributes(hTip, 0, target, LWA_ALPHA);
+            }
         }
     }
 
@@ -3102,10 +3131,22 @@ namespace DarkMode
                     ::DeleteDC(memDC);
                 }
                 ::EndPaint(hWnd, &ps);
+                {
+                    auto itOp = Detail::GetAutoPopTipStates().find(hWnd);
+                    if (itOp != Detail::GetAutoPopTipStates().end() && itOp->second.opacityPct < 100)
+                        Detail::ApplyStoredTooltipAlpha(hWnd, itOp->second.opacityPct);
+                }
                 return 0;
             }
         }
         LRESULT res = ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        // Re-enforce custom tooltip opacity whenever comctl32 shows, repositions, paints, or ticks fade timers
+        if (uMsg == WM_SHOWWINDOW || uMsg == WM_WINDOWPOSCHANGED || uMsg == WM_PAINT || uMsg == WM_ERASEBKGND || uMsg == WM_TIMER || uMsg == WM_NCPAINT)
+        {
+            auto itOp = Detail::GetAutoPopTipStates().find(hWnd);
+            if (itOp != Detail::GetAutoPopTipStates().end() && itOp->second.opacityPct < 100)
+                Detail::ApplyStoredTooltipAlpha(hWnd, itOp->second.opacityPct);
+        }
         if (uMsg == WM_NCPAINT || uMsg == WM_PAINT)
         {
             // Replace harsh white classic tooltip frame with subtle #464646 border matching dark mode UI
@@ -3132,6 +3173,10 @@ namespace DarkMode
         if (hTip == nullptr || !::IsWindow(hTip))
             return;
         AllowDarkModeForWnd(hTip);
+        // Disable comctl32 tooltip fade/slide animations so custom LWA_ALPHA opacity is never overwritten back to 255
+        LONG_PTR tipStyle = ::GetWindowLongPtrW(hTip, GWL_STYLE);
+        if ((tipStyle & (TTS_NOFADE | TTS_NOANIMATE)) != (TTS_NOFADE | TTS_NOANIMATE))
+            ::SetWindowLongPtrW(hTip, GWL_STYLE, tipStyle | TTS_NOFADE | TTS_NOANIMATE);
         // Disable visual styles so TTM_SETTIPBKCOLOR/TTM_SETTIPTEXTCOLOR are always honored across all Windows builds
         ::SetWindowTheme(hTip, L"", L"");
         ::SendMessageW(hTip, TTM_SETTIPBKCOLOR, static_cast<WPARAM>(BG_COLOR), 0);
@@ -3156,20 +3201,14 @@ namespace DarkMode
         if (hTip == nullptr || !::IsWindow(hTip))
             return;
         int clamped = (std::max)(10, (std::min)(100, opacityPct));
-        LONG_PTR exStyle = ::GetWindowLongPtrW(hTip, GWL_EXSTYLE);
-        if (clamped >= 100)
-        {
-            if (exStyle & WS_EX_LAYERED)
-            {
-                ::SetLayeredWindowAttributes(hTip, 0, 255, LWA_ALPHA);
-                ::SetWindowLongPtrW(hTip, GWL_EXSTYLE, exStyle & ~WS_EX_LAYERED);
-            }
-            return;
-        }
-        if (!(exStyle & WS_EX_LAYERED))
-            ::SetWindowLongPtrW(hTip, GWL_EXSTYLE, exStyle | WS_EX_LAYERED);
-        BYTE alpha = static_cast<BYTE>(std::lround(static_cast<double>(clamped) * 255.0 / 100.0));
-        ::SetLayeredWindowAttributes(hTip, 0, alpha, LWA_ALPHA);
+        auto& st = Detail::GetAutoPopTipStates()[hTip];
+        st.opacityPct = clamped;
+        LONG_PTR tipStyle = ::GetWindowLongPtrW(hTip, GWL_STYLE);
+        if ((tipStyle & (TTS_NOFADE | TTS_NOANIMATE)) != (TTS_NOFADE | TTS_NOANIMATE))
+            ::SetWindowLongPtrW(hTip, GWL_STYLE, tipStyle | TTS_NOFADE | TTS_NOANIMATE);
+        Detail::ApplyStoredTooltipAlpha(hTip, clamped);
+        if (::IsWindowVisible(hTip))
+            ::RedrawWindow(hTip, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW | RDW_FRAME);
     }
 
     inline SIZE MeasurePopupMenuSize(HMENU hMenu, HWND hWnd)

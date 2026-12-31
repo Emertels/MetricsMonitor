@@ -1564,8 +1564,8 @@ BOOL CMetricsMonitorDlg::OnInitDialog()
     //Get startup time
     GetLocalTime(&m_start_time);
 
-    //Initialize tooltip
-    m_tool_tips.Create(this, TTS_ALWAYSTIP);
+    //Initialize tooltip (disable fade/animate so custom hover tooltip opacity is applied immediately)
+    m_tool_tips.Create(this, TTS_ALWAYSTIP | TTS_NOFADE | TTS_NOANIMATE);
     DarkMode::ApplyToTooltip(m_tool_tips.GetSafeHwnd(), 3500, m_hWnd);
     DarkMode::SetTooltipOpacity(m_tool_tips.GetSafeHwnd(), theApp.m_cfg_data.m_widget_tooltip_opacity);
     m_tool_tips.SetMaxTipWidth(600);
