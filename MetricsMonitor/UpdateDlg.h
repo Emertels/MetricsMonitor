@@ -1676,8 +1676,10 @@ namespace UpdateDlg
                         ::SendMessageW(stCur->hNotes, EM_SCROLLCARET, 0, 0);
                         Detail::SyncNotesScroll(hExisting, stCur);
                     }
+                    Detail::Layout(hExisting, stCur);
                     Detail::SyncButtons(hExisting, stCur);
-                    ::InvalidateRect(hExisting, nullptr, FALSE);
+                    Detail::SyncNotesScroll(hExisting, stCur);
+                    ::InvalidateRect(hExisting, nullptr, TRUE);
                 }
             }
             ::ShowWindow(hExisting, SW_RESTORE);

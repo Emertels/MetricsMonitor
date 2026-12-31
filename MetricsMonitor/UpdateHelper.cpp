@@ -67,7 +67,7 @@ namespace
 
         std::wstring headers = L"Accept: ";
         headers += (accept && accept[0]) ? accept : L"*/*";
-        headers += L"\r\n";
+        headers += L"\r\nCache-Control: no-cache\r\nPragma: no-cache\r\n";
 
         DWORD flags = INTERNET_FLAG_RELOAD | INTERNET_FLAG_NO_CACHE_WRITE | INTERNET_FLAG_SECURE | INTERNET_FLAG_PRAGMA_NOCACHE;
         HINTERNET hUrl = ::InternetOpenUrlW(hInet, url, headers.c_str(), static_cast<DWORD>(headers.size()), flags, 0);
@@ -408,8 +408,12 @@ bool CUpdateHelper::CheckViaGitHubReleasesApi()
 {
     DWORD status_code = 0;
     std::string body_utf8;
+    // Append timestamp cache-buster so GitHub Fastly CDN (max-age=60) and proxies never serve a stale release
+    wchar_t api_url[160]{};
+    swprintf_s(api_url, L"https://api.github.com/repos/Emertels/MetricsMonitor/releases/latest?_=%llu",
+        static_cast<unsigned long long>(::GetTickCount64()));
     bool ok = HttpGetRawUtf8(
-        L"https://api.github.com/repos/Emertels/MetricsMonitor/releases/latest",
+        api_url,
         L"application/vnd.github+json",
         status_code,
         body_utf8);

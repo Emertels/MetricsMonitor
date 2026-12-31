@@ -89,10 +89,10 @@ namespace LocalizedExtras
     {
         const std::wstring bcp = CurrentBcp47();
         if (bcp == L"pt-BR")
-            return L"\u2022 Clique com o botão direito no widget ou na bandeja para abrir Opções, Skins, Histórico e Detalhes.\r\n"
+            return L"\u2022 Clique com o botão direito no Widget ou na bandeja para abrir Opções, Skins, Histórico e Detalhes.\r\n"
                    L"\u2022 Todas as alterações e os 21 idiomas são salvos e aplicados em tempo real, sem reiniciar.\r\n"
-                   L"\u2022 Arraste o widget livremente ou use Travar posição do widget e Ignorar cliques do mouse.\r\n"
-                   L"\u2022 Ajuste a Opacidade do widget (10%–100%) e restaure a posição no canto em Widget Área de Trabalho.\r\n"
+                   L"\u2022 Arraste o Widget livremente ou use Travar posição do Widget e Ignorar cliques do mouse.\r\n"
+                   L"\u2022 Ajuste a Opacidade do Widget (10%–100%) e restaure a posição no canto em Widget Área de Trabalho.\r\n"
                    L"\u2022 Ative Mostrar mais informações e Abreviar nomes das métricas direto na aba Widget Área de Trabalho.\r\n"
                    L"\u2022 Escolha Canto padrão e Margem (0,5–2,5 cm; padrão 1,5 cm) em Widget Área de Trabalho → Outras Funções.\r\n"
                    L"\u2022 Use o seletor de fonte escuro nativo: até 50 no Widget (escala automática) e até 15 na Barra de Tarefas.\r\n"
@@ -100,7 +100,7 @@ namespace LocalizedExtras
                    L"\u2022 Dê dois cliques no valor (ou F2) para renomear; use Abreviar, Negrito, Mover para Cima/Baixo ou Alt+Seta.\r\n"
                    L"\u2022 Clique em uma cor para editar com prévia em tempo real e 3 piscadas da cor vizinha.\r\n"
                    L"\u2022 Restaurar Padrão recupera as cores originais da skin; Restaurar Estado Anterior desfaz a restauração.\r\n"
-                   L"\u2022 Passe o mouse sobre opções, widget ou ícone da bandeja para ver tooltips escuros em tempo real.\r\n"
+                   L"\u2022 Passe o mouse sobre opções, Widget ou ícone da bandeja para ver tooltips escuros em tempo real.\r\n"
                    L"\u2022 Em Trocar Skin, alterne automaticamente pelo tema do Windows ou pelo horário desejado.\r\n"
                    L"\u2022 Crie ou adicione temas personalizados (.ini / .xml) dentro da pasta skins\\.\r\n"
                    L"\u2022 O seletor Idiomas: fica no topo de Configurações Gerais → Configurações do Aplicativo.\r\n"
@@ -112,7 +112,7 @@ namespace LocalizedExtras
                    L"\u2022 O atualizador baixa direto do GitHub com barra azul %, valida SHA-256 e fecha/substitui os arquivos sozinho.\r\n"
                    L"\u2022 Mesmo atualizado, você pode marcar Forçar atualização para reinstalar o programa preservando seus dados.\r\n"
                    L"\u2022 Use Selecionar Conexões de Rede para monitorar apenas o adaptador ativo (Wi-Fi ou cabo).\r\n"
-                   L"\u2022 Configure o clique duplo no widget ou barra (Detalhes, Histórico, Gerenciador ou app próprio).\r\n"
+                   L"\u2022 Configure o clique duplo no Widget ou barra (Detalhes, Histórico, Gerenciador ou app próprio).\r\n"
                    L"\u2022 Em Métricas Barra de Tarefas, ative Organização horizontal, Alinhar valores ou Gráfico de uso.\r\n"
                    L"\u2022 A renderização Direct2D exige Fundo transparente ativo e cor automática de fundo desmarcada.\r\n"
                    L"\u2022 Consulte consumo diário/mensal em Histórico de Tráfego e IPs/taxas em Detalhes da Conexão.\r\n"
@@ -120,10 +120,10 @@ namespace LocalizedExtras
                    L"\u2022 Adicione plugins (.dll) em plugins\\; suas configurações entram automaticamente no backup.\r\n"
                    L"\u2022 Sensores usam LibreHardwareMonitor 0.9.6.0; o driver assinado opcional PawnIO amplia leitura de CPU/placa-mãe.";
         if (bcp == L"pt-PT")
-            return L"\u2022 Clique com o botão direito no widget ou na área de notificação para abrir Opções, Temas, Histórico e Detalhes.\r\n"
+            return L"\u2022 Clique com o botão direito no Widget ou na área de notificação para abrir Opções, Temas, Histórico e Detalhes.\r\n"
                    L"\u2022 Todas as definições e os 21 idiomas são guardados e aplicados em tempo real, sem reiniciar.\r\n"
-                   L"\u2022 Arraste o widget livremente ou ative Travar posição do widget e Ignorar cliques do rato.\r\n"
-                   L"\u2022 Ajuste a Opacidade do widget (10%–100%) e reponha a posição no canto em Widget Ambiente de Trabalho.\r\n"
+                   L"\u2022 Arraste o Widget livremente ou ative Travar posição do Widget e Ignorar cliques do rato.\r\n"
+                   L"\u2022 Ajuste a Opacidade do Widget (10%–100%) e reponha a posição no canto em Widget Ambiente de Trabalho.\r\n"
                    L"\u2022 Ative Mostrar mais informações e Abreviar nomes das métricas no separador Widget Ambiente de Trabalho.\r\n"
                    L"\u2022 Escolha Canto padrão e Margem (0,5–2,5 cm; predefinição 1,5 cm) em Outras Funções do Widget.\r\n"
                    L"\u2022 Utilize o seletor de tipo de letra escuro nativo: até 50 no Widget (escala automática) e até 15 na Barra.\r\n"
@@ -131,7 +131,7 @@ namespace LocalizedExtras
                    L"\u2022 Dê dois cliques no valor (ou F2) para renomear; use Abreviar, Negrito, Mover para Cima/Baixo ou Alt+Seta.\r\n"
                    L"\u2022 Clique numa cor para editar com pré-visualização em tempo real e 3 piscadas da cor vizinha.\r\n"
                    L"\u2022 Repor Predefinição recupera as cores originais do tema; Repor Estado Anterior desfaz a reposição.\r\n"
-                   L"\u2022 Passe o rato sobre opções, widget ou ícone da bandeja para ver dicas escuras em tempo real.\r\n"
+                   L"\u2022 Passe o rato sobre opções, Widget ou ícone da bandeja para ver dicas escuras em tempo real.\r\n"
                    L"\u2022 Em Mudar Tema, alterne automaticamente pelo tema do Windows ou pelo horário desejado.\r\n"
                    L"\u2022 Adicione ou crie temas personalizados (.ini / .xml) dentro da pasta skins\\.\r\n"
                    L"\u2022 O seletor Idiomas: está no topo de Definições Gerais → Definições da Aplicação.\r\n"
@@ -143,7 +143,7 @@ namespace LocalizedExtras
                    L"\u2022 O atualizador transfere direto do GitHub com barra azul %, valida SHA-256 e substitui os ficheiros.\r\n"
                    L"\u2022 Mesmo atualizado, pode marcar Forçar atualização para reinstalar preservando os seus dados.\r\n"
                    L"\u2022 Use Selecionar Ligações de Rede para monitorizar apenas o adaptador ativo (Wi-Fi ou cabo).\r\n"
-                   L"\u2022 Configure o duplo clique no widget ou barra (Detalhes, Histórico ou aplicação própria).\r\n"
+                   L"\u2022 Configure o duplo clique no Widget ou barra (Detalhes, Histórico ou aplicação própria).\r\n"
                    L"\u2022 Em Métricas Barra de Tarefas, ative Organização horizontal, Alinhar valores ou Gráfico de uso.\r\n"
                    L"\u2022 A renderização Direct2D exige Fundo transparente ativo e cor automática de fundo desmarcada.\r\n"
                    L"\u2022 Consulte o consumo em Histórico de Tráfego e IPs/velocidades em Detalhes da Ligação.\r\n"
@@ -151,9 +151,9 @@ namespace LocalizedExtras
                    L"\u2022 Adicione plugins (.dll) em plugins\\; as configurações entram automaticamente na cópia de segurança.\r\n"
                    L"\u2022 Sensores usam LibreHardwareMonitor 0.9.6.0; o controlador assinado opcional PawnIO amplia a leitura.";
         if (bcp.rfind(L"es", 0) == 0)
-            return L"\u2022 Clic derecho en el widget o la bandeja para abrir Opciones, Temas, Historial y Detalles.\r\n"
+            return L"\u2022 Clic derecho en el Widget o la bandeja para abrir Opciones, Temas, Historial y Detalles.\r\n"
                    L"\u2022 Todos los ajustes y 21 idiomas se guardan y aplican en tiempo real, sin reiniciar.\r\n"
-                   L"\u2022 Arrastra el widget libremente o activa Bloquear posición e Ignorar clics del ratón.\r\n"
+                   L"\u2022 Arrastra el Widget libremente o activa Bloquear posición e Ignorar clics del ratón.\r\n"
                    L"\u2022 Ajusta la opacidad (10%–100%) y restaura la esquina desde la pestaña Widget.\r\n"
                    L"\u2022 Activa Mostrar más información y Abreviar nombres directamente en la pestaña Widget.\r\n"
                    L"\u2022 Elige Esquina predeterminada y Margen (0,5–2,5 cm; 1,5 cm por defecto) en Otras funciones del Widget.\r\n"
@@ -162,7 +162,7 @@ namespace LocalizedExtras
                    L"\u2022 Doble clic en el valor (o F2) para renombrar; usa Abreviar, Negrita, Subir/Bajar o Alt+Flecha.\r\n"
                    L"\u2022 Haz clic en un color para editarlo con vista previa en vivo y 3 parpadeos del color vecino.\r\n"
                    L"\u2022 Restaurar recupera los colores originales del tema; Restaurar estado anterior deshace el cambio.\r\n"
-                   L"\u2022 Pasa el cursor por controles, widget o icono de bandeja para ver tooltips oscuros en vivo.\r\n"
+                   L"\u2022 Pasa el cursor por controles, Widget o icono de bandeja para ver tooltips oscuros en vivo.\r\n"
                    L"\u2022 En Cambiar tema, alterna automáticamente según el tema de Windows o el horario elegido.\r\n"
                    L"\u2022 Añade temas personalizados (.ini / .xml) dentro de la carpeta skins\\.\r\n"
                    L"\u2022 El selector Idiomas: está arriba en Configuración general → Configuración de la aplicación.\r\n"
@@ -174,7 +174,7 @@ namespace LocalizedExtras
                    L"\u2022 El actualizador descarga desde GitHub con barra azul %, verifica SHA-256 y reemplaza los archivos.\r\n"
                    L"\u2022 Incluso actualizado, marca Forzar actualización para reinstalar conservando tus datos.\r\n"
                    L"\u2022 Usa Seleccionar conexiones de red para vigilar solo el adaptador activo (Wi-Fi o cable).\r\n"
-                   L"\u2022 Configura el doble clic en widget o barra (Detalles, Historial o aplicación propia).\r\n"
+                   L"\u2022 Configura el doble clic en Widget o barra (Detalles, Historial o aplicación propia).\r\n"
                    L"\u2022 En Métricas de barra activa Disposición horizontal, Alinear valores o Gráfico de uso.\r\n"
                    L"\u2022 Direct2D requiere Fondo transparente activo y color automático de fondo desactivado.\r\n"
                    L"\u2022 Consulta consumo diario/mensual en Historial e IPs/tasas en Detalles de conexión.\r\n"
@@ -182,10 +182,10 @@ namespace LocalizedExtras
                    L"\u2022 Añade plugins (.dll) en plugins\\; sus ajustes se incluyen automáticamente en el respaldo.\r\n"
                    L"\u2022 Sensores con LibreHardwareMonitor 0.9.6.0; controlador firmado opcional PawnIO para CPU/placa base.";
         if (bcp.rfind(L"fr", 0) == 0)
-            return L"\u2022 Clic droit sur le widget ou la zone de notification pour Options, Thèmes, Historique et Détails.\r\n"
+            return L"\u2022 Clic droit sur le Widget ou la zone de notification pour Options, Thèmes, Historique et Détails.\r\n"
                    L"\u2022 Tous les réglages et 21 langues s'appliquent en temps réel sans redémarrage.\r\n"
-                   L"\u2022 Déplacez librement le widget ou activez Verrouiller la position et Ignorer les clics.\r\n"
-                   L"\u2022 Réglez l'opacité (10%–100%) et replacez le widget dans le coin depuis l'onglet Widget.\r\n"
+                   L"\u2022 Déplacez librement le Widget ou activez Verrouiller la position et Ignorer les clics.\r\n"
+                   L"\u2022 Réglez l'opacité (10%–100%) et replacez le Widget dans le coin depuis l'onglet Widget.\r\n"
                    L"\u2022 Activez Plus d'infos et Abréger les noms directement dans l'onglet Widget.\r\n"
                    L"\u2022 Choisissez Coin par défaut et Marge (0,5–2,5 cm ; 1,5 cm par défaut) dans Autres fonctions du Widget.\r\n"
                    L"\u2022 Sélecteur de polices sombre natif : jusqu'à 50 (Widget, échelle auto) et 15 (Barre des tâches).\r\n"
@@ -193,7 +193,7 @@ namespace LocalizedExtras
                    L"\u2022 Double-cliquez la valeur (ou F2) pour renommer ; utilisez Abréger, Gras, Monter/Descendre ou Alt+Flèche.\r\n"
                    L"\u2022 Cliquez une couleur pour l'éditer avec aperçu en direct et 3 clignotements de la couleur voisine.\r\n"
                    L"\u2022 Réinitialiser restaure les couleurs du thème ; État précédent annule la réinitialisation.\r\n"
-                   L"\u2022 Survolez options, widget ou icône système pour des infobulles sombres en direct.\r\n"
+                   L"\u2022 Survolez options, Widget ou icône système pour des infobulles sombres en direct.\r\n"
                    L"\u2022 Dans Changer de thème, basculez selon le thème Windows ou l'horaire souhaité.\r\n"
                    L"\u2022 Ajoutez vos thèmes personnalisés (.ini / .xml) dans le dossier skins\\.\r\n"
                    L"\u2022 Le sélecteur Langues : est en haut de Paramètres généraux → Paramètres de l'application.\r\n"
@@ -244,9 +244,9 @@ namespace LocalizedExtras
                    L"\u2022 Plugins (.dll) in plugins\\ ablegen; Konfigurationen werden automatisch mitgesichert.\r\n"
                    L"\u2022 Sensoren über LibreHardwareMonitor 0.9.6.0; optionales signiertes PawnIO verfügbar.";
         if (bcp.rfind(L"it", 0) == 0)
-            return L"\u2022 Clic destro sul widget o nell'area di notifica per Opzioni, Temi, Cronologia e Dettagli.\r\n"
+            return L"\u2022 Clic destro sul Widget o nell'area di notifica per Opzioni, Temi, Cronologia e Dettagli.\r\n"
                    L"\u2022 Tutte le impostazioni e le 21 lingue si applicano in tempo reale senza riavviare.\r\n"
-                   L"\u2022 Trascina liberamente il widget o attiva Blocca posizione e Ignora clic del mouse.\r\n"
+                   L"\u2022 Trascina liberamente il Widget o attiva Blocca posizione e Ignora clic del mouse.\r\n"
                    L"\u2022 Regola opacità (10%–100%) e ripristina l'angolo predefinito nella scheda Widget.\r\n"
                    L"\u2022 Attiva Mostra più info e Abbrevia nomi direttamente nella scheda Widget.\r\n"
                    L"\u2022 Scegli Angolo predefinito e Margine (0,5–2,5 cm; 1,5 cm predefinito) nel Widget.\r\n"
@@ -255,7 +255,7 @@ namespace LocalizedExtras
                    L"\u2022 Doppio clic sul valore (o F2) per rinominare; usa Abbrevia, Grassetto, Su/Giù o Alt+Freccia.\r\n"
                    L"\u2022 Clic su un colore per anteprima in tempo reale e 3 lampeggi del colore vicino.\r\n"
                    L"\u2022 Ripristina recupera i colori originali della skin; Stato precedente annulla il ripristino.\r\n"
-                   L"\u2022 Passa il mouse su controlli, widget o icona di notifica per tooltip scuri live.\r\n"
+                   L"\u2022 Passa il mouse su controlli, Widget o icona di notifica per tooltip scuri live.\r\n"
                    L"\u2022 In Cambia tema passa automaticamente per tema Windows o orario scelto.\r\n"
                    L"\u2022 Aggiungi temi personalizzati (.ini / .xml) nella cartella skins\\.\r\n"
                    L"\u2022 Il menu Lingue: si trova in cima a Impostazioni generali → Applicazione.\r\n"
@@ -275,9 +275,9 @@ namespace LocalizedExtras
                    L"\u2022 Aggiungi plugin (.dll) in plugins\\; le relative impostazioni entrano nel backup.\r\n"
                    L"\u2022 Sensori LibreHardwareMonitor 0.9.6.0; driver firmato opzionale PawnIO per CPU/mobo.";
         if (bcp.rfind(L"nl", 0) == 0)
-            return L"\u2022 Rechtsklik op de widget of het systeemvak voor Opties, Thema's, Geschiedenis en Details.\r\n"
+            return L"\u2022 Rechtsklik op de Widget of het systeemvak voor Opties, Thema's, Geschiedenis en Details.\r\n"
                    L"\u2022 Alle instellingen en 21 talen gelden direct zonder herstart.\r\n"
-                   L"\u2022 Sleep de widget vrij of gebruik Positie vergrendelen en Muisklikken negeren.\r\n"
+                   L"\u2022 Sleep de Widget vrij of gebruik Positie vergrendelen en Muisklikken negeren.\r\n"
                    L"\u2022 Stel dekking (10%–100%) in en herstel de hoekpositie op het tabblad Widget.\r\n"
                    L"\u2022 Schakel Meer info tonen en Namen afkorten direct op het tabblad Widget in.\r\n"
                    L"\u2022 Kies Standaardhoek en Marge (0,5–2,5 cm; standaard 1,5 cm) bij Widget → Overige functies.\r\n"
@@ -286,7 +286,7 @@ namespace LocalizedExtras
                    L"\u2022 Dubbelklik op waarde (of F2) om te hernoemen; gebruik Afkorten, Vet, Omhoog/Omlaag of Alt+Pijl.\r\n"
                    L"\u2022 Klik op een kleur voor live voorbeeld en 3x knipperen van de buurkleur.\r\n"
                    L"\u2022 Standaard herstelt skinkleuren; Vorige staat maakt het herstel ongedaan.\r\n"
-                   L"\u2022 Donkere live tooltips verschijnen boven opties, widget en systeemvak.\r\n"
+                   L"\u2022 Donkere live tooltips verschijnen boven opties, Widget en systeemvak.\r\n"
                    L"\u2022 In Thema wijzigen schakel je via Windows-thema of gekozen tijdstip.\r\n"
                    L"\u2022 Plaats eigen thema's (.ini / .xml) in de map skins\\.\r\n"
                    L"\u2022 Het keuzemenu Talen: staat bovenaan in Algemene instellingen.\r\n"
@@ -399,7 +399,7 @@ namespace LocalizedExtras
                    L"\u2022 Wtyczki (.dll) umieść w plugins\\; ich konfiguracja trafia do kopii zapasowej.\r\n"
                    L"\u2022 Czujniki LibreHardwareMonitor 0.9.6.0; opcjonalny podpisany sterownik PawnIO.";
         if (bcp.rfind(L"tr", 0) == 0)
-            return L"\u2022 Seçenekler, Temalar, Geçmiş ve Ayrıntılar için widget'a veya tepsiye sağ tıklayın.\r\n"
+            return L"\u2022 Seçenekler, Temalar, Geçmiş ve Ayrıntılar için Widget'a veya tepsiye sağ tıklayın.\r\n"
                    L"\u2022 Tüm ayarlar ve 21 dil yeniden başlatmadan anında uygulanır.\r\n"
                    L"\u2022 Widget'ı serbestçe sürükleyin veya Konumu Kilitle ve Fare Geçirgenliği kullanın.\r\n"
                    L"\u2022 Widget sekmesinden opaklığı (%10–%100) ayarlayın ve köşe konumunu sıfırlayın.\r\n"
@@ -410,7 +410,7 @@ namespace LocalizedExtras
                    L"\u2022 Değere çift tık (veya F2) ad değiştirir; Alt+Ok ve düğmeler sırayı değiştirir.\r\n"
                    L"\u2022 Renge tıklamak canlı önizleme ve komşu rengi 3 kez yanıp söndürme sağlar.\r\n"
                    L"\u2022 Varsayılan tema renklerini yükler; Önceki Durum sıfırlamayı geri alır.\r\n"
-                   L"\u2022 Seçenekler, widget ve tepsi üzerinde koyu canlı ipuçları gösterilir.\r\n"
+                   L"\u2022 Seçenekler, Widget ve tepsi üzerinde koyu canlı ipuçları gösterilir.\r\n"
                    L"\u2022 Tema Değiştir'de Windows temasına veya zamanlamaya göre geçiş yapın.\r\n"
                    L"\u2022 Özel temalarınızı (.ini / .xml) skins\\ klasörüne ekleyin.\r\n"
                    L"\u2022 Diller: seçicisi Genel Ayarlar → Uygulama bölümünün en üstündedir.\r\n"
@@ -441,7 +441,7 @@ namespace LocalizedExtras
                    L"\u2022 Érték dupla kattintása (vagy F2) átnevez; Alt+Nyíl és a gombok átrendeznek.\r\n"
                    L"\u2022 Színre kattintva élő előnézet és 3 szomszédos színfelvillanás látható.\r\n"
                    L"\u2022 Az Alapértelmezett témiszíneket ad; az Előző állapot visszavonja a visszaállítást.\r\n"
-                   L"\u2022 Sötét tippek jelennek meg a vezérlők, widget és tálcaikon felett.\r\n"
+                   L"\u2022 Sötét tippek jelennek meg a vezérlők, Widget és tálcaikon felett.\r\n"
                    L"\u2022 Témaváltáskor Windows-téma vagy időzítés szerint is válthat.\r\n"
                    L"\u2022 Saját témákat (.ini / .xml) a skins\\ mappába másolhat.\r\n"
                    L"\u2022 A Nyelvek: lista az Általános beállítások tetején található.\r\n"
@@ -523,7 +523,7 @@ namespace LocalizedExtras
                    L"\u2022 תוספים (.dll) בתיקיית plugins\\ נכללים אוטומטית בגיבוי.\r\n"
                    L"\u2022 חיישנים מבוססי LibreHardwareMonitor 0.9.6.0; PawnIO אופציונלי.";
         if (bcp.rfind(L"vi", 0) == 0)
-            return L"\u2022 Nhấp phải vào widget hoặc khay: Cài đặt, Giao diện, Lịch sử và Chi tiết.\r\n"
+            return L"\u2022 Nhấp phải vào Widget hoặc khay: Cài đặt, Giao diện, Lịch sử và Chi tiết.\r\n"
                    L"\u2022 Mọi cài đặt và 21 ngôn ngữ áp dụng ngay không cần khởi động lại.\r\n"
                    L"\u2022 Kéo thả tự do hoặc bật Khóa vị trí và Xuyên chuột.\r\n"
                    L"\u2022 Chỉnh độ mờ (10%–100%) và đặt lại góc trong thẻ Widget.\r\n"
@@ -534,7 +534,7 @@ namespace LocalizedExtras
                    L"\u2022 Nhấp đúp giá trị (hoặc F2) để đổi tên; Alt+Mũi tên và nút để sắp xếp lại.\r\n"
                    L"\u2022 Nhấp màu để xem trước trực tiếp và nháy 3 lần màu kế bên.\r\n"
                    L"\u2022 Mặc định khôi phục màu giao diện gốc; Trạng thái trước hoàn tác đặt lại.\r\n"
-                   L"\u2022 Chú thích tối hiển thị trực tiếp trên tùy chọn, widget và khay.\r\n"
+                   L"\u2022 Chú thích tối hiển thị trực tiếp trên tùy chọn, Widget và khay.\r\n"
                    L"\u2022 Trong Đổi giao diện, đổi tự động theo chủ đề Windows hoặc lịch giờ.\r\n"
                    L"\u2022 Thêm giao diện tùy chỉnh (.ini / .xml) vào thư mục skins\\.\r\n"
                    L"\u2022 Mục Ngôn ngữ: nằm trên cùng trong Cài đặt chung → Ứng dụng.\r\n"
@@ -677,9 +677,9 @@ namespace LocalizedExtras
                    L"\u2022 在單位設定中切換 Byte/bit、精簡模式及數值／單位空格。\r\n"
                    L"\u2022 plugins\\ 中的外掛設定亦會遞迴納入備份與還原。\r\n"
                    L"\u2022 感測器採用 LibreHardwareMonitor 0.9.6.0，可選裝簽章版 PawnIO。";
-        return L"\u2022 Right-click the widget or tray icon to open Options, Skins, Traffic History, and Details.\r\n"
+        return L"\u2022 Right-click the Widget or tray icon to open Options, Skins, Traffic History, and Details.\r\n"
                L"\u2022 All settings and switches across 21 languages save and apply live without restarting.\r\n"
-               L"\u2022 Drag the widget freely or enable Lock Widget Position and Mouse Penetrate.\r\n"
+               L"\u2022 Drag the Widget freely or enable Lock Widget Position and Mouse Penetrate.\r\n"
                L"\u2022 Adjust opacity (10%–100%) and reset corner position in the Desktop Widget tab.\r\n"
                L"\u2022 Toggle Show more info and Abbreviate metric names right in the Desktop Widget tab.\r\n"
                L"\u2022 Pick Default corner and Margin (0.5–2.5 cm; default 1.5 cm) under Widget → Other Functions.\r\n"
@@ -688,7 +688,7 @@ namespace LocalizedExtras
                L"\u2022 Double-click a value (or press F2) to rename; use Abbreviate, Bold, Move Up/Down, or Alt+Arrow.\r\n"
                L"\u2022 Click a color for live hover preview and a 3x neighbor-color reference flash.\r\n"
                L"\u2022 Restore Default restores native skin colors; Restore Previous State undoes the reset.\r\n"
-               L"\u2022 Dark hover tooltips appear live over options, the widget, and the system tray icon.\r\n"
+               L"\u2022 Dark hover tooltips appear live over options, the Widget, and the system tray icon.\r\n"
                L"\u2022 In Change Skin, switch automatically by Windows theme or a custom time schedule.\r\n"
                L"\u2022 Place custom themes (.ini / .xml) inside the skins\\ folder to load them.\r\n"
                L"\u2022 The Languages: selector sits at the top of General Settings → Application Settings.\r\n"
@@ -954,12 +954,12 @@ namespace LocalizedExtras
     inline void GetCompactTextToggleLabels(const wchar_t*& showCompact, const wchar_t*& showExpanded, const wchar_t*& checkboxLabel)
     {
         const std::wstring bcp = CurrentBcp47();
-        if (bcp == L"pt-BR" || bcp == L"pt-PT") { showCompact = L"Mostrar Texto Compacto"; showExpanded = L"Mostrar Texto Completo"; checkboxLabel = L"Abreviar nomes das métricas no widget"; }
-        else if (bcp.rfind(L"es", 0) == 0) { showCompact = L"Mostrar Texto Compacto"; showExpanded = L"Mostrar Texto Completo"; checkboxLabel = L"Abreviar nombres de métricas en el widget"; }
-        else if (bcp.rfind(L"fr", 0) == 0) { showCompact = L"Afficher Le Texte Compact"; showExpanded = L"Afficher Le Texte Complet"; checkboxLabel = L"Abréger les noms des métriques sur le widget"; }
+        if (bcp == L"pt-BR" || bcp == L"pt-PT") { showCompact = L"Mostrar Texto Compacto"; showExpanded = L"Mostrar Texto Completo"; checkboxLabel = L"Abreviar nomes das métricas no Widget"; }
+        else if (bcp.rfind(L"es", 0) == 0) { showCompact = L"Mostrar Texto Compacto"; showExpanded = L"Mostrar Texto Completo"; checkboxLabel = L"Abreviar nombres de métricas en el Widget"; }
+        else if (bcp.rfind(L"fr", 0) == 0) { showCompact = L"Afficher Le Texte Compact"; showExpanded = L"Afficher Le Texte Complet"; checkboxLabel = L"Abréger les noms des métriques sur le Widget"; }
         else if (bcp.rfind(L"de", 0) == 0) { showCompact = L"Kompakten Text Anzeigen"; showExpanded = L"Vollständigen Text Anzeigen"; checkboxLabel = L"Messwertnamen im Widget abkürzen"; }
-        else if (bcp.rfind(L"it", 0) == 0) { showCompact = L"Mostra Testo Compatto"; showExpanded = L"Mostra Testo Completo"; checkboxLabel = L"Abbrevia nomi delle metriche nel widget"; }
-        else if (bcp.rfind(L"nl", 0) == 0) { showCompact = L"Compacte Tekst Tonen"; showExpanded = L"Volledige Tekst Tonen"; checkboxLabel = L"Metrieknamen in widget afkorten"; }
+        else if (bcp.rfind(L"it", 0) == 0) { showCompact = L"Mostra Testo Compatto"; showExpanded = L"Mostra Testo Completo"; checkboxLabel = L"Abbrevia nomi delle metriche nel Widget"; }
+        else if (bcp.rfind(L"nl", 0) == 0) { showCompact = L"Compacte Tekst Tonen"; showExpanded = L"Volledige Tekst Tonen"; checkboxLabel = L"Metrieknamen in Widget afkorten"; }
         else if (bcp.rfind(L"ru", 0) == 0) { showCompact = L"Компактный Текст"; showExpanded = L"Полный Текст"; checkboxLabel = L"Сокращать названия метрик в виджете"; }
         else if (bcp.rfind(L"uk", 0) == 0) { showCompact = L"Компактний Текст"; showExpanded = L"Повний Текст"; checkboxLabel = L"Скорочувати назви метрик у віджеті"; }
         else if (bcp.rfind(L"pl", 0) == 0) { showCompact = L"Pokaż Krótki Tekst"; showExpanded = L"Pokaż Pełny Tekst"; checkboxLabel = L"Skracaj nazwy metryk w widżecie"; }
@@ -967,12 +967,12 @@ namespace LocalizedExtras
         else if (bcp.rfind(L"hu", 0) == 0) { showCompact = L"Tömör Szöveg Megjelenítése"; showExpanded = L"Teljes Szöveg Megjelenítése"; checkboxLabel = L"Mérőszámnevek rövidítése a widgeten"; }
         else if (bcp.rfind(L"sl", 0) == 0) { showCompact = L"Prikaži Kratko Besedilo"; showExpanded = L"Prikaži Polno Besedilo"; checkboxLabel = L"Skrajšaj imena meritev v pripomočku"; }
         else if (bcp.rfind(L"he", 0) == 0) { showCompact = L"הצג טקסט קצר"; showExpanded = L"הצג טקסט מלא"; checkboxLabel = L"קצר שמות מדדים בווידג'ט"; }
-        else if (bcp.rfind(L"vi", 0) == 0) { showCompact = L"Hiện Chữ Rút Gọn"; showExpanded = L"Hiện Chữ Đầy Đủ"; checkboxLabel = L"Viết tắt tên chỉ số trên widget"; }
+        else if (bcp.rfind(L"vi", 0) == 0) { showCompact = L"Hiện Chữ Rút Gọn"; showExpanded = L"Hiện Chữ Đầy Đủ"; checkboxLabel = L"Viết tắt tên chỉ số trên Widget"; }
         else if (bcp.rfind(L"ja", 0) == 0) { showCompact = L"短縮テキストを表示"; showExpanded = L"完全テキストを表示"; checkboxLabel = L"ウィジェットの指標名を短縮表示"; }
         else if (bcp.rfind(L"ko", 0) == 0) { showCompact = L"짧은 텍스트 표시"; showExpanded = L"전체 텍스트 표시"; checkboxLabel = L"위젯의 지표 이름 줄이기"; }
         else if (bcp == L"zh-CN") { showCompact = L"显示简短文本"; showExpanded = L"显示完整文本"; checkboxLabel = L"在小组件中缩写指标名称"; }
         else if (bcp == L"zh-TW") { showCompact = L"顯示簡短文字"; showExpanded = L"顯示完整文字"; checkboxLabel = L"在小工具中縮寫指標名稱"; }
-        else { showCompact = L"Show Compact Text"; showExpanded = L"Show Full Text"; checkboxLabel = L"Abbreviate metric names on widget"; }
+        else { showCompact = L"Show Compact Text"; showExpanded = L"Show Full Text"; checkboxLabel = L"Abbreviate metric names on Widget"; }
     }
 
     inline std::wstring GetShortMetricLabelForBcp(DisplayItem item, const std::wstring& bcp)
@@ -1933,7 +1933,7 @@ namespace LocalizedExtras
         if (bcp.rfind(L"tr", 0) == 0)
             return shown ? L"Masaüstü Widget'ını Gizle" : L"Masaüstü Widget'ını Göster";
         if (bcp.rfind(L"hu", 0) == 0)
-            return shown ? L"Asztali widget elrejtése" : L"Asztali widget megjelenítése";
+            return shown ? L"Asztali Widget elrejtése" : L"Asztali Widget megjelenítése";
         if (bcp.rfind(L"sl", 0) == 0)
             return shown ? L"Skrij gradnik z namizja" : L"Prikaži gradnik na namizju";
         if (bcp.rfind(L"he", 0) == 0)
@@ -2005,22 +2005,22 @@ namespace LocalizedExtras
     {
         const std::wstring bcp = CurrentBcp47();
         if (bcp == L"pt-BR") return {
-            L"Trocar o tema visual (skin) do widget flutuante.",
+            L"Trocar o tema visual (skin) do Widget flutuante.",
             L"Trocar o ícone exibido na bandeja do sistema (barra de tarefas).",
             L"Abrir o histórico diário de tráfego de rede em lista e calendário.",
             L"Gerenciar e configurar plugins instalados na pasta plugins\\.",
             L"Restaurar todas as configurações para o padrão de fábrica (salva backup antes em config-backup\\).",
             L"Abrir o gerenciador de backups automáticos e manuais (.zip / backup.env).",
             L"Definir se o botão Fechar (×) minimiza para a bandeja ou encerra o programa.",
-            L"Escolher a fonte do widget (tamanho até 50, com redimensionamento automático).",
-            L"Tamanho da fonte do widget (5 a 50; o widget cresce proporcionalmente).",
+            L"Escolher a fonte do Widget (tamanho até 50, com redimensionamento automático).",
+            L"Tamanho da fonte do Widget (5 a 50; o Widget cresce proporcionalmente).",
             L"Restaurar a fonte e as cores originais da skin atual.",
-            L"Permitir definir uma cor individual para cada métrica do widget.",
-            L"Manter o widget sempre visível acima das demais janelas.",
-            L"Ignorar cliques do mouse no widget (desative pelo ícone da bandeja).",
-            L"Impedir mover o widget acidentalmente na área de trabalho.",
-            L"Permitir posicionar o widget parcialmente fora das bordas da tela.",
-            L"Ocultar o widget automaticamente em jogos ou vídeos em tela cheia.",
+            L"Permitir definir uma cor individual para cada métrica do Widget.",
+            L"Manter o Widget sempre visível acima das demais janelas.",
+            L"Ignorar cliques do mouse no Widget (desative pelo ícone da bandeja).",
+            L"Impedir mover o Widget acidentalmente na área de trabalho.",
+            L"Permitir posicionar o Widget parcialmente fora das bordas da tela.",
+            L"Ocultar o Widget automaticamente em jogos ou vídeos em tela cheia.",
             L"Escolher a fonte das métricas na barra de tarefas (máximo 15).",
             L"Tamanho da fonte na barra de tarefas (5 a 15).",
             L"Abrir as opções de métricas da barra de tarefas (visibilidade, ordem, nomes personalizados e cores).",
@@ -2033,22 +2033,22 @@ namespace LocalizedExtras
             L"Ativar leitura de temperatura/uso deste componente via LibreHardwareMonitor."
         };
         if (bcp == L"pt-PT") return {
-            L"Mudar o tema visual (skin) do widget flutuante.",
+            L"Mudar o tema visual (skin) do Widget flutuante.",
             L"Mudar o ícone apresentado na área de notificação (barra de tarefas).",
             L"Abrir o histórico diário de tráfego de rede em lista e calendário.",
             L"Gerir e configurar plugins instalados na pasta plugins\\.",
             L"Repor todas as definições para os valores de fábrica (guarda cópia em config-backup\\).",
             L"Abrir o gestor de cópias de segurança automáticas e manuais (.zip / backup.env).",
             L"Definir se o botão Fechar (×) minimiza para a área de notificação ou sai.",
-            L"Escolher o tipo de letra do widget (até 50, com escala automática).",
-            L"Tamanho da letra do widget (5 a 50; o widget cresce proporcionalmente).",
+            L"Escolher o tipo de letra do Widget (até 50, com escala automática).",
+            L"Tamanho da letra do Widget (5 a 50; o Widget cresce proporcionalmente).",
             L"Repor o tipo de letra e cores originais da skin atual.",
-            L"Definir uma cor individual para cada métrica do widget.",
-            L"Manter o widget sempre visível acima das outras janelas.",
-            L"Ignorar cliques do rato no widget (desative pela área de notificação).",
-            L"Impedir mover o widget acidentalmente no ambiente de trabalho.",
-            L"Permitir posicionar o widget parcialmente fora das bordas do ecrã.",
-            L"Ocultar o widget automaticamente em aplicações em ecrã inteiro.",
+            L"Definir uma cor individual para cada métrica do Widget.",
+            L"Manter o Widget sempre visível acima das outras janelas.",
+            L"Ignorar cliques do rato no Widget (desative pela área de notificação).",
+            L"Impedir mover o Widget acidentalmente no ambiente de trabalho.",
+            L"Permitir posicionar o Widget parcialmente fora das bordas do ecrã.",
+            L"Ocultar o Widget automaticamente em aplicações em ecrã inteiro.",
             L"Escolher o tipo de letra na barra de tarefas (máximo 15).",
             L"Tamanho da letra na barra de tarefas (5 a 15).",
             L"Abrir as opções de métricas da barra de tarefas (visibilidade, ordem, nomes personalizados e cores).",
@@ -2061,22 +2061,22 @@ namespace LocalizedExtras
             L"Ativar leitura deste sensor através do LibreHardwareMonitor."
         };
         if (bcp.rfind(L"es", 0) == 0) return {
-            L"Cambiar el tema visual (skin) del widget flotante.",
+            L"Cambiar el tema visual (skin) del Widget flotante.",
             L"Cambiar el icono mostrado en la bandeja del sistema.",
             L"Abrir el historial diario de tráfico de red.",
             L"Administrar y configurar los plugins instalados en plugins\\.",
             L"Restablecer todos los ajustes de fábrica (crea copia previa en config-backup\\).",
             L"Abrir el administrador de copias automáticas y manuales (.zip / backup.env).",
             L"Elegir si Cerrar (×) minimiza a la bandeja o cierra el programa.",
-            L"Elegir la fuente del widget (hasta 50, con escala automática).",
-            L"Tamaño de fuente del widget (5 a 50; el widget crece proporcionalmente).",
+            L"Elegir la fuente del Widget (hasta 50, con escala automática).",
+            L"Tamaño de fuente del Widget (5 a 50; el Widget crece proporcionalmente).",
             L"Restaurar la fuente y colores originales del tema actual.",
-            L"Asignar un color individual a cada métrica del widget.",
-            L"Mantener el widget siempre encima de las demás ventanas.",
-            L"Ignorar clics del ratón en el widget (desactivar desde la bandeja).",
-            L"Evitar mover accidentalmente el widget en el escritorio.",
-            L"Permitir colocar el widget fuera de los bordes de la pantalla.",
-            L"Ocultar el widget automáticamente en pantalla completa.",
+            L"Asignar un color individual a cada métrica del Widget.",
+            L"Mantener el Widget siempre encima de las demás ventanas.",
+            L"Ignorar clics del ratón en el Widget (desactivar desde la bandeja).",
+            L"Evitar mover accidentalmente el Widget en el escritorio.",
+            L"Permitir colocar el Widget fuera de los bordes de la pantalla.",
+            L"Ocultar el Widget automáticamente en pantalla completa.",
             L"Elegir la fuente de la barra de tareas (máximo 15).",
             L"Tamaño de fuente de la barra de tareas (5 a 15).",
             L"Abrir las opciones de métricas de la barra de tareas (visibilidad, orden, textos y colores).",
@@ -2089,22 +2089,22 @@ namespace LocalizedExtras
             L"Activar el monitoreo de este componente con LibreHardwareMonitor."
         };
         if (bcp.rfind(L"fr", 0) == 0) return {
-            L"Changer le thème visuel (skin) du widget flottant.",
+            L"Changer le thème visuel (skin) du Widget flottant.",
             L"Changer l'icône affichée dans la zone de notification.",
             L"Ouvrir l'historique quotidien du trafic réseau.",
             L"Gérer et configurer les extensions du dossier plugins\\.",
             L"Réinitialiser tous les paramètres (sauvegarde préalable dans config-backup\\).",
             L"Ouvrir le gestionnaire de sauvegardes automatiques et manuelles (.zip / backup.env).",
             L"Définir si Fermer (×) réduit dans la zone de notification ou quitte.",
-            L"Choisir la police du widget (jusqu'à 50, mise à l'échelle automatique).",
-            L"Taille de police du widget (5 à 50 ; redimensionnement proportionnel).",
+            L"Choisir la police du Widget (jusqu'à 50, mise à l'échelle automatique).",
+            L"Taille de police du Widget (5 à 50 ; redimensionnement proportionnel).",
             L"Restaurer la police et les couleurs d'origine du thème.",
-            L"Définir une couleur distincte pour chaque mesure du widget.",
-            L"Garder le widget toujours au-dessus des autres fenêtres.",
-            L"Ignorer les clics sur le widget (désactivable via l'icône système).",
-            L"Empêcher le déplacement accidentel du widget.",
-            L"Autoriser le widget à dépasser les bords de l'écran.",
-            L"Masquer le widget automatiquement en plein écran.",
+            L"Définir une couleur distincte pour chaque mesure du Widget.",
+            L"Garder le Widget toujours au-dessus des autres fenêtres.",
+            L"Ignorer les clics sur le Widget (désactivable via l'icône système).",
+            L"Empêcher le déplacement accidentel du Widget.",
+            L"Autoriser le Widget à dépasser les bords de l'écran.",
+            L"Masquer le Widget automatiquement en plein écran.",
             L"Choisir la police de la barre des tâches (maximum 15).",
             L"Taille de police de la barre des tâches (5 à 15).",
             L"Ouvrir les options des mesures de la barre des tâches (visibilité, ordre, textes et couleurs).",
@@ -2145,22 +2145,22 @@ namespace LocalizedExtras
             L"Überwachung dieser Komponente via LibreHardwareMonitor aktivieren."
         };
         if (bcp.rfind(L"it", 0) == 0) return {
-            L"Cambia il tema visivo (skin) del widget mobile.",
+            L"Cambia il tema visivo (skin) del Widget mobile.",
             L"Cambia l'icona nell'area di notifica (barra delle applicazioni).",
             L"Apri la cronologia giornaliera del traffico di rete.",
             L"Gestisci e configura i plugin nella cartella plugins\\.",
             L"Ripristina le impostazioni di fabbrica (backup in config-backup\\).",
             L"Apri il gestore di backup automatici e manuali (.zip / backup.env).",
             L"Scegli se Chiudi (×) riduce a icona nella barra o esce.",
-            L"Scegli il carattere del widget (fino a 50 con scala automatica).",
-            L"Dimensione carattere widget (5-50; scala proporzionale).",
+            L"Scegli il carattere del Widget (fino a 50 con scala automatica).",
+            L"Dimensione carattere Widget (5-50; scala proporzionale).",
             L"Ripristina carattere e colori originali della skin.",
-            L"Assegna un colore distinto a ogni metrica del widget.",
-            L"Mantieni il widget sempre sopra le altre finestre.",
-            L"Ignora i clic sul widget (disattivabile dall'icona di sistema).",
-            L"Impedisci di spostare accidentalmente il widget.",
-            L"Consenti al widget di uscire dai bordi dello schermo.",
-            L"Nascondi automaticamente il widget a schermo intero.",
+            L"Assegna un colore distinto a ogni metrica del Widget.",
+            L"Mantieni il Widget sempre sopra le altre finestre.",
+            L"Ignora i clic sul Widget (disattivabile dall'icona di sistema).",
+            L"Impedisci di spostare accidentalmente il Widget.",
+            L"Consenti al Widget di uscire dai bordi dello schermo.",
+            L"Nascondi automaticamente il Widget a schermo intero.",
             L"Scegli il carattere della barra delle applicazioni (max 15).",
             L"Dimensione carattere barra delle applicazioni (5-15).",
             L"Apri le opzioni metriche della barra (visibilità, ordine, testi e colori).",
@@ -2173,7 +2173,7 @@ namespace LocalizedExtras
             L"Abilita questo sensore tramite LibreHardwareMonitor."
         };
         if (bcp.rfind(L"nl", 0) == 0) return {
-            L"Visueel thema (skin) van de zwevende widget wijzigen.",
+            L"Visueel thema (skin) van de zwevende Widget wijzigen.",
             L"Pictogram in het systeemvak wijzigen.",
             L"Dagelijkse netwerkverkeersgeschiedenis openen.",
             L"Plug-ins in de map plugins\\ beheren en instellen.",
@@ -2183,11 +2183,11 @@ namespace LocalizedExtras
             L"Widget-lettertype kiezen (tot 50, automatische schaal).",
             L"Widget-lettergrootte (5 tot 50; schaalt proportioneel mee).",
             L"Origineel lettertype en kleuren van de skin herstellen.",
-            L"Voor elke widget-metriek een eigen kleur instellen.",
+            L"Voor elke Widget-metriek een eigen kleur instellen.",
             L"Widget altijd boven andere vensters houden.",
-            L"Muisklikken door de widget heen laten (via systeemvak uitzetten).",
-            L"Voorkom per ongeluk verplaatsen van de widget.",
-            L"Toestaan dat de widget buiten de schermranden komt.",
+            L"Muisklikken door de Widget heen laten (via systeemvak uitzetten).",
+            L"Voorkom per ongeluk verplaatsen van de Widget.",
+            L"Toestaan dat de Widget buiten de schermranden komt.",
             L"Widget automatisch verbergen in volledig scherm.",
             L"Lettertype op de taakbalk kiezen (max. 15).",
             L"Lettergrootte op de taakbalk (5 tot 15).",
@@ -2285,7 +2285,7 @@ namespace LocalizedExtras
             L"Włącz odczyt czujnika przez LibreHardwareMonitor."
         };
         if (bcp.rfind(L"tr", 0) == 0) return {
-            L"Yüzen widget'ın görsel temasını (skin) değiştir.",
+            L"Yüzen Widget'ın görsel temasını (skin) değiştir.",
             L"Sistem tepsisindeki simgeyi değiştir.",
             L"Günlük ağ trafiği geçmişini aç.",
             L"plugins\\ klasöründeki eklentileri yönet.",
@@ -2295,12 +2295,12 @@ namespace LocalizedExtras
             L"Widget yazı tipini seç (otomatik ölçeklemeyle en fazla 50).",
             L"Widget yazı boyutu (5–50; orantılı büyür).",
             L"Geçerli temanın varsayılan yazı tipini ve renklerini geri yükle.",
-            L"Her widget metriği için ayrı renk belirle.",
+            L"Her Widget metriği için ayrı renk belirle.",
             L"Widget'ı her zaman diğer pencerelerin üstünde tut.",
-            L"Fare tıklamalarının widget'tan geçmesini sağla.",
+            L"Fare tıklamalarının Widget'tan geçmesini sağla.",
             L"Widget'ın yanlışlıkla taşınmasını engelle.",
             L"Widget'ın ekran kenarlarının dışına çıkmasına izin ver.",
-            L"Tam ekran uygulamalarda widget'ı otomatik gizle.",
+            L"Tam ekran uygulamalarda Widget'ı otomatik gizle.",
             L"Görev çubuğu yazı tipini seç (maks. 15).",
             L"Görev çubuğu yazı boyutu (5–15).",
             L"Görev çubuğu metrik seçeneklerini aç (görünürlük, sıra, etiketler ve renkler).",
@@ -2313,7 +2313,7 @@ namespace LocalizedExtras
             L"LibreHardwareMonitor ile bu sensörü etkinleştir."
         };
         if (bcp.rfind(L"hu", 0) == 0) return {
-            L"A lebegő widget vizuális témájának (skin) módosítása.",
+            L"A lebegő Widget vizuális témájának (skin) módosítása.",
             L"A tálcaértesítési ikon cseréje.",
             L"Napi hálózati forgalmi előzmények megnyitása.",
             L"A plugins\\ mappa bővítményeinek kezelése.",
@@ -2323,11 +2323,11 @@ namespace LocalizedExtras
             L"Widget betűtípusa (max. 50, automatikus méretezés).",
             L"Widget betűmérete (5–50; arányosan méreteződik).",
             L"Az aktuális téma eredeti betűtípusának és színeinek visszaállítása.",
-            L"Egyedi szín beállítása minden widget-metrikához.",
-            L"A widget mindig más ablakok felett marad.",
+            L"Egyedi szín beállítása minden Widget-metrikához.",
+            L"A Widget mindig más ablakok felett marad.",
             L"Átkattintás engedélyezése a widgeten.",
-            L"A widget véletlen mozgatásának tiltása.",
-            L"Engedélyezi a widget kilógását a képernyő szélén.",
+            L"A Widget véletlen mozgatásának tiltása.",
+            L"Engedélyezi a Widget kilógását a képernyő szélén.",
             L"Automatikus elrejtés teljes képernyős alkalmazásoknál.",
             L"Tálca betűtípusa (max. 15).",
             L"Tálca betűmérete (5–15).",
@@ -2397,22 +2397,22 @@ namespace LocalizedExtras
             L"הפעל חיישן דרך LibreHardwareMonitor."
         };
         if (bcp.rfind(L"vi", 0) == 0) return {
-            L"Đổi giao diện (skin) của widget nổi.",
+            L"Đổi giao diện (skin) của Widget nổi.",
             L"Đổi biểu tượng hiển thị trên khay hệ thống.",
             L"Mở lịch sử lưu lượng mạng hằng ngày.",
             L"Quản lý và cấu hình tiện ích mở rộng trong plugins\\.",
             L"Khôi phục cài đặt gốc (tự sao lưu vào config-backup\\).",
             L"Mở trình quản lý sao lưu tự động và thủ công (.zip / backup.env).",
             L"Chọn nút Đóng (×) thu nhỏ xuống khay hay thoát hẳn.",
-            L"Chọn phông chữ widget (tối đa 50, tự phóng to).",
-            L"Cỡ chữ widget (5–50; tự động co giãn theo tỷ lệ).",
+            L"Chọn phông chữ Widget (tối đa 50, tự phóng to).",
+            L"Cỡ chữ Widget (5–50; tự động co giãn theo tỷ lệ).",
             L"Khôi phục phông chữ và màu gốc của giao diện.",
-            L"Đặt màu riêng cho từng chỉ số trên widget.",
-            L"Giữ widget luôn hiển thị trên các cửa sổ khác.",
-            L"Cho phép nhấp chuột xuyên qua widget.",
-            L"Khóa vị trí, tránh kéo nhầm widget.",
-            L"Cho phép đặt widget vượt mép màn hình.",
-            L"Tự ẩn widget khi chạy ứng dụng toàn màn hình.",
+            L"Đặt màu riêng cho từng chỉ số trên Widget.",
+            L"Giữ Widget luôn hiển thị trên các cửa sổ khác.",
+            L"Cho phép nhấp chuột xuyên qua Widget.",
+            L"Khóa vị trí, tránh kéo nhầm Widget.",
+            L"Cho phép đặt Widget vượt mép màn hình.",
+            L"Tự ẩn Widget khi chạy ứng dụng toàn màn hình.",
             L"Chọn phông chữ trên thanh tác vụ (tối đa 15).",
             L"Cỡ chữ trên thanh tác vụ (5–15).",
             L"Mở tùy chọn chỉ số thanh tác vụ (hiển thị, thứ tự, nhãn và màu sắc).",
@@ -2537,22 +2537,22 @@ namespace LocalizedExtras
             L"透過 LibreHardwareMonitor 啟用此硬體感測器。"
         };
         return {
-            L"Change the visual theme (skin) of the floating widget.",
+            L"Change the visual theme (skin) of the floating Widget.",
             L"Change the icon shown in the system tray (notification area).",
             L"Open daily network traffic history in list and calendar views.",
             L"Manage and configure plugins installed in the plugins\\ folder.",
             L"Reset all settings to factory defaults (saves a backup to config-backup\\ first).",
             L"Open the automatic and manual backup manager (.zip / backup.env).",
             L"Choose whether Close (×) minimizes to the system tray or exits the app.",
-            L"Pick the widget font (size up to 50 with automatic scaling).",
-            L"Widget font size (5 to 50; the widget scales proportionally).",
+            L"Pick the Widget font (size up to 50 with automatic scaling).",
+            L"Widget font size (5 to 50; the Widget scales proportionally).",
             L"Restore the original font and colors of the current skin.",
-            L"Assign an individual color to each metric on the widget.",
-            L"Keep the widget always visible above other windows.",
-            L"Let mouse clicks pass through the widget (turn off from the tray icon).",
-            L"Prevent accidentally dragging the widget on the desktop.",
-            L"Allow placing the widget partially outside screen edges.",
-            L"Automatically hide the widget during fullscreen apps or videos.",
+            L"Assign an individual color to each metric on the Widget.",
+            L"Keep the Widget always visible above other windows.",
+            L"Let mouse clicks pass through the Widget (turn off from the tray icon).",
+            L"Prevent accidentally dragging the Widget on the desktop.",
+            L"Allow placing the Widget partially outside screen edges.",
+            L"Automatically hide the Widget during fullscreen apps or videos.",
             L"Pick the taskbar metrics font (maximum size 15).",
             L"Taskbar metrics font size (5 to 15).",
             L"Open taskbar metric options (visibility, order, custom labels, and individual colors).",
@@ -2594,82 +2594,82 @@ namespace LocalizedExtras
         if (bcp == L"pt-BR") return {
             L"Restaurar Posição",
             L"Mostrar mais informações (CPU, GPU, memória e temperaturas)",
-            L"Abreviar nomes das métricas no widget",
-            L"Opacidade do widget:",
+            L"Abreviar nomes das métricas no Widget",
+            L"Opacidade do Widget:",
             L"Canto padrão:",
             L"Margem:",
             L"Inferior direito",
             L"Inferior esquerdo",
             L"Superior direito",
             L"Superior esquerdo",
-            L"Reposiciona o widget no canto e margem padrão configurados.",
-            L"Mostra ou oculta imediatamente o widget na área de trabalho.",
-            L"Expande ou recolhe as informações extras de CPU, GPU, memória e temperaturas no widget.",
-            L"Usa siglas compactas (MEM, HD, PL.M) nos rótulos do widget.",
-            L"Ajusta em tempo real a transparência do widget (10% a 100%).",
-            L"Abrir as opções de métricas do widget (visibilidade, ordem, nomes personalizados e cores do rótulo e valor).",
+            L"Reposiciona o Widget no canto e margem padrão configurados.",
+            L"Mostra ou oculta imediatamente o Widget na área de trabalho.",
+            L"Expande ou recolhe as informações extras de CPU, GPU, memória e temperaturas no Widget.",
+            L"Usa siglas compactas (MEM, HD, PL.M) nos rótulos do Widget.",
+            L"Ajusta em tempo real a transparência do Widget (10% a 100%).",
+            L"Abrir as opções de métricas do Widget (visibilidade, ordem, nomes personalizados e cores do rótulo e valor).",
             L"Define o canto padrão usado ao iniciar ou ao clicar em Restaurar Posição.",
-            L"Define o espaçamento padrão entre o widget e as bordas da tela/barra de tarefas (0,5 a 2,5 cm)."
+            L"Define o espaçamento padrão entre o Widget e as bordas da tela/barra de tarefas (0,5 a 2,5 cm)."
         };
         if (bcp == L"pt-PT") return {
             L"Repor Posição",
             L"Mostrar mais informações (CPU, GPU, memória e temperaturas)",
-            L"Abreviar nomes das métricas no widget",
-            L"Opacidade do widget:",
+            L"Abreviar nomes das métricas no Widget",
+            L"Opacidade do Widget:",
             L"Canto padrão:",
             L"Margem:",
             L"Inferior direito",
             L"Inferior esquerdo",
             L"Superior direito",
             L"Superior esquerdo",
-            L"Reposiciona o widget no canto e margem padrão configurados.",
-            L"Mostra ou oculta imediatamente o widget no ambiente de trabalho.",
+            L"Reposiciona o Widget no canto e margem padrão configurados.",
+            L"Mostra ou oculta imediatamente o Widget no ambiente de trabalho.",
             L"Expande ou recolhe informações extras de CPU, GPU, memória e temperaturas.",
-            L"Usa siglas compactas nos rótulos do widget.",
-            L"Ajusta em tempo real a transparência do widget (10% a 100%).",
-            L"Abrir as opções de métricas do widget (visibilidade, ordem, nomes personalizados e cores do rótulo e valor).",
+            L"Usa siglas compactas nos rótulos do Widget.",
+            L"Ajusta em tempo real a transparência do Widget (10% a 100%).",
+            L"Abrir as opções de métricas do Widget (visibilidade, ordem, nomes personalizados e cores do rótulo e valor).",
             L"Define o canto padrão usado ao iniciar ou ao clicar em Repor Posição.",
-            L"Define o espaçamento padrão entre o widget e os limites do ecrã/barra de tarefas (0,5 a 2,5 cm)."
+            L"Define o espaçamento padrão entre o Widget e os limites do ecrã/barra de tarefas (0,5 a 2,5 cm)."
         };
         if (bcp.rfind(L"es", 0) == 0) return {
             L"Restaurar Posición",
             L"Mostrar más información (CPU, GPU, memoria y temperaturas)",
-            L"Abreviar nombres de métricas en el widget",
-            L"Opacidad del widget:",
+            L"Abreviar nombres de métricas en el Widget",
+            L"Opacidad del Widget:",
             L"Esquina predeterminada:",
             L"Margen:",
             L"Inferior derecha",
             L"Inferior izquierda",
             L"Superior derecha",
             L"Superior izquierda",
-            L"Vuelve a colocar el widget en la esquina y margen predeterminados.",
-            L"Muestra u oculta al instante el widget en el escritorio.",
+            L"Vuelve a colocar el Widget en la esquina y margen predeterminados.",
+            L"Muestra u oculta al instante el Widget en el escritorio.",
             L"Expande o contrae las métricas extra de CPU, GPU, memoria y temperaturas.",
-            L"Usa abreviaturas compactas en las etiquetas del widget.",
-            L"Ajusta en tiempo real la transparencia del widget (10% a 100%).",
-            L"Abrir las opciones de métricas del widget (visibilidad, orden, textos y colores de etiqueta y valor).",
+            L"Usa abreviaturas compactas en las etiquetas del Widget.",
+            L"Ajusta en tiempo real la transparencia del Widget (10% a 100%).",
+            L"Abrir las opciones de métricas del Widget (visibilidad, orden, textos y colores de etiqueta y valor).",
             L"Elige la esquina predeterminada al iniciar o al pulsar Restaurar Posición.",
-            L"Define el espacio entre el widget y los bordes de la pantalla/barra de tareas (0,5 a 2,5 cm)."
+            L"Define el espacio entre el Widget y los bordes de la pantalla/barra de tareas (0,5 a 2,5 cm)."
         };
         if (bcp.rfind(L"fr", 0) == 0) return {
             L"Réinitialiser la position",
             L"Afficher plus d'infos (CPU, GPU, mémoire et températures)",
-            L"Abréger les noms des métriques sur le widget",
-            L"Opacité du widget :",
+            L"Abréger les noms des métriques sur le Widget",
+            L"Opacité du Widget :",
             L"Coin par défaut :",
             L"Marge :",
             L"Bas droite",
             L"Bas gauche",
             L"Haut droite",
             L"Haut gauche",
-            L"Replace le widget dans le coin et avec la marge par défaut.",
-            L"Affiche ou masque instantanément le widget sur le bureau.",
-            L"Affiche ou réduit les métriques supplémentaires sur le widget.",
-            L"Utilise des libellés courts sur le widget.",
-            L"Règle la transparence du widget en temps réel (10% à 100%).",
-            L"Ouvrir les options des métriques du widget (visibilité, ordre, textes et couleurs du libellé et de la valeur).",
+            L"Replace le Widget dans le coin et avec la marge par défaut.",
+            L"Affiche ou masque instantanément le Widget sur le bureau.",
+            L"Affiche ou réduit les métriques supplémentaires sur le Widget.",
+            L"Utilise des libellés courts sur le Widget.",
+            L"Règle la transparence du Widget en temps réel (10% à 100%).",
+            L"Ouvrir les options des métriques du Widget (visibilité, ordre, textes et couleurs du libellé et de la valeur).",
             L"Définit le coin par défaut au démarrage ou lors de la réinitialisation.",
-            L"Définit l'espacement entre le widget et les bords de l'écran (0,5 à 2,5 cm)."
+            L"Définit l'espacement entre le Widget et les bords de l'écran (0,5 à 2,5 cm)."
         };
         if (bcp.rfind(L"de", 0) == 0) return {
             L"Position zurücksetzen",
@@ -2694,27 +2694,27 @@ namespace LocalizedExtras
         if (bcp.rfind(L"it", 0) == 0) return {
             L"Ripristina posizione",
             L"Mostra più informazioni (CPU, GPU, memoria e temperature)",
-            L"Abbrevia i nomi delle metriche sul widget",
-            L"Opacità del widget:",
+            L"Abbrevia i nomi delle metriche sul Widget",
+            L"Opacità del Widget:",
             L"Angolo predefinito:",
             L"Margine:",
             L"In basso a destra",
             L"In basso a sinistra",
             L"In alto a destra",
             L"In alto a sinistra",
-            L"Riposiziona il widget nell'angolo e col margine predefiniti.",
-            L"Mostra o nasconde subito il widget sul desktop.",
-            L"Espande o riduce le metriche aggiuntive sul widget.",
-            L"Usa etichette compatte sul widget.",
-            L"Regola la trasparenza del widget in tempo reale (10%–100%).",
-            L"Apri le opzioni metriche del widget (visibilità, ordine, testi e colori di etichetta e valore).",
+            L"Riposiziona il Widget nell'angolo e col margine predefiniti.",
+            L"Mostra o nasconde subito il Widget sul desktop.",
+            L"Espande o riduce le metriche aggiuntive sul Widget.",
+            L"Usa etichette compatte sul Widget.",
+            L"Regola la trasparenza del Widget in tempo reale (10%–100%).",
+            L"Apri le opzioni metriche del Widget (visibilità, ordine, testi e colori di etichetta e valore).",
             L"Imposta l'angolo predefinito all'avvio o al ripristino posizione.",
-            L"Imposta la distanza del widget dai bordi dello schermo (0,5–2,5 cm)."
+            L"Imposta la distanza del Widget dai bordi dello schermo (0,5–2,5 cm)."
         };
         if (bcp.rfind(L"nl", 0) == 0) return {
             L"Positie herstellen",
             L"Meer info tonen (CPU, GPU, geheugen en temperaturen)",
-            L"Metrieknamen op widget afkorten",
+            L"Metrieknamen op Widget afkorten",
             L"Widgetdekking:",
             L"Standaardhoek:",
             L"Marge:",
@@ -2722,14 +2722,14 @@ namespace LocalizedExtras
             L"Linksonder",
             L"Rechtsboven",
             L"Linksboven",
-            L"Zet de widget terug in de gekozen hoek met standaardmarge.",
+            L"Zet de Widget terug in de gekozen hoek met standaardmarge.",
             L"Toont of verbergt de bureaubladwidget direct.",
             L"Vouwt extra CPU-, GPU-, geheugen- en temperatuurinformatie uit of in.",
-            L"Gebruikt compacte labels op de widget.",
-            L"Past de transparantie van de widget live aan (10%–100%).",
+            L"Gebruikt compacte labels op de Widget.",
+            L"Past de transparantie van de Widget live aan (10%–100%).",
             L"Widget-metriekopties openen (zichtbaarheid, volgorde, teksten en kleuren van label en waarde).",
             L"Kies de standaardhoek bij opstarten of herstellen van positie.",
-            L"Stel de afstand tussen widget en schermranden in (0,5–2,5 cm)."
+            L"Stel de afstand tussen Widget en schermranden in (0,5–2,5 cm)."
         };
         if (bcp.rfind(L"ru", 0) == 0) return {
             L"Сбросить позицию",
@@ -2803,7 +2803,7 @@ namespace LocalizedExtras
             L"Sağ üst",
             L"Sol üst",
             L"Widget'ı seçilen köşeye varsayılan boşlukla taşır.",
-            L"Masaüstü widget'ını anında gösterir veya gizler.",
+            L"Masaüstü Widget'ını anında gösterir veya gizler.",
             L"Ek CPU, GPU, bellek ve sıcaklık bilgilerini açar veya kapatır.",
             L"Widget etiketlerinde kısa adlar kullanır.",
             L"Widget saydamlığını canlı olarak ayarlar (%10–%100).",
@@ -2826,7 +2826,7 @@ namespace LocalizedExtras
             L"Azonnal megjeleníti vagy elrejti az asztali widgetet.",
             L"Kibontja vagy összecsukja az extra hardveradatokat a widgeten.",
             L"Rövid címkéket használ a widgeten.",
-            L"Élőben szabályozza a widget áttetszőségét (10%–100%).",
+            L"Élőben szabályozza a Widget áttetszőségét (10%–100%).",
             L"Widget metrikabeállítások megnyitása (láthatóság, sorrend, szövegek, címke- és értékszínek).",
             L"Kiválasztja az indulási vagy visszaállítási sarkot.",
             L"Beállítja a távolságot a képernyő szélétől (0,5–2,5 cm)."
@@ -2874,22 +2874,22 @@ namespace LocalizedExtras
         if (bcp.rfind(L"vi", 0) == 0) return {
             L"Đặt lại vị trí",
             L"Hiển thị thêm thông tin (CPU, GPU, bộ nhớ & nhiệt độ)",
-            L"Viết tắt tên chỉ số trên widget",
-            L"Độ mờ widget:",
+            L"Viết tắt tên chỉ số trên Widget",
+            L"Độ mờ Widget:",
             L"Góc mặc định:",
             L"Lề:",
             L"Dưới phải",
             L"Dưới trái",
             L"Trên phải",
             L"Trên trái",
-            L"Đưa widget về góc và khoảng lề đã chọn.",
-            L"Hiện hoặc ẩn widget trên màn hình nền ngay lập tức.",
+            L"Đưa Widget về góc và khoảng lề đã chọn.",
+            L"Hiện hoặc ẩn Widget trên màn hình nền ngay lập tức.",
             L"Mở rộng hoặc thu gọn thông tin CPU, GPU, bộ nhớ và nhiệt độ.",
-            L"Dùng nhãn ngắn gọn trên widget.",
-            L"Chỉnh độ trong suốt của widget theo thời gian thực (10%–100%).",
-            L"Mở tùy chọn chỉ số widget (hiển thị, thứ tự, nhãn, màu nhãn và giá trị).",
+            L"Dùng nhãn ngắn gọn trên Widget.",
+            L"Chỉnh độ trong suốt của Widget theo thời gian thực (10%–100%).",
+            L"Mở tùy chọn chỉ số Widget (hiển thị, thứ tự, nhãn, màu nhãn và giá trị).",
             L"Chọn góc mặc định khi khởi động hoặc đặt lại vị trí.",
-            L"Đặt khoảng cách giữa widget và cạnh màn hình (0,5–2,5 cm)."
+            L"Đặt khoảng cách giữa Widget và cạnh màn hình (0,5–2,5 cm)."
         };
         if (bcp.rfind(L"ja", 0) == 0) return {
             L"位置をリセット",
@@ -2974,7 +2974,7 @@ namespace LocalizedExtras
         return {
             L"Reset Position",
             L"Show more info (CPU, GPU, memory, and temperatures)",
-            L"Abbreviate metric names on widget",
+            L"Abbreviate metric names on Widget",
             L"Widget opacity:",
             L"Default corner:",
             L"Margin:",
@@ -2982,14 +2982,14 @@ namespace LocalizedExtras
             L"Bottom-left",
             L"Top-right",
             L"Top-left",
-            L"Snap the widget back to the selected corner and margin.",
-            L"Immediately show or hide the desktop widget.",
+            L"Snap the Widget back to the selected corner and margin.",
+            L"Immediately show or hide the desktop Widget.",
             L"Expand or collapse extra CPU, GPU, memory, and temperature info.",
-            L"Use compact abbreviated labels on the widget.",
-            L"Adjust widget opacity in real time (10% to 100%).",
-            L"Open desktop widget metric options (visibility, order, custom labels, and label/value colors).",
+            L"Use compact abbreviated labels on the Widget.",
+            L"Adjust Widget opacity in real time (10% to 100%).",
+            L"Open desktop Widget metric options (visibility, order, custom labels, and label/value colors).",
             L"Choose the default corner used on startup or when resetting position.",
-            L"Set the default spacing between the widget and screen/taskbar edges (0.5 to 2.5 cm)."
+            L"Set the default spacing between the Widget and screen/taskbar edges (0.5 to 2.5 cm)."
         };
     }
 
@@ -4094,27 +4094,27 @@ namespace LocalizedExtras
         const std::wstring bcp = CurrentBcp47();
         if (bcp == L"pt-BR") return {
             L"Opacidade das Sobreposições (Widget):",
-            L"Ajusta a opacidade (10% a 100%) das informações sobrepostas exibidas ao passar o mouse sobre o widget (independente da barra de tarefas).",
+            L"Ajusta a opacidade (10% a 100%) das informações sobrepostas exibidas ao passar o mouse sobre o Widget (independente da barra de tarefas).",
             L"Opacidade das Sobreposições (Barra de tarefas):",
-            L"Ajusta a opacidade (10% a 100%) das informações sobrepostas exibidas ao passar o mouse sobre as métricas da barra de tarefas (independente do widget)."
+            L"Ajusta a opacidade (10% a 100%) das informações sobrepostas exibidas ao passar o mouse sobre as métricas da barra de tarefas (independente do Widget)."
         };
         if (bcp == L"pt-PT") return {
             L"Opacidade das Sobreposições (Widget):",
-            L"Ajusta a opacidade (10% a 100%) das informações sobrepostas ao passar o rato sobre o widget (independente da barra de tarefas).",
+            L"Ajusta a opacidade (10% a 100%) das informações sobrepostas ao passar o rato sobre o Widget (independente da barra de tarefas).",
             L"Opacidade das Sobreposições (Barra de tarefas):",
-            L"Ajusta a opacidade (10% a 100%) das informações sobrepostas ao passar o rato sobre a barra de tarefas (independente do widget)."
+            L"Ajusta a opacidade (10% a 100%) das informações sobrepostas ao passar o rato sobre a barra de tarefas (independente do Widget)."
         };
         if (bcp.rfind(L"es", 0) == 0) return {
             L"Opacidad de las Superposiciones (Widget):",
-            L"Ajusta la opacidad (10% a 100%) de la información emergente al pasar el cursor sobre el widget (independiente de la barra de tareas).",
+            L"Ajusta la opacidad (10% a 100%) de la información emergente al pasar el cursor sobre el Widget (independiente de la barra de tareas).",
             L"Opacidad de las Superposiciones (Barra de tareas):",
-            L"Ajusta la opacidad (10% a 100%) de la información emergente al pasar el cursor sobre la barra de tareas (independiente del widget)."
+            L"Ajusta la opacidad (10% a 100%) de la información emergente al pasar el cursor sobre la barra de tareas (independiente del Widget)."
         };
         if (bcp.rfind(L"fr", 0) == 0) return {
             L"Opacité des Superpositions (Widget) :",
-            L"Règle l'opacité (10% à 100%) de l'infobulle affichée au survol du widget (indépendant de la barre des tâches).",
+            L"Règle l'opacité (10% à 100%) de l'infobulle affichée au survol du Widget (indépendant de la barre des tâches).",
             L"Opacité des Superpositions (Barre des tâches) :",
-            L"Règle l'opacité (10% à 100%) de l'infobulle affichée au survol de la barre des tâches (indépendant du widget)."
+            L"Règle l'opacité (10% à 100%) de l'infobulle affichée au survol de la barre des tâches (indépendant du Widget)."
         };
         if (bcp.rfind(L"de", 0) == 0) return {
             L"Deckkraft der Einblendungen (Widget):",
@@ -4124,15 +4124,15 @@ namespace LocalizedExtras
         };
         if (bcp.rfind(L"it", 0) == 0) return {
             L"Opacità delle Sovrapposizioni (Widget):",
-            L"Regola l'opacità (10%–100%) delle informazioni in sovrimpressione sul widget (indipendente dalla barra).",
+            L"Regola l'opacità (10%–100%) delle informazioni in sovrimpressione sul Widget (indipendente dalla barra).",
             L"Opacità delle Sovrapposizioni (Barra delle applicazioni):",
-            L"Regola l'opacità (10%–100%) delle informazioni in sovrimpressione sulla barra delle applicazioni (indipendente dal widget)."
+            L"Regola l'opacità (10%–100%) delle informazioni in sovrimpressione sulla barra delle applicazioni (indipendente dal Widget)."
         };
         if (bcp.rfind(L"nl", 0) == 0) return {
             L"Dekking van Overlays (Widget):",
-            L"Past de dekking (10%–100%) aan van de tooltip boven de widget (onafhankelijk van de taakbalk).",
+            L"Past de dekking (10%–100%) aan van de tooltip boven de Widget (onafhankelijk van de taakbalk).",
             L"Dekking van Overlays (Taakbalk):",
-            L"Past de dekking (10%–100%) aan van de tooltip boven de taakbalk (onafhankelijk van de widget)."
+            L"Past de dekking (10%–100%) aan van de tooltip boven de taakbalk (onafhankelijk van de Widget)."
         };
         if (bcp.rfind(L"ru", 0) == 0) return {
             L"Непрозрачность Наложений (Виджет):",
@@ -4156,11 +4156,11 @@ namespace LocalizedExtras
             L"Kaplama Opaklığı (Widget):",
             L"Widget üzerine gelindiğinde açılan bilgi panelinin opaklığını ayarlar (%10–%100, görev çubuğundan bağımsız).",
             L"Kaplama Opaklığı (Görev çubuğu):",
-            L"Görev çubuğu üzerine gelindiğinde açılan bilgi panelinin opaklığını ayarlar (%10–%100, widget'tan bağımsız)."
+            L"Görev çubuğu üzerine gelindiğinde açılan bilgi panelinin opaklığını ayarlar (%10–%100, Widget'tan bağımsız)."
         };
         if (bcp.rfind(L"hu", 0) == 0) return {
             L"Átfedések Átlátszósága (Widget):",
-            L"A widget fölé húzva megjelenő súgó átlátszóságát állítja (10%–100%, független a tálcától).",
+            L"A Widget fölé húzva megjelenő súgó átlátszóságát állítja (10%–100%, független a tálcától).",
             L"Átfedések Átlátszósága (Tálca):",
             L"A tálca fölé húzva megjelenő súgó átlátszóságát állítja (10%–100%, független a widgettől)."
         };
@@ -4178,9 +4178,9 @@ namespace LocalizedExtras
         };
         if (bcp.rfind(L"vi", 0) == 0) return {
             L"Độ mờ Lớp phủ (Widget):",
-            L"Chỉnh độ mờ (10%–100%) của bảng thông tin khi di chuột qua widget (độc lập với thanh tác vụ).",
+            L"Chỉnh độ mờ (10%–100%) của bảng thông tin khi di chuột qua Widget (độc lập với thanh tác vụ).",
             L"Độ mờ Lớp phủ (Thanh tác vụ):",
-            L"Chỉnh độ mờ (10%–100%) của bảng thông tin khi di chuột qua thanh tác vụ (độc lập với widget)."
+            L"Chỉnh độ mờ (10%–100%) của bảng thông tin khi di chuột qua thanh tác vụ (độc lập với Widget)."
         };
         if (bcp.rfind(L"ja", 0) == 0) return {
             L"オーバーレイの不透明度 (ウィジェット):",
@@ -4208,9 +4208,9 @@ namespace LocalizedExtras
         };
         return {
             L"Overlay Opacity (Widget):",
-            L"Adjust opacity (10% to 100%) of the overlay tooltip shown when hovering over the widget (independent from the taskbar).",
+            L"Adjust opacity (10% to 100%) of the overlay tooltip shown when hovering over the Widget (independent from the taskbar).",
             L"Overlay Opacity (Taskbar):",
-            L"Adjust opacity (10% to 100%) of the overlay tooltip shown when hovering over the taskbar metrics (independent from the widget)."
+            L"Adjust opacity (10% to 100%) of the overlay tooltip shown when hovering over the taskbar metrics (independent from the Widget)."
         };
     }
 
