@@ -1564,10 +1564,12 @@ BOOL CMetricsMonitorDlg::OnInitDialog()
     //Get startup time
     GetLocalTime(&m_start_time);
 
-    //Initialize tooltip (disable fade/animate so custom hover tooltip opacity is applied immediately)
+    //Initialize tooltip (disable fade/animate for custom opacity; 1s initial/reshow delay so fast right-clicks never overlap)
     m_tool_tips.Create(this, TTS_ALWAYSTIP | TTS_NOFADE | TTS_NOANIMATE);
     DarkMode::ApplyToTooltip(m_tool_tips.GetSafeHwnd(), 3500, m_hWnd);
     DarkMode::SetTooltipOpacity(m_tool_tips.GetSafeHwnd(), theApp.m_cfg_data.m_widget_tooltip_opacity);
+    m_tool_tips.SetDelayTime(TTDT_INITIAL, 1000);
+    m_tool_tips.SetDelayTime(TTDT_RESHOW, 1000);
     m_tool_tips.SetMaxTipWidth(600);
     m_tool_tips.AddTool(this, _T(""));
 
@@ -2470,8 +2472,19 @@ void CMetricsMonitorDlg::OnRButtonUp(UINT nFlags, CPoint point)
         if (plugin != nullptr && plugin->GetAPIVersion() >= 3)
         {
             if (m_clicked_item.PluginItem()->OnMouseEvent(IPluginItem::MT_RCLICKED, point.x, point.y, (void*)GetSafeHwnd(), 0) != 0)
+            {
+                if (::IsWindow(m_tool_tips.GetSafeHwnd()))
+                    m_tool_tips.Activate(TRUE);
                 return;
+            }
         }
+    }
+    m_menu_popuped = true;
+    if (::IsWindow(m_tool_tips.GetSafeHwnd()))
+    {
+        m_tool_tips.Pop();
+        ::ShowWindow(m_tool_tips.GetSafeHwnd(), SW_HIDE);
+        m_tool_tips.Activate(FALSE);
     }
     //Set right-click context menu
     CMenu* pContextMenu = (is_plugin_item_clicked ? theApp.m_main_menu_plugin.GetSubMenu(0) : theApp.m_main_menu.GetSubMenu(0));
@@ -2577,6 +2590,9 @@ void CMetricsMonitorDlg::OnRButtonUp(UINT nFlags, CPoint point)
         pContextMenu->TrackPopupMenu(TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON, rcWidget.right, rcWidget.top, this);
     }
 
+    m_menu_popuped = false;
+    if (::IsWindow(m_tool_tips.GetSafeHwnd()))
+        m_tool_tips.Activate(TRUE);
     CDialog::OnRButtonUp(nFlags, point1);
 }
 
@@ -3064,9 +3080,18 @@ BOOL CMetricsMonitorDlg::PreTranslateMessage(MSG* pMsg)
     if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_ESCAPE) return TRUE;
     if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN) return TRUE;
 
-    if (theApp.m_main_wnd_data.show_tool_tip && m_tool_tips.GetSafeHwnd())
+    if (theApp.m_main_wnd_data.show_tool_tip && !m_menu_popuped && m_tool_tips.GetSafeHwnd())
     {
-        m_tool_tips.RelayEvent(pMsg);
+        if (pMsg->message == WM_RBUTTONDOWN || pMsg->message == WM_RBUTTONUP)
+        {
+            m_tool_tips.Pop();
+            ::ShowWindow(m_tool_tips.GetSafeHwnd(), SW_HIDE);
+            m_tool_tips.Activate(FALSE);
+        }
+        else
+        {
+            m_tool_tips.RelayEvent(pMsg);
+        }
     }
 
     if (pMsg->message == WM_KEYDOWN)
@@ -3561,6 +3586,8 @@ void CMetricsMonitorDlg::OnOptions2()
 afx_msg LRESULT CMetricsMonitorDlg::OnExitmenuloop(WPARAM wParam, LPARAM lParam)
 {
     m_menu_popuped = false;
+    if (::IsWindow(m_tool_tips.GetSafeHwnd()))
+        m_tool_tips.Activate(TRUE);
     return 0;
 }
 

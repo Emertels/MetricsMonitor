@@ -504,8 +504,13 @@ void CIniHelper::SplitStringList(vector<wstring>& values, const wstring& str_val
     CCommon::StringSplit(str_value, wstring(L"\",\""), values);
     if (!values.empty())
     {
-        //Remove the extra quote before the first item and after the last item in the result
-        values.front() = values.front().substr(1);
-        values.back().pop_back();
+        // Safely strip surrounding quotes and whitespace from every parsed entry
+        if (!values.front().empty() && values.front().front() == L'\"')
+            values.front().erase(values.front().begin());
+        if (!values.back().empty() && values.back().back() == L'\"')
+            values.back().pop_back();
+        for (auto& item : values)
+            CCommon::StringNormalize(item);
+        values.erase(std::remove_if(values.begin(), values.end(), [](const wstring& s) { return s.empty(); }), values.end());
     }
 }

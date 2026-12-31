@@ -275,7 +275,7 @@ void CTaskBarSettingsDlg::PostResizeLayout()
             CRect rcC{}; ::GetWindowRect(hChild, &rcC); ScreenToClient(&rcC);
             for (HWND h = ::GetWindow(m_hWnd, GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
             {
-                if (!::IsWindowVisible(h)) continue;
+                if ((::GetWindowLongW(h, GWL_STYLE) & WS_VISIBLE) == 0) continue;
                 wchar_t cls[32]{}; ::GetClassNameW(h, cls, 32);
                 if (_wcsicmp(cls, L"Button") != 0) continue;
                 if ((::GetWindowLongW(h, GWL_STYLE) & BS_TYPEMASK) != BS_GROUPBOX) continue;
@@ -300,26 +300,6 @@ void CTaskBarSettingsDlg::PostResizeLayout()
                     CRect rc{}; pW->GetWindowRect(&rc); ScreenToClient(&rc);
                     maxBottom = (std::max)(maxBottom, static_cast<int>(rc.bottom));
                 }
-            }
-            if (hUnitGrp && m_lbl_tb_tip_opacity.GetSafeHwnd())
-            {
-                CRect rcU{}, rcHidePct{};
-                ::GetWindowRect(hUnitGrp, &rcU); ScreenToClient(&rcU);
-                int topY = rcU.top + S(128);
-                if (CWnd* pHP = GetDlgItem(IDC_HIDE_PERCENTAGE_CHECK))
-                {
-                    pHP->GetWindowRect(&rcHidePct); ScreenToClient(&rcHidePct);
-                    topY = rcHidePct.bottom + S(14);
-                }
-                int xL = rcU.left + S(10);
-                int wAvail = (std::max)(S(120), rcU.Width() - S(20));
-                int valW = S(40);
-                int sliderW = (std::max)(S(72), wAvail - valW - S(6));
-                int lblH = S(32);
-                m_lbl_tb_tip_opacity.SetWindowPos(nullptr, xL, topY, wAvail, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
-                m_slider_tb_tip_opacity.SetWindowPos(nullptr, xL, topY + lblH + S(2), sliderW, S(24), SWP_NOZORDER | SWP_NOACTIVATE);
-                m_lbl_tb_tip_opacity_val.SetWindowPos(nullptr, xL + sliderW + S(6), topY + lblH + S(2), valW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
-                maxBottom = (std::max)(maxBottom, topY + lblH + S(2) + S(24));
             }
             int needBottom = maxBottom + S(10);
             if (needBottom > rcG.bottom)
@@ -435,27 +415,92 @@ void CTaskBarSettingsDlg::PostResizeLayout()
                 pTransChk->GetWindowRect(&rcChk); ScreenToClient(&rcChk);
                 int chkW = DarkMode::MeasureControlTextWidth(pTransChk->GetSafeHwnd()) + S(24);
                 pTransChk->SetWindowPos(nullptr, swX + swW + S(10), rcChk.top, chkW, rcChk.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-                if (m_sep_tb_bg_opacity.GetSafeHwnd() && m_lbl_tb_bg_opacity.GetSafeHwnd()
-                    && m_slider_tb_bg_opacity.GetSafeHwnd() && m_lbl_tb_bg_opacity_val.GetSafeHwnd())
+            }
+            // Stack both Taskbar opacity sliders cleanly below "Cor de fundo:" inside "Cor e Fonte" (matching Widget tab)
+            if (m_sep_tb_bg_opacity.GetSafeHwnd())
+                m_sep_tb_bg_opacity.ShowWindow(SW_HIDE);
+            if (m_lbl_tb_bg_opacity.GetSafeHwnd() && m_slider_tb_bg_opacity.GetSafeHwnd() && m_lbl_tb_bg_opacity_val.GetSafeHwnd()
+                && m_lbl_tb_tip_opacity.GetSafeHwnd() && m_slider_tb_tip_opacity.GetSafeHwnd() && m_lbl_tb_tip_opacity_val.GetSafeHwnd())
+            {
+                HWND hColorGrp = nullptr;
+                for (HWND h = ::GetWindow(m_hWnd, GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
                 {
-                    int rightEdge = rcS2.right + S(320);
-                    if (CWnd* pDefBtn = GetDlgItem(IDC_DEFAULT_STYLE_BUTTON))
+                    if ((::GetWindowLongW(h, GWL_STYLE) & WS_VISIBLE) == 0) continue;
+                    wchar_t cls[32]{}; ::GetClassNameW(h, cls, 32);
+                    if (_wcsicmp(cls, L"Button") != 0) continue;
+                    if ((::GetWindowLongW(h, GWL_STYLE) & BS_TYPEMASK) != BS_GROUPBOX) continue;
+                    CRect rcG{}; ::GetWindowRect(h, &rcG); ScreenToClient(&rcG);
+                    if (rcG.left <= rcB.left && rcG.right >= rcB.left && rcG.top <= rcB.top && rcG.bottom >= rcB.top)
                     {
-                        CRect rcDef{};
-                        pDefBtn->GetWindowRect(&rcDef); ScreenToClient(&rcDef);
-                        rightEdge = rcDef.right;
+                        hColorGrp = h;
+                        break;
                     }
-                    int sepX = swX + swW + S(10) + chkW + S(10);
-                    int lblW = DarkMode::MeasureControlTextWidth(m_lbl_tb_bg_opacity.GetSafeHwnd()) + S(6);
-                    int valW = S(40);
-                    int lblX = sepX + S(10);
-                    int sldrX = lblX + lblW + S(4);
-                    int sldrW = (std::max)(S(60), rightEdge - sldrX - valW - S(4));
-                    int rowMidY = (rcS2.top + rcS2.top + swH) / 2;
-                    m_sep_tb_bg_opacity.SetWindowPos(nullptr, sepX, rowMidY - S(9), 1, S(18), SWP_NOZORDER | SWP_NOACTIVATE);
-                    m_lbl_tb_bg_opacity.SetWindowPos(nullptr, lblX, rowMidY - S(10), lblW, S(20), SWP_NOZORDER | SWP_NOACTIVATE);
-                    m_slider_tb_bg_opacity.SetWindowPos(nullptr, sldrX, rowMidY - S(11), sldrW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
-                    m_lbl_tb_bg_opacity_val.SetWindowPos(nullptr, sldrX + sldrW + S(4), rowMidY - S(10), valW, S(20), SWP_NOZORDER | SWP_NOACTIVATE);
+                }
+                int leftX = rcB.left;
+                int rightEdge = rcS2.right + S(320);
+                if (CWnd* pDefBtn = GetDlgItem(IDC_DEFAULT_STYLE_BUTTON))
+                {
+                    CRect rcDef{};
+                    pDefBtn->GetWindowRect(&rcDef); ScreenToClient(&rcDef);
+                    rightEdge = rcDef.right;
+                }
+                else if (hColorGrp)
+                {
+                    CRect rcCG{}; ::GetWindowRect(hColorGrp, &rcCG); ScreenToClient(&rcCG);
+                    rightEdge = rcCG.right - S(12);
+                }
+                int bgRowBot = rcS2.top + swH;
+                if (pTransChk)
+                {
+                    CRect rcChk{}; pTransChk->GetWindowRect(&rcChk); ScreenToClient(&rcChk);
+                    bgRowBot = (std::max)(bgRowBot, static_cast<int>(rcChk.bottom));
+                }
+                int row1Y = bgRowBot + S(10);
+                int row2Y = row1Y + S(26);
+                int rowH = S(22);
+                int valW = S(42);
+                int availW = (std::max)(S(160), rightEdge - leftX);
+                int bgLblW = DarkMode::MeasureControlTextWidth(m_lbl_tb_bg_opacity.GetSafeHwnd()) + S(8);
+                int tipLblW = DarkMode::MeasureControlTextWidth(m_lbl_tb_tip_opacity.GetSafeHwnd()) + S(8);
+                int sharedLblW = (std::max)(bgLblW, tipLblW);
+                int maxLblW = (std::max)(S(120), availW - S(100) - valW - S(12));
+                if (sharedLblW > maxLblW) sharedLblW = maxLblW;
+                int sldrX = leftX + sharedLblW + S(8);
+                int sldrW = (std::max)(S(80), rightEdge - sldrX - valW - S(6));
+
+                m_lbl_tb_bg_opacity.SetWindowPos(nullptr, leftX, row1Y, sharedLblW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+                m_slider_tb_bg_opacity.SetWindowPos(nullptr, sldrX, row1Y, sldrW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+                m_lbl_tb_bg_opacity_val.SetWindowPos(nullptr, sldrX + sldrW + S(6), row1Y, valW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+                m_lbl_tb_tip_opacity.SetWindowPos(nullptr, leftX, row2Y, sharedLblW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+                m_slider_tb_tip_opacity.SetWindowPos(nullptr, sldrX, row2Y, sldrW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+                m_lbl_tb_tip_opacity_val.SetWindowPos(nullptr, sldrX + sldrW + S(6), row2Y, valW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+
+                if (hColorGrp)
+                {
+                    CRect rcCG{}; ::GetWindowRect(hColorGrp, &rcCG); ScreenToClient(&rcCG);
+                    int needBottom = row2Y + rowH + S(12);
+                    if (needBottom > rcCG.bottom)
+                    {
+                        int dy = needBottom - rcCG.bottom;
+                        int oldBottom = rcCG.bottom;
+                        ::SetWindowPos(hColorGrp, nullptr, 0, 0, rcCG.Width(), rcCG.Height() + dy, SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
+                        HWND hBgLbl = m_lbl_tb_bg_opacity.GetSafeHwnd();
+                        HWND hBgSld = m_slider_tb_bg_opacity.GetSafeHwnd();
+                        HWND hBgVal = m_lbl_tb_bg_opacity_val.GetSafeHwnd();
+                        HWND hTipLbl = m_lbl_tb_tip_opacity.GetSafeHwnd();
+                        HWND hTipSld = m_slider_tb_tip_opacity.GetSafeHwnd();
+                        HWND hTipVal = m_lbl_tb_tip_opacity_val.GetSafeHwnd();
+                        HWND hSep = m_sep_tb_bg_opacity.GetSafeHwnd();
+                        for (HWND h = ::GetWindow(m_hWnd, GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
+                        {
+                            if (h == hColorGrp || h == hBgLbl || h == hBgSld || h == hBgVal
+                                || h == hTipLbl || h == hTipSld || h == hTipVal || h == hSep)
+                                continue;
+                            CRect rc{}; ::GetWindowRect(h, &rc); ScreenToClient(&rc);
+                            if (rc.top >= oldBottom - S(2))
+                                ::SetWindowPos(h, nullptr, rc.left, rc.top + dy, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+                        }
+                    }
                 }
             }
         }
@@ -665,7 +710,7 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
         CRect rcZ(0, 0, 10, 10);
         CFont* pF = GetFont();
         auto tipTx = LocalizedExtras::GetTooltipOpacityTexts();
-        m_lbl_tb_tip_opacity.Create(tipTx.lbl_taskbar, WS_CHILD | WS_VISIBLE | SS_LEFT, rcZ, this, IDC_TB_TIP_OPACITY_LBL);
+        m_lbl_tb_tip_opacity.Create(tipTx.lbl_taskbar, WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE, rcZ, this, IDC_TB_TIP_OPACITY_LBL);
         m_slider_tb_tip_opacity.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | TBS_HORZ | TBS_NOTICKS, rcZ, this, IDC_TB_TIP_OPACITY_SLDR);
         m_lbl_tb_tip_opacity_val.Create(L"", WS_CHILD | WS_VISIBLE | SS_RIGHT | SS_CENTERIMAGE, rcZ, this, IDC_TB_TIP_OPACITY_VAL);
         m_slider_tb_tip_opacity.SetRange(10, 100, FALSE);
@@ -683,13 +728,16 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
         m_lbl_tb_tip_opacity_val.SetWindowTextW(b);
         m_updating_tb_tip_opacity = false;
     }
-    // Create inline Taskbar background opacity slider (0..100%) on the Background Color row separated by a subtle #464646 divider
+    // Create Taskbar background opacity slider (0..100%) stacked cleanly below "Cor de fundo:" in "Cor e Fonte"
     {
-        CRect rcZ(0, 0, 10, 10);
+        CRect rcZ(0, 0, 0, 0);
         CFont* pF = GetFont();
         auto bgTx = LocalizedExtras::GetTaskbarBackOpacityTexts();
-        m_sep_tb_bg_opacity.Create(L"", WS_CHILD | WS_VISIBLE, rcZ, this, IDC_TB_BG_OPACITY_SEP);
-        m_lbl_tb_bg_opacity.Create(bgTx.lbl_short, WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE, rcZ, this, IDC_TB_BG_OPACITY_LBL);
+        std::wstring bgFullLbl = bgTx.lbl_menu;
+        if (!bgFullLbl.empty() && bgFullLbl.back() != L':' && bgFullLbl.back() != L'\xFF1A')
+            bgFullLbl.push_back(L':');
+        m_sep_tb_bg_opacity.Create(L"", WS_CHILD, rcZ, this, IDC_TB_BG_OPACITY_SEP);
+        m_lbl_tb_bg_opacity.Create(bgFullLbl.c_str(), WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE, rcZ, this, IDC_TB_BG_OPACITY_LBL);
         m_slider_tb_bg_opacity.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | TBS_HORZ | TBS_NOTICKS, rcZ, this, IDC_TB_BG_OPACITY_SLDR);
         m_lbl_tb_bg_opacity_val.Create(L"", WS_CHILD | WS_VISIBLE | SS_RIGHT | SS_CENTERIMAGE, rcZ, this, IDC_TB_BG_OPACITY_VAL);
         m_slider_tb_bg_opacity.SetRange(0, 100, FALSE);
@@ -862,6 +910,7 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
 
     EnableControl();
     AlignTaskbarCombos(this);
+    PostResizeLayout();
 
     return TRUE;  // return TRUE unless you set the focus to a control
                   // Exception: OCX property pages should return FALSE
@@ -1625,7 +1674,12 @@ void CTaskBarSettingsDlg::RefreshComboTexts()
         updTip(&m_slider_tb_tip_opacity, tipTx.tip_taskbar);
         auto bgTx = LocalizedExtras::GetTaskbarBackOpacityTexts();
         if (m_lbl_tb_bg_opacity.GetSafeHwnd())
-            m_lbl_tb_bg_opacity.SetWindowTextW(bgTx.lbl_short);
+        {
+            std::wstring bgFullLbl = bgTx.lbl_menu;
+            if (!bgFullLbl.empty() && bgFullLbl.back() != L':' && bgFullLbl.back() != L'\xFF1A')
+                bgFullLbl.push_back(L':');
+            m_lbl_tb_bg_opacity.SetWindowTextW(bgFullLbl.c_str());
+        }
         updTip(&m_lbl_tb_bg_opacity, bgTx.tip);
         updTip(&m_slider_tb_bg_opacity, bgTx.tip);
         SyncTooltipOpacityLive();

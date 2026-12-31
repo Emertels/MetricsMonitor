@@ -1258,6 +1258,73 @@ namespace UnifiedMetricsDlg
         ::DeleteDC(memDC);
     }
 
+    inline bool HandleGridKey(State& st, WPARAM wParam)
+    {
+        int n = static_cast<int>(st.items.size());
+        const bool altDown = (::GetKeyState(VK_MENU) & 0x8000) != 0;
+        if (altDown && wParam == VK_UP)
+        {
+            MoveSelectedRow(st, -1);
+            return true;
+        }
+        if (altDown && wParam == VK_DOWN)
+        {
+            MoveSelectedRow(st, +1);
+            return true;
+        }
+        if (wParam == VK_UP && st.selectedRow > 0)
+        {
+            st.selectedRow--;
+            if (st.selectedCol < 0) st.selectedCol = 0;
+            UpdateOrderButtons(st);
+            if (st.hGrid) ::InvalidateRect(st.hGrid, nullptr, FALSE);
+            return true;
+        }
+        if (wParam == VK_DOWN && st.selectedRow < n - 1)
+        {
+            st.selectedRow = (st.selectedRow < 0) ? 0 : st.selectedRow + 1;
+            if (st.selectedCol < 0) st.selectedCol = 0;
+            UpdateOrderButtons(st);
+            if (st.hGrid) ::InvalidateRect(st.hGrid, nullptr, FALSE);
+            return true;
+        }
+        if (wParam == VK_LEFT && st.selectedRow >= 0 && st.selectedCol != 0)
+        {
+            st.selectedCol = 0;
+            if (st.hGrid) ::InvalidateRect(st.hGrid, nullptr, FALSE);
+            return true;
+        }
+        if (wParam == VK_RIGHT && st.selectedRow >= 0 && st.selectedCol != 1)
+        {
+            st.selectedCol = 1;
+            if (st.hGrid) ::InvalidateRect(st.hGrid, nullptr, FALSE);
+            return true;
+        }
+        // Enter toggles when the Item name column (col 0) is selected, never when Value (col 1) is selected
+        if (wParam == VK_RETURN && st.selectedRow >= 0 && st.selectedCol == 0)
+        {
+            ToggleRow(st, st.selectedRow);
+            return true;
+        }
+        if (wParam == VK_SPACE && st.selectedRow >= 0 && st.selectedCol != 1)
+        {
+            ToggleRow(st, st.selectedRow);
+            return true;
+        }
+        if (wParam == VK_F2 && st.selectedRow >= 0)
+        {
+            StartInlineEdit(st, st.selectedRow);
+            return true;
+        }
+        if (wParam == VK_ESCAPE)
+        {
+            if (st.hWnd && ::IsWindow(st.hWnd))
+                ::PostMessageW(st.hWnd, WM_CLOSE, 0, 0);
+            return true;
+        }
+        return false;
+    }
+
     inline LRESULT CALLBACK GridWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {
         State* st = reinterpret_cast<State*>(::GetWindowLongPtrW(hWnd, GWLP_USERDATA));
@@ -1269,6 +1336,8 @@ namespace UnifiedMetricsDlg
             ::SetWindowLongPtrW(hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(cs->lpCreateParams));
             return 0;
         }
+        case WM_GETDLGCODE:
+            return DLGC_WANTALLKEYS | DLGC_WANTARROWS;
         case WM_ERASEBKGND:
             return 1;
         case WM_PAINT:
@@ -1373,70 +1442,8 @@ namespace UnifiedMetricsDlg
             }
             break;
         case WM_KEYDOWN:
-            if (st)
-            {
-                int n = static_cast<int>(st->items.size());
-                const bool altDown = (::GetKeyState(VK_MENU) & 0x8000) != 0;
-                if (altDown && wParam == VK_UP)
-                {
-                    MoveSelectedRow(*st, -1);
-                    return 0;
-                }
-                if (altDown && wParam == VK_DOWN)
-                {
-                    MoveSelectedRow(*st, +1);
-                    return 0;
-                }
-                if (wParam == VK_UP && st->selectedRow > 0)
-                {
-                    st->selectedRow--;
-                    if (st->selectedCol < 0) st->selectedCol = 0;
-                    UpdateOrderButtons(*st);
-                    ::InvalidateRect(hWnd, nullptr, FALSE);
-                    return 0;
-                }
-                if (wParam == VK_DOWN && st->selectedRow < n - 1)
-                {
-                    st->selectedRow = (st->selectedRow < 0) ? 0 : st->selectedRow + 1;
-                    if (st->selectedCol < 0) st->selectedCol = 0;
-                    UpdateOrderButtons(*st);
-                    ::InvalidateRect(hWnd, nullptr, FALSE);
-                    return 0;
-                }
-                if (wParam == VK_LEFT && st->selectedRow >= 0 && st->selectedCol != 0)
-                {
-                    st->selectedCol = 0;
-                    ::InvalidateRect(hWnd, nullptr, FALSE);
-                    return 0;
-                }
-                if (wParam == VK_RIGHT && st->selectedRow >= 0 && st->selectedCol != 1)
-                {
-                    st->selectedCol = 1;
-                    ::InvalidateRect(hWnd, nullptr, FALSE);
-                    return 0;
-                }
-                // Enter toggles ONLY when the Item name column (col 0) is selected, never when Value (col 1) is selected
-                if (wParam == VK_RETURN && st->selectedRow >= 0 && st->selectedCol == 0)
-                {
-                    ToggleRow(*st, st->selectedRow);
-                    return 0;
-                }
-                if (wParam == VK_SPACE && st->selectedRow >= 0 && st->selectedCol != 1)
-                {
-                    ToggleRow(*st, st->selectedRow);
-                    return 0;
-                }
-                if (wParam == VK_F2 && st->selectedRow >= 0)
-                {
-                    StartInlineEdit(*st, st->selectedRow);
-                    return 0;
-                }
-                if (wParam == VK_ESCAPE)
-                {
-                    ::PostMessageW(::GetParent(hWnd), WM_CLOSE, 0, 0);
-                    return 0;
-                }
-            }
+            if (st && HandleGridKey(*st, wParam))
+                return 0;
             break;
         }
         return ::DefWindowProcW(hWnd, msg, wParam, lParam);
@@ -1539,22 +1546,18 @@ namespace UnifiedMetricsDlg
         {
             int rpW = (std::max)(S(120), DarkMode::MeasureControlTextWidth(st.hBtnRestorePrev) + S(26));
             ::SetWindowPos(st.hBtnRestorePrev, nullptr, nextFootX, footY, rpW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+            nextFootX += rpW + S(8);
+        }
+        if (st.hBtnFont)
+        {
+            int fntW = (std::max)(S(106), DarkMode::MeasureControlTextWidth(st.hBtnFont) + S(26));
+            ::SetWindowPos(st.hBtnFont, nullptr, nextFootX, footY, fntW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
         }
         if (st.hBtnClose)
         {
             int clsW = (std::max)(S(84), DarkMode::MeasureControlTextWidth(st.hBtnClose) + S(28));
             int clsX = rc.right - padX - clsW;
             ::SetWindowPos(st.hBtnClose, nullptr, clsX, footY, clsW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-            if (st.hBtnFont)
-            {
-                int fntW = (std::max)(S(106), DarkMode::MeasureControlTextWidth(st.hBtnFont) + S(26));
-                ::SetWindowPos(st.hBtnFont, nullptr, clsX - S(8) - fntW, footY, fntW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-            }
-        }
-        else if (st.hBtnFont)
-        {
-            int fntW = (std::max)(S(106), DarkMode::MeasureControlTextWidth(st.hBtnFont) + S(26));
-            ::SetWindowPos(st.hBtnFont, nullptr, rc.right - padX - fntW, footY, fntW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
         }
     }
 
@@ -1863,10 +1866,10 @@ namespace UnifiedMetricsDlg
             if (st)
             {
                 UINT id = LOWORD(wParam);
-                if (id == IDC_UM_ABBREV) { ToggleAbbreviate(*st); return 0; }
-                if (id == IDC_UM_BOLD)   { ToggleBold(*st); return 0; }
-                if (id == IDC_UM_UP)     { MoveSelectedRow(*st, -1); return 0; }
-                if (id == IDC_UM_DOWN)   { MoveSelectedRow(*st, +1); return 0; }
+                if (id == IDC_UM_ABBREV) { ToggleAbbreviate(*st); if (st->hGrid) ::SetFocus(st->hGrid); return 0; }
+                if (id == IDC_UM_BOLD)   { ToggleBold(*st); if (st->hGrid) ::SetFocus(st->hGrid); return 0; }
+                if (id == IDC_UM_UP)     { MoveSelectedRow(*st, -1); if (st->hGrid) ::SetFocus(st->hGrid); return 0; }
+                if (id == IDC_UM_DOWN)   { MoveSelectedRow(*st, +1); if (st->hGrid) ::SetFocus(st->hGrid); return 0; }
                 if (id == IDC_UM_RESET)        { RestoreDefaults(*st); return 0; }
                 if (id == IDC_UM_RESTORE_PREV) { RestorePreviousState(*st); return 0; }
                 if (id == IDC_UM_FONT)         { OpenFontPicker(*st); return 0; }
@@ -1902,6 +1905,8 @@ namespace UnifiedMetricsDlg
             }
             break;
         case WM_KEYDOWN:
+            if (st && HandleGridKey(*st, wParam))
+                return 0;
             if (wParam == VK_ESCAPE) { ::DestroyWindow(hWnd); return 0; }
             break;
         case WM_CLOSE:

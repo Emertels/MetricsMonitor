@@ -70,7 +70,7 @@ void CDarkCheckListBox::OnLButtonDown(UINT nFlags, CPoint point)
 
 void CDarkCheckListBox::OnLButtonDblClk(UINT /*nFlags*/, CPoint point)
 {
-    // Double-clicking anywhere on a row (checkbox or text) toggles its selection immediately
+    // Double-clicking the text toggles once; ignore double-click on the checkbox itself because OnLButtonDown already toggled it
     BOOL bOutside = FALSE;
     UINT idx = ItemFromPoint(point, bOutside);
     if (!bOutside && idx < static_cast<UINT>(GetCount()))
@@ -79,15 +79,21 @@ void CDarkCheckListBox::OnLButtonDblClk(UINT /*nFlags*/, CPoint point)
         GetItemRect(static_cast<int>(idx), &rcItem);
         if (rcItem.PtInRect(point))
         {
+            int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+            if (dpi <= 0) dpi = 96;
+            int checkRight = rcItem.left + ::MulDiv(27, dpi, 96);
             SetFocus();
             SetCurSel(static_cast<int>(idx));
             if (CWnd* pParent = GetParent())
                 pParent->SendMessage(WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(), LBN_SELCHANGE), reinterpret_cast<LPARAM>(m_hWnd));
-            int nextCheck = GetCheck(static_cast<int>(idx)) ? BST_UNCHECKED : BST_CHECKED;
-            SetCheck(static_cast<int>(idx), nextCheck);
-            InvalidateRect(&rcItem, FALSE);
-            if (CWnd* pParent = GetParent())
-                pParent->SendMessage(WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(), CLBN_CHKCHANGE), reinterpret_cast<LPARAM>(m_hWnd));
+            if (point.x > checkRight)
+            {
+                int nextCheck = GetCheck(static_cast<int>(idx)) ? BST_UNCHECKED : BST_CHECKED;
+                SetCheck(static_cast<int>(idx), nextCheck);
+                InvalidateRect(&rcItem, FALSE);
+                if (CWnd* pParent = GetParent())
+                    pParent->SendMessage(WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(), CLBN_CHKCHANGE), reinterpret_cast<LPARAM>(m_hWnd));
+            }
             return;
         }
     }

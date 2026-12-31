@@ -36,10 +36,13 @@ protected:
 
     CWinThread* m_pGetIPThread;			//Thread for fetching public IP
     bool m_ip_acquired{ false };        //True if the external IP address has been retrieved
+    int m_col0_width{ 0 };              // Auto-fitted width for the "Item" column
 
     //void GetIPAddress(); //Get IP address
     void ShowInfo();
     void GetProgramElapsedTime();
+    void AutoFitColumnsAndWindow(bool resizeWindow);
+    void FitListColumns();
     MIB_IFROW& GetConnectIfTable(int connection_index);    //Get MIB_IFROW object for the currently selected network connection; connection_index is the index in m_connections
     NetWorkConection GetConnection(int connection_index); //Get NetWorkConection object for the currently selected network connection; connection_index is the index in m_connections
 
@@ -57,6 +60,7 @@ public:
     afx_msg void OnCopyText();
     afx_msg void OnNMRClickInfoList1(NMHDR* pNMHDR, LRESULT* pResult);
     afx_msg void OnClose();
+    afx_msg void OnSize(UINT nType, int cx, int cy);
     afx_msg void OnBnClickedPreviousButton();
     afx_msg void OnBnClickedNextButton();
     virtual BOOL PreTranslateMessage(MSG* pMsg);

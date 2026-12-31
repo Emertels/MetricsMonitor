@@ -219,6 +219,7 @@ BEGIN_MESSAGE_MAP(CNetworkInfoDlg, CBaseDialog)
     ON_COMMAND(ID_COPY_TEXT, &CNetworkInfoDlg::OnCopyText)
     ON_NOTIFY(NM_RCLICK, IDC_INFO_LIST1, &CNetworkInfoDlg::OnNMRClickInfoList1)
     ON_WM_CLOSE()
+    ON_WM_SIZE()
     ON_BN_CLICKED(IDC_PREVIOUS_BUTTON, &CNetworkInfoDlg::OnBnClickedPreviousButton)
     ON_BN_CLICKED(IDC_NEXT_BUTTON, &CNetworkInfoDlg::OnBnClickedNextButton)
     ON_WM_TIMER()
@@ -285,6 +286,7 @@ BOOL CNetworkInfoDlg::OnInitDialog()
     m_font_bold.CreateFontIndirect(&lf);
     ShowInfo();
     GetProgramElapsedTime();
+    AutoFitColumnsAndWindow(true);
 
     //CCommon::GetInternetIp();
     //if (theApp.m_cfg_data.m_show_internet_ip)
@@ -330,6 +332,141 @@ void CNetworkInfoDlg::OnNMRClickInfoList1(NMHDR* pNMHDR, LRESULT* pResult)
     *pResult = 0;
 }
 
+
+void CNetworkInfoDlg::FitListColumns()
+{
+    if (!::IsWindow(m_info_list.GetSafeHwnd()) || m_info_list.GetHeaderCtrl() == nullptr)
+        return;
+    CRect rcCli{};
+    m_info_list.GetClientRect(&rcCli);
+    int totalW = rcCli.Width();
+    if (totalW <= 0)
+        return;
+    int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+    if (dpi <= 0) dpi = 96;
+    int minCol1 = ::MulDiv(120, dpi, 96);
+    int col0 = (m_col0_width > 0) ? m_col0_width : (totalW / 3);
+    if (totalW > minCol1 + ::MulDiv(80, dpi, 96))
+        col0 = (std::min)(col0, totalW - minCol1);
+    else
+        col0 = totalW / 3;
+    // Stretch column 1 flush to the client right edge so no orphan header divider line appears
+    int col1 = (std::max)(::MulDiv(40, dpi, 96), totalW - col0);
+    m_info_list.SetRedraw(FALSE);
+    m_info_list.SetColumnWidth(0, col0);
+    m_info_list.SetColumnWidth(1, col1);
+    m_info_list.SetRedraw(TRUE);
+    if (CHeaderCtrl* pHdr = m_info_list.GetHeaderCtrl())
+        pHdr->Invalidate(FALSE);
+}
+
+void CNetworkInfoDlg::AutoFitColumnsAndWindow(bool resizeWindow)
+{
+    if (!::IsWindow(m_info_list.GetSafeHwnd()))
+        return;
+    int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+    if (dpi <= 0) dpi = 96;
+    auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+
+    auto measureTxt = [&](HDC hdc, const CString& s) -> int {
+        if (s.IsEmpty()) return 0;
+        RECT rcM{};
+        ::DrawTextW(hdc, s.GetString(), s.GetLength(), &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+        return rcM.right - rcM.left;
+    };
+
+    int maxW0 = S(140);
+    int maxW1 = S(220);
+    if (HDC hdc = ::GetDC(m_info_list.GetSafeHwnd()))
+    {
+        HFONT hFont = reinterpret_cast<HFONT>(::SendMessageW(m_info_list.GetSafeHwnd(), WM_GETFONT, 0, 0));
+        HGDIOBJ oldF = hFont ? ::SelectObject(hdc, hFont) : nullptr;
+        maxW0 = (std::max)(maxW0, measureTxt(hdc, CCommon::LoadText(IDS_ITEM)) + S(26));
+        maxW1 = (std::max)(maxW1, measureTxt(hdc, CCommon::LoadText(IDS_VALUE)) + S(26));
+        int rowCnt = m_info_list.GetItemCount();
+        for (int r = 0; r < rowCnt; ++r)
+        {
+            maxW0 = (std::max)(maxW0, measureTxt(hdc, m_info_list.GetItemText(r, 0)) + S(24));
+            maxW1 = (std::max)(maxW1, measureTxt(hdc, m_info_list.GetItemText(r, 1)) + S(28));
+        }
+        // Also inspect all other adapters so switching "<" / ">" never truncates longer names or GUIDs
+        for (size_t i = 0; i < m_connections.size(); ++i)
+        {
+            MIB_IFROW& info = GetConnectIfTable(static_cast<int>(i));
+            maxW1 = (std::max)(maxW1, measureTxt(hdc, CString(info.wszName)) + S(28));
+            maxW1 = (std::max)(maxW1, measureTxt(hdc, CString(CCommon::StrToUnicode((const char*)info.bDescr).c_str())) + S(28));
+            maxW1 = (std::max)(maxW1, measureTxt(hdc, CString(m_connections[i].ip_address.c_str())) + S(28));
+        }
+        maxW1 = (std::max)(maxW1, measureTxt(hdc, CCommon::LoadText(IDS_DOUBLE_CLICK_TO_ACQUIRE)) + S(28));
+        if (oldF) ::SelectObject(hdc, oldF);
+        ::ReleaseDC(m_info_list.GetSafeHwnd(), hdc);
+    }
+    m_col0_width = maxW0;
+
+    if (resizeWindow)
+    {
+        CRect rcDlgWin{}, rcDlgCli{}, rcListWin{}, rcListCli{};
+        GetWindowRect(&rcDlgWin);
+        GetClientRect(&rcDlgCli);
+        m_info_list.GetWindowRect(&rcListWin);
+        m_info_list.GetClientRect(&rcListCli);
+
+        int nonClientW = rcDlgWin.Width() - rcDlgCli.Width();
+        int nonClientH = rcDlgWin.Height() - rcDlgCli.Height();
+        int listPadW = rcDlgCli.Width() - rcListWin.Width();
+        int listPadH = rcDlgCli.Height() - rcListWin.Height();
+        int listBorderW = rcListWin.Width() - rcListCli.Width();
+        int listBorderH = rcListWin.Height() - rcListCli.Height();
+
+        int needListH = rcListCli.Height();
+        if (m_info_list.GetItemCount() > 0)
+        {
+            CRect rcItem{};
+            m_info_list.GetItemRect(0, &rcItem, LVIR_BOUNDS);
+            int hdrH = S(24);
+            if (CHeaderCtrl* pHdr = m_info_list.GetHeaderCtrl())
+            {
+                CRect rcH{};
+                pHdr->GetWindowRect(&rcH);
+                if (rcH.Height() > 0) hdrH = rcH.Height();
+            }
+            needListH = hdrH + rcItem.Height() * m_info_list.GetItemCount() + S(6);
+        }
+
+        int targetW = nonClientW + listPadW + listBorderW + maxW0 + maxW1;
+        int targetH = nonClientH + listPadH + listBorderH + needListH;
+
+        HMONITOR hMon = ::MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST);
+        MONITORINFO mi{ sizeof(mi) };
+        if (hMon && ::GetMonitorInfoW(hMon, &mi))
+        {
+            int workW = mi.rcWork.right - mi.rcWork.left;
+            int workH = mi.rcWork.bottom - mi.rcWork.top;
+            targetW = (std::min)(targetW, (workW * 92) / 100);
+            targetH = (std::min)(targetH, (workH * 90) / 100);
+            targetW = (std::max)(targetW, static_cast<int>(rcDlgWin.Width()));
+            targetH = (std::max)(targetH, static_cast<int>(rcDlgWin.Height()));
+            int posX = mi.rcWork.left + (workW - targetW) / 2;
+            int posY = mi.rcWork.top + (workH - targetH) / 2;
+            SetWindowPos(nullptr, posX, posY, targetW, targetH, SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+        else
+        {
+            targetW = (std::max)(targetW, static_cast<int>(rcDlgWin.Width()));
+            targetH = (std::max)(targetH, static_cast<int>(rcDlgWin.Height()));
+            SetWindowPos(nullptr, 0, 0, targetW, targetH, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+        SetMinSize(420, 260);
+    }
+    FitListColumns();
+}
+
+void CNetworkInfoDlg::OnSize(UINT nType, int cx, int cy)
+{
+    CBaseDialog::OnSize(nType, cx, cy);
+    if (nType != SIZE_MINIMIZED)
+        FitListColumns();
+}
 
 void CNetworkInfoDlg::OnClose()
 {

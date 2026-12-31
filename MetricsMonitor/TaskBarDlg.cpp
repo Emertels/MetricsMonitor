@@ -1176,11 +1176,13 @@ BOOL CTaskBarDlg::OnInitDialog()
 
     SetBackgroundColor(theApp.m_taskbar_data.back_color);
 
-    //Initialize tooltip (disable fade/animate so custom hover tooltip opacity is applied immediately)
+    //Initialize tooltip (disable fade/animate for custom opacity; 1s initial/reshow delay so fast right-clicks never overlap)
     if (IsWindow(GetSafeHwnd()) && m_tool_tips.Create(this, TTS_ALWAYSTIP | TTS_NOFADE | TTS_NOANIMATE) && IsWindow(m_tool_tips.GetSafeHwnd()))
     {
         DarkMode::ApplyToTooltip(m_tool_tips.GetSafeHwnd(), 3500, m_hWnd);
         DarkMode::SetTooltipOpacity(m_tool_tips.GetSafeHwnd(), theApp.m_taskbar_data.tooltip_opacity);
+        m_tool_tips.SetDelayTime(TTDT_INITIAL, 1000);
+        m_tool_tips.SetDelayTime(TTDT_RESHOW, 1000);
         m_tool_tips.SetMaxTipWidth(600);
         m_tool_tips.AddTool(this, _T(""));
         SetToolTipsTopMost();       //Set tooltip to always stay on top
@@ -1217,7 +1219,12 @@ void CTaskBarDlg::OnRButtonUp(UINT nFlags, CPoint point)
 {
     // TODO: Add message handler code here and/or call default
     m_menu_popuped = true;
-    m_tool_tips.Pop();
+    if (::IsWindow(m_tool_tips.GetSafeHwnd()))
+    {
+        m_tool_tips.Pop();
+        ::ShowWindow(m_tool_tips.GetSafeHwnd(), SW_HIDE);
+        m_tool_tips.Activate(FALSE);
+    }
     ITMPlugin* plugin{};
     bool is_plugin_item_clicked = (CheckClickedItem(point) && m_clicked_item.IsPlugin() && m_clicked_item.PluginItem() != nullptr);
     if (is_plugin_item_clicked)
@@ -1319,6 +1326,8 @@ void CTaskBarDlg::OnRButtonUp(UINT nFlags, CPoint point)
         }
     }
     m_menu_popuped = false;
+    if (::IsWindow(m_tool_tips.GetSafeHwnd()))
+        m_tool_tips.Activate(TRUE);
     CDialogEx::OnRButtonUp(nFlags, point1);
 }
 
@@ -1592,11 +1601,18 @@ BOOL CTaskBarDlg::PreTranslateMessage(MSG* pMsg)
     if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_ESCAPE) return TRUE;
     if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN) return TRUE;
 
-    if (theApp.m_taskbar_data.show_tool_tip && !m_menu_popuped && IsWindow(m_tool_tips.GetSafeHwnd()) && (pMsg->message == WM_LBUTTONDOWN ||
-        pMsg->message == WM_LBUTTONUP ||
-        pMsg->message == WM_MOUSEMOVE))
+    if (theApp.m_taskbar_data.show_tool_tip && !m_menu_popuped && IsWindow(m_tool_tips.GetSafeHwnd()))
     {
-        m_tool_tips.RelayEvent(pMsg);
+        if (pMsg->message == WM_RBUTTONDOWN || pMsg->message == WM_RBUTTONUP)
+        {
+            m_tool_tips.Pop();
+            ::ShowWindow(m_tool_tips.GetSafeHwnd(), SW_HIDE);
+            m_tool_tips.Activate(FALSE);
+        }
+        else if (pMsg->message == WM_LBUTTONDOWN || pMsg->message == WM_LBUTTONUP || pMsg->message == WM_MOUSEMOVE)
+        {
+            m_tool_tips.RelayEvent(pMsg);
+        }
     }
 
     if (pMsg->message == WM_KEYDOWN)
@@ -1887,6 +1903,8 @@ void CTaskBarDlg::OnLButtonUp(UINT nFlags, CPoint point)
 afx_msg LRESULT CTaskBarDlg::OnExitmenuloop(WPARAM wParam, LPARAM lParam)
 {
     m_menu_popuped = false;
+    if (::IsWindow(m_tool_tips.GetSafeHwnd()))
+        m_tool_tips.Activate(TRUE);
     return 0;
 }
 

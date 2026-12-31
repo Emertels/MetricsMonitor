@@ -411,7 +411,7 @@ namespace
         int targetBottom = rcStop.top - S(6);
         for (HWND h = ::GetWindow(pDlg->GetSafeHwnd(), GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
         {
-            if (h == hUnitGrp || h == hOtherGroup || h == hStopGrp || !::IsWindowVisible(h))
+            if (h == hUnitGrp || h == hOtherGroup || h == hStopGrp || (::GetWindowLongW(h, GWL_STYLE) & WS_VISIBLE) == 0)
                 continue;
             CRect rcCtrl{};
             ::GetWindowRect(h, &rcCtrl); pDlg->ScreenToClient(&rcCtrl);

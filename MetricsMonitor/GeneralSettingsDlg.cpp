@@ -1300,7 +1300,8 @@ void CGeneralSettingsDlg::OnBnClickedSelectConnectionsButton()
         ::SetForegroundWindow(existing);
         return;
     }
-    CSelectConnectionsDlg* pDlg = new CSelectConnectionsDlg(m_data.connections_hide, CWnd::GetDesktopWindow());
+    // Always seed from authoritative live config so stale tab snapshots never re-check hidden connections
+    CSelectConnectionsDlg* pDlg = new CSelectConnectionsDlg(theApp.m_general_data.connections_hide, CWnd::GetDesktopWindow());
     pDlg->SetModeless(true);
     pDlg->SetApplyCallback([](const StringSet& hidden) {
         theApp.m_general_data.connections_hide = hidden;

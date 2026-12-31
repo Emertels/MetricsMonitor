@@ -54,14 +54,22 @@ BOOL CSelectConnectionsDlg::OnInitDialog()
     SetIcon(theApp.GetMenuIcon(IDI_CONNECTION), FALSE);
     m_list_ctrl.SetItemHeight(0, theApp.DPI(20));
 
-    //Add item to the list
+    //Add item to the list (normalize both sides so trailing spaces/control chars never mismatch config)
+    StringSet normHide;
+    for (const auto& s : const_cast<StringSet&>(m_connections_hide).data())
+    {
+        std::wstring trimmed = s;
+        CCommon::StringNormalize(trimmed);
+        if (!trimmed.empty())
+            normHide.SetStrContained(trimmed, true);
+    }
     for (const auto& connection_name : m_all_connection_names)
     {
-        m_list_ctrl.AddString(connection_name.c_str());
-        if (!m_connections_hide.Contains(connection_name))
-            m_list_ctrl.SetCheck(m_list_ctrl.GetCount() - 1, TRUE);
-        else
-            m_list_ctrl.SetCheck(m_list_ctrl.GetCount() - 1, FALSE);
+        std::wstring normName = connection_name;
+        CCommon::StringNormalize(normName);
+        int idx = m_list_ctrl.AddString(connection_name.c_str());
+        if (idx >= 0)
+            m_list_ctrl.SetCheck(idx, normHide.Contains(normName) ? FALSE : TRUE);
     }
 
     // Modularly widen dialog to fit the full localized title bar caption and widest adapter name
@@ -141,8 +149,14 @@ void CSelectConnectionsDlg::OnCheckChanged()
         CCommon::MessageBoxDark(m_hWnd, CCommon::LoadText(IDS_SELECT_AT_LEASE_ONE_WARNING), APP_NAME, MB_ICONWARNING | MB_OK);
         return;
     }
+    m_connections_hide = StringSet();
     for (int i = 0; i < static_cast<int>(m_all_connection_names.size()); i++)
-        m_connections_hide.SetStrContained(m_all_connection_names[i], m_list_ctrl.GetCheck(i) == 0);
+    {
+        std::wstring name = m_all_connection_names[i];
+        CCommon::StringNormalize(name);
+        if (!name.empty())
+            m_connections_hide.SetStrContained(name, m_list_ctrl.GetCheck(i) == 0);
+    }
     m_apply_cb(m_connections_hide);
 }
 

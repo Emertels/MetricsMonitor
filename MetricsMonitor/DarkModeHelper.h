@@ -2501,10 +2501,40 @@ namespace DarkMode
                 st.hovered = true;
                 TRACKMOUSEEVENT tme{ sizeof(tme), TME_LEAVE, hWnd, 0 };
                 ::TrackMouseEvent(&tme);
+                ::InvalidateRect(hWnd, nullptr, FALSE);
             }
-            LRESULT res = ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
-            ::InvalidateRect(hWnd, nullptr, FALSE);
-            return res;
+            if (st.pressed && ::IsWindowEnabled(hWnd))
+            {
+                RECT rc{}, rcCh{};
+                ::GetClientRect(hWnd, &rc);
+                int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
+                if (dpi <= 0) dpi = 96;
+                float s = static_cast<float>(dpi) / 96.0f;
+                ::SendMessageW(hWnd, TBM_GETCHANNELRECT, 0, reinterpret_cast<LPARAM>(&rcCh));
+                float trackL = static_cast<float>(rcCh.left);
+                float trackR = static_cast<float>(rcCh.right);
+                if (trackR - trackL < 20.0f * s)
+                {
+                    trackL = 9.0f * s;
+                    trackR = static_cast<float>(rc.right - rc.left) - 9.0f * s;
+                }
+                int lo = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMIN, 0, 0));
+                int hi = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMAX, 0, 0));
+                int oldPos = static_cast<int>(::SendMessageW(hWnd, TBM_GETPOS, 0, 0));
+                float t = (trackR > trackL) ? (static_cast<float>(GET_X_LPARAM(lParam)) - trackL) / (trackR - trackL) : 0.0f;
+                t = (std::max)(0.0f, (std::min)(1.0f, t));
+                int newPos = lo + static_cast<int>(std::lround(t * static_cast<float>(hi - lo)));
+                if (newPos != oldPos)
+                {
+                    ::SendMessageW(hWnd, TBM_SETPOS, TRUE, newPos);
+                    ::InvalidateRect(hWnd, nullptr, FALSE);
+                    ::UpdateWindow(hWnd);
+                    if (HWND hParent = ::GetParent(hWnd))
+                        ::SendMessageW(hParent, WM_HSCROLL, MAKEWPARAM(TB_THUMBTRACK, static_cast<WORD>(newPos)), reinterpret_cast<LPARAM>(hWnd));
+                }
+                return 0;
+            }
+            return 0;
         }
         case WM_MOUSELEAVE:
             states[hWnd].hovered = false;
@@ -2512,18 +2542,104 @@ namespace DarkMode
             return 0;
         case WM_LBUTTONDOWN:
         {
+            if (!::IsWindowEnabled(hWnd))
+                return 0;
+            ::SetFocus(hWnd);
+            ::SetCapture(hWnd);
             states[hWnd].pressed = true;
-            LRESULT res = ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            RECT rc{}, rcCh{};
+            ::GetClientRect(hWnd, &rc);
+            int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
+            if (dpi <= 0) dpi = 96;
+            float s = static_cast<float>(dpi) / 96.0f;
+            ::SendMessageW(hWnd, TBM_GETCHANNELRECT, 0, reinterpret_cast<LPARAM>(&rcCh));
+            float trackL = static_cast<float>(rcCh.left);
+            float trackR = static_cast<float>(rcCh.right);
+            if (trackR - trackL < 20.0f * s)
+            {
+                trackL = 9.0f * s;
+                trackR = static_cast<float>(rc.right - rc.left) - 9.0f * s;
+            }
+            int lo = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMIN, 0, 0));
+            int hi = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMAX, 0, 0));
+            int oldPos = static_cast<int>(::SendMessageW(hWnd, TBM_GETPOS, 0, 0));
+            float t = (trackR > trackL) ? (static_cast<float>(GET_X_LPARAM(lParam)) - trackL) / (trackR - trackL) : 0.0f;
+            t = (std::max)(0.0f, (std::min)(1.0f, t));
+            int newPos = lo + static_cast<int>(std::lround(t * static_cast<float>(hi - lo)));
+            ::SendMessageW(hWnd, TBM_SETPOS, TRUE, newPos);
             ::InvalidateRect(hWnd, nullptr, FALSE);
-            return res;
+            ::UpdateWindow(hWnd);
+            if (newPos != oldPos)
+            {
+                if (HWND hParent = ::GetParent(hWnd))
+                    ::SendMessageW(hParent, WM_HSCROLL, MAKEWPARAM(TB_THUMBTRACK, static_cast<WORD>(newPos)), reinterpret_cast<LPARAM>(hWnd));
+            }
+            return 0;
         }
         case WM_LBUTTONUP:
+        {
+            bool wasPressed = states[hWnd].pressed;
+            states[hWnd].pressed = false;
+            if (wasPressed)
+            {
+                if (::GetCapture() == hWnd)
+                    ::ReleaseCapture();
+                RECT rc{}, rcCh{};
+                ::GetClientRect(hWnd, &rc);
+                int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
+                if (dpi <= 0) dpi = 96;
+                float s = static_cast<float>(dpi) / 96.0f;
+                ::SendMessageW(hWnd, TBM_GETCHANNELRECT, 0, reinterpret_cast<LPARAM>(&rcCh));
+                float trackL = static_cast<float>(rcCh.left);
+                float trackR = static_cast<float>(rcCh.right);
+                if (trackR - trackL < 20.0f * s)
+                {
+                    trackL = 9.0f * s;
+                    trackR = static_cast<float>(rc.right - rc.left) - 9.0f * s;
+                }
+                int lo = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMIN, 0, 0));
+                int hi = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMAX, 0, 0));
+                float t = (trackR > trackL) ? (static_cast<float>(GET_X_LPARAM(lParam)) - trackL) / (trackR - trackL) : 0.0f;
+                t = (std::max)(0.0f, (std::min)(1.0f, t));
+                int newPos = lo + static_cast<int>(std::lround(t * static_cast<float>(hi - lo)));
+                ::SendMessageW(hWnd, TBM_SETPOS, TRUE, newPos);
+                ::InvalidateRect(hWnd, nullptr, FALSE);
+                ::UpdateWindow(hWnd);
+                if (HWND hParent = ::GetParent(hWnd))
+                    ::SendMessageW(hParent, WM_HSCROLL, MAKEWPARAM(TB_ENDTRACK, static_cast<WORD>(newPos)), reinterpret_cast<LPARAM>(hWnd));
+                return 0;
+            }
+            ::InvalidateRect(hWnd, nullptr, FALSE);
+            return 0;
+        }
         case WM_CAPTURECHANGED:
         {
             states[hWnd].pressed = false;
-            LRESULT res = ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
             ::InvalidateRect(hWnd, nullptr, FALSE);
-            return res;
+            return 0;
+        }
+        case WM_MOUSEWHEEL:
+        {
+            if (!::IsWindowEnabled(hWnd))
+                return 0;
+            int delta = GET_WHEEL_DELTA_WPARAM(wParam);
+            if (delta != 0)
+            {
+                int step = (::GetKeyState(VK_SHIFT) & 0x8000) ? 5 : 1;
+                int lo = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMIN, 0, 0));
+                int hi = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMAX, 0, 0));
+                int oldPos = static_cast<int>(::SendMessageW(hWnd, TBM_GETPOS, 0, 0));
+                int newPos = (std::max)(lo, (std::min)(hi, oldPos + (delta > 0 ? step : -step)));
+                if (newPos != oldPos)
+                {
+                    ::SendMessageW(hWnd, TBM_SETPOS, TRUE, newPos);
+                    ::InvalidateRect(hWnd, nullptr, FALSE);
+                    ::UpdateWindow(hWnd);
+                    if (HWND hParent = ::GetParent(hWnd))
+                        ::SendMessageW(hParent, WM_HSCROLL, MAKEWPARAM(TB_ENDTRACK, static_cast<WORD>(newPos)), reinterpret_cast<LPARAM>(hWnd));
+                }
+            }
+            return 0;
         }
         case WM_ENABLE:
         case WM_SETFOCUS:
