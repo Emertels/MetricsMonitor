@@ -7,6 +7,7 @@
 #include "SkinDlg.h"
 #include "SkinManager.h"
 #include "CMFCColorDialogEx.h"
+#include "DarkFontDlg.h"
 #include "DarkModeHelper.h"
 #include "LocalizedExtras.h"
 #include <gdiplus.h>
@@ -28,6 +29,7 @@ namespace UnifiedMetricsDlg
     constexpr UINT IDC_UM_EDIT         = 0x7907;
     constexpr UINT IDC_UM_BOLD         = 0x7908;
     constexpr UINT IDC_UM_RESTORE_PREV = 0x7909;
+    constexpr UINT IDC_UM_FONT         = 0x790A;
     constexpr UINT_PTR TIMER_UM_PULSE  = 0x7911;
 
     struct RestoreSnapshot
@@ -60,6 +62,7 @@ namespace UnifiedMetricsDlg
         HWND hBtnDown{ nullptr };
         HWND hBtnReset{ nullptr };
         HWND hBtnRestorePrev{ nullptr };
+        HWND hBtnFont{ nullptr };
         HWND hBtnClose{ nullptr };
         RestoreSnapshot prevSnap;
         HWND hInlineEdit{ nullptr };
@@ -387,10 +390,13 @@ namespace UnifiedMetricsDlg
                 if (rst.empty()) rst = L"Restaurar Padrão";
                 std::wstring cls = theApp.m_str_table.LoadText(L"TXT_CLOSE");
                 if (cls.empty()) cls = L"Fechar";
+                std::wstring fnt = theApp.m_str_table.LoadText(L"TXT_SET_FONT_BUTTON");
+                if (fnt.empty()) fnt = L"Escolher Fonte...";
                 int wRst = (std::max)(S(108), MeasureTextW(hdc, st.hFont, StripAmp(rst).c_str()) + S(28));
                 int wRstPrev = (std::max)(S(120), MeasureTextW(hdc, st.hFont, LocalizedExtras::GetRestorePreviousStateLabel()) + S(28));
+                int wFont = (std::max)(S(106), MeasureTextW(hdc, st.hFont, StripAmp(fnt).c_str()) + S(28));
                 int wCls = (std::max)(S(84), MeasureTextW(hdc, st.hFont, StripAmp(cls).c_str()) + S(30));
-                footMinW = padX + wRst + S(8) + wRstPrev + S(24) + wCls + padX;
+                footMinW = padX + wRst + S(8) + wRstPrev + S(16) + wFont + S(8) + wCls + padX;
 
                 ::ReleaseDC(st.hWnd, hdc);
             }
@@ -1537,7 +1543,18 @@ namespace UnifiedMetricsDlg
         if (st.hBtnClose)
         {
             int clsW = (std::max)(S(84), DarkMode::MeasureControlTextWidth(st.hBtnClose) + S(28));
-            ::SetWindowPos(st.hBtnClose, nullptr, rc.right - padX - clsW, footY, clsW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+            int clsX = rc.right - padX - clsW;
+            ::SetWindowPos(st.hBtnClose, nullptr, clsX, footY, clsW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+            if (st.hBtnFont)
+            {
+                int fntW = (std::max)(S(106), DarkMode::MeasureControlTextWidth(st.hBtnFont) + S(26));
+                ::SetWindowPos(st.hBtnFont, nullptr, clsX - S(8) - fntW, footY, fntW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+        }
+        else if (st.hBtnFont)
+        {
+            int fntW = (std::max)(S(106), DarkMode::MeasureControlTextWidth(st.hBtnFont) + S(26));
+            ::SetWindowPos(st.hBtnFont, nullptr, rc.right - padX - fntW, footY, fntW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
         }
     }
 
@@ -1711,6 +1728,12 @@ namespace UnifiedMetricsDlg
             ::SetWindowTextW(st.hBtnRestorePrev, LocalizedExtras::GetRestorePreviousStateLabel());
             UpdateRestorePrevButton(st);
         }
+        if (st.hBtnFont)
+        {
+            std::wstring fnt = theApp.m_str_table.LoadText(L"TXT_SET_FONT_BUTTON");
+            if (fnt.empty()) fnt = L"Escolher Fonte...";
+            ::SetWindowTextW(st.hBtnFont, StripAmp(fnt).c_str());
+        }
         if (st.hBtnClose)
         {
             std::wstring cls = theApp.m_str_table.LoadText(L"TXT_CLOSE");
@@ -1722,6 +1745,89 @@ namespace UnifiedMetricsDlg
         LayoutControls(st);
         ::InvalidateRect(st.hWnd, nullptr, FALSE);
         if (st.hGrid) ::InvalidateRect(st.hGrid, nullptr, FALSE);
+    }
+
+    inline void OpenFontPicker(State& st)
+    {
+        CommitInlineEdit(st, true);
+        const bool isDesktop = st.isDesktop;
+        const std::wstring key = isDesktop ? L"FontDlg_Widget" : L"FontDlg_Taskbar";
+        const std::wstring suffix = LocalizedExtras::GetScopeName(isDesktop);
+        const FontInfo curFont = isDesktop ? theApp.m_main_wnd_data.font : theApp.m_taskbar_data.font;
+        const int maxSz = isDesktop ? MAX_FONT_SIZE : MAX_TASKBAR_FONT_SIZE;
+
+        CDarkFontDlg::OpenOrFocus(key, curFont, MIN_FONT_SIZE, maxSz, suffix,
+            [isDesktop](const FontInfo& picked) {
+                HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+                COptionsDlg* pOpt = (hOpt != NULL && ::IsWindow(hOpt))
+                    ? dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt))
+                    : nullptr;
+                if (isDesktop)
+                {
+                    theApp.m_main_wnd_data.font = picked;
+                    CSkinManager::Instance().AddSkinSettingData(theApp.m_cfg_data.m_skin_name, theApp.m_main_wnd_data.ToSkinSettingData());
+                    CSkinManager::Instance().Save();
+                    if (pOpt)
+                    {
+                        auto& tab = pOpt->m_tab1_dlg;
+                        tab.m_data.font = picked;
+                        tab.SetDlgItemText(IDC_FONT_NAME_EDIT, picked.name);
+                        if (CEdit* pEdit = static_cast<CEdit*>(tab.GetDlgItem(IDC_FONT_NAME_EDIT)))
+                            pEdit->SetSel(0, 0);
+                        tab.SetDlgItemText(IDC_FONT_SIZE_EDIT, std::to_wstring(picked.size).c_str());
+                        {
+                            CRect rcTab{};
+                            tab.GetClientRect(&rcTab);
+                            tab.SendMessage(WM_SIZE, SIZE_RESTORED, MAKELPARAM(rcTab.Width(), rcTab.Height()));
+                        }
+                        pOpt->SnapshotSavedData();
+                    }
+                    if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+                    {
+                        pMain->SetTextFont();
+                        pMain->LoadBackGroundImage();
+                        pMain->SetItemPosition();
+                        pMain->CheckWindowPos();
+                        pMain->Invalidate(FALSE);
+                        pMain->UpdateWindow();
+                    }
+                }
+                else
+                {
+                    theApp.m_taskbar_data.font = picked;
+                    if (pOpt)
+                    {
+                        auto& tab = pOpt->m_tab2_dlg;
+                        tab.m_data.font = picked;
+                        tab.SetDlgItemText(IDC_FONT_NAME_EDIT1, picked.name);
+                        if (CEdit* pEdit = static_cast<CEdit*>(tab.GetDlgItem(IDC_FONT_NAME_EDIT1)))
+                            pEdit->SetSel(0, 0);
+                        wchar_t buff[16]{};
+                        swprintf_s(buff, L"%d", picked.size);
+                        tab.SetDlgItemText(IDC_FONT_SIZE_EDIT1, buff);
+                        {
+                            CRect rcTab{};
+                            tab.GetClientRect(&rcTab);
+                            tab.SendMessage(WM_SIZE, SIZE_RESTORED, MAKELPARAM(rcTab.Width(), rcTab.Height()));
+                        }
+                        pOpt->SnapshotSavedData();
+                    }
+                    if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+                    {
+                        if (CTaskBarDlg* pTB = pMain->GetTaskbarWindow())
+                        {
+                            pTB->SetTextFont();
+                            pTB->WidthChanged();
+                            pTB->Invalidate(FALSE);
+                            pTB->UpdateWindow();
+                        }
+                    }
+                }
+                State& cur = GetState(isDesktop);
+                if (cur.hChkBold && ::IsWindow(cur.hChkBold))
+                    ::SendMessageW(cur.hChkBold, BM_SETCHECK, picked.bold ? BST_CHECKED : BST_UNCHECKED, 0);
+                theApp.SaveConfig();
+            });
     }
 
     inline LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -1763,6 +1869,7 @@ namespace UnifiedMetricsDlg
                 if (id == IDC_UM_DOWN)   { MoveSelectedRow(*st, +1); return 0; }
                 if (id == IDC_UM_RESET)        { RestoreDefaults(*st); return 0; }
                 if (id == IDC_UM_RESTORE_PREV) { RestorePreviousState(*st); return 0; }
+                if (id == IDC_UM_FONT)         { OpenFontPicker(*st); return 0; }
                 if (id == IDC_UM_CLOSE || id == IDCANCEL) { ::DestroyWindow(hWnd); return 0; }
             }
             break;
@@ -1821,6 +1928,7 @@ namespace UnifiedMetricsDlg
                 st->hBtnDown = nullptr;
                 st->hBtnReset = nullptr;
                 st->hBtnRestorePrev = nullptr;
+                st->hBtnFont = nullptr;
                 st->hBtnClose = nullptr;
                 st->selectedRow = -1;
                 st->selectedCol = -1;
@@ -1974,6 +2082,10 @@ namespace UnifiedMetricsDlg
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
             0, 0, 150, 26, st.hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(IDC_UM_RESTORE_PREV)),
             ::GetModuleHandleW(nullptr), nullptr);
+        st.hBtnFont = ::CreateWindowExW(0, L"BUTTON", L"",
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+            0, 0, 120, 26, st.hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(IDC_UM_FONT)),
+            ::GetModuleHandleW(nullptr), nullptr);
         st.hBtnClose = ::CreateWindowExW(0, L"BUTTON", L"",
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
             0, 0, 88, 26, st.hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(IDC_UM_CLOSE)),
@@ -1987,6 +2099,7 @@ namespace UnifiedMetricsDlg
             if (st.hBtnDown) ::SendMessageW(st.hBtnDown, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
             ::SendMessageW(st.hBtnReset, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
             ::SendMessageW(st.hBtnRestorePrev, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
+            ::SendMessageW(st.hBtnFont, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
             ::SendMessageW(st.hBtnClose, WM_SETFONT, reinterpret_cast<WPARAM>(st.hFont), FALSE);
         }
         DarkMode::ApplyToControl(st.hChkAbbrev);
@@ -1995,6 +2108,7 @@ namespace UnifiedMetricsDlg
         if (st.hBtnDown) DarkMode::ApplyToControl(st.hBtnDown);
         DarkMode::ApplyToControl(st.hBtnReset);
         DarkMode::ApplyToControl(st.hBtnRestorePrev);
+        DarkMode::ApplyToControl(st.hBtnFont);
         DarkMode::ApplyToControl(st.hBtnClose);
 
         UpdateTexts(st);

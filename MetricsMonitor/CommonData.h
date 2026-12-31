@@ -187,6 +187,7 @@ struct LanguageInfo
 struct MainConfigData
 {
     int m_transparency{ 80 };           //Window transparency
+    int m_widget_tooltip_opacity{ 95 }; // Independent Desktop Widget hover tooltip opacity (10..100)
     bool m_show_more_info{ true };      //Show more info (default: full widget including temperatures)
     bool m_show_task_bar_wnd{ true };   //Show taskbar window by default
     bool m_hide_main_window;            //Hide main window
@@ -258,6 +259,8 @@ struct PublicSettingData
     bool speed_short_mode{ false };     //Compact network speed display mode (fewer decimal places, omit "B" in unit)
     bool separate_value_unit_with_space{ true };    //Separate network speed value and unit with a space
     bool show_tool_tip{ true };         //Show tooltip
+    int tooltip_opacity{ 95 };          // Independent Taskbar hover tooltip opacity (10..100)
+    int back_opacity{ 100 };            // Taskbar background color opacity (0..100, default 100% solid)
     MemoryDisplay memory_display{ MemoryDisplay::USAGE_PERCENTAGE };    //Memory display mode
 
     bool unit_byte{ true };             //Use bytes (B) instead of bits (b) as the unit
@@ -310,10 +313,10 @@ struct TaskBarSettingData : public PublicSettingData
     int dft_status_bar_color = 0x005A5A5A;          //Default CPU/memory status bar color
     int dft_text_colors = 0x00ffffffU;              //Default text color
 
-    bool auto_adapt_light_theme{ true };            //Whether to auto-adapt to light theme
+    bool auto_adapt_light_theme{ false };           // Permanently disabled (dark-only mode)
     int dark_default_style{ 0 };                    //Preset scheme used for dark theme
     int light_default_style{ -1 };                  //Preset scheme used for light theme
-    bool auto_set_background_color{ false };        //Automatically set background color based on taskbar color
+    bool auto_set_background_color{ false };        // Permanently disabled
     bool auto_save_taskbar_color_settings_to_preset{};    //When "Auto-adapt to Windows10 dark/light theme" is enabled, whether to auto-save color setting changes to the corresponding preset
     bool IsTaskbarTransparent() const;
     void SetTaskabrTransparent(bool transparent);

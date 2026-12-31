@@ -22,6 +22,7 @@ public:
     void SaveColorSettingToDefaultStyle();
     void RefreshComboTexts();
     void SyncFromControlsSilent();
+    void SyncTooltipOpacityLive();
     void ApplyTaskbarColorsLive(const std::map<CommonDisplayItem, TaskbarItemColor>& colors);
 
     //Option settings data
@@ -49,14 +50,20 @@ protected:
     CMenu m_default_style_menu;
     CMenu m_modify_default_style_menu;
     CButton m_background_transparent_chk;
-    CButton m_atuo_adapt_light_theme_chk;
-    CButton m_auto_set_back_color_chk;
     CComboBox2 m_memory_display_combo;
     CSpinEdit m_item_space_edit;
     CSpinEdit m_vertical_margin_edit;
     CSpinEdit m_net_speed_figure_max_val_edit;
     CComboBox2 m_net_speed_figure_max_val_unit_combo;
     CComboBox2 m_displays_combo;
+    CStatic m_lbl_tb_tip_opacity;
+    CSliderCtrl m_slider_tb_tip_opacity;
+    CStatic m_lbl_tb_tip_opacity_val;
+    CStatic m_sep_tb_bg_opacity;
+    CStatic m_lbl_tb_bg_opacity;
+    CSliderCtrl m_slider_tb_bg_opacity;
+    CStatic m_lbl_tb_bg_opacity_val;
+    bool m_updating_tb_tip_opacity{ false };
 
     bool m_style_modified{};
 
@@ -106,13 +113,11 @@ public:
     afx_msg void OnBnClickedCMGraphBarRadio();
     afx_msg void OnBnClickedCMGraphPLOTRadio();
     afx_msg void OnBnClickedBackgroundTransparentCheck();
-    afx_msg void OnBnClickedAutoAdaptSettingsButton();
-    afx_msg void OnBnClickedAutoAdaptLightThemeCheck();
-    afx_msg void OnBnClickedAutoSetBackColorCheck();
     afx_msg void OnBnClickedDisplayTextSettingButton();
     afx_msg void OnCbnSelchangeMemoryDisplayCombo();
     afx_msg void OnBnClickedShowDashedBox();
     afx_msg void OnBnClickedSetOrderButton();
+    afx_msg void OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
     afx_msg void OnEnChangeItemSpaceEdit();
     afx_msg void OnEnChangeVerticalMarginEdit();
     virtual BOOL OnCommand(WPARAM wParam, LPARAM lParam);

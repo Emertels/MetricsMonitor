@@ -14,6 +14,15 @@
 #include "TaskbarHelper.h"
 #include "DarkModeHelper.h"
 #include "LocalizedExtras.h"
+#include "OptionsDlg.h"
+
+namespace
+{
+    constexpr UINT ID_TB_TIP_OPACITY_BASE = 0x7750; // 11 steps: 10, 20, ..., 90, 95, 100
+    constexpr int kTbTipOpacitySteps[11] = { 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100 };
+    constexpr UINT ID_TB_BACK_OPACITY_BASE = 0x7760; // 11 steps: 0, 10, ..., 100
+    constexpr int kTbBackOpacitySteps[11] = { 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
+}
 
 #ifdef DEBUG
 // Capture DX debug messages
@@ -114,9 +123,19 @@ void CTaskBarDlg::ShowInfo(CDC* pDC)
                   // Construct drawing object here
                   EmplaceAt(p_draw_common);
                   p_draw_common->Create(p_draw_buffer->GetMemDC(), nullptr);
-                  p_draw_common->FillRect(draw_rect, theApp.m_taskbar_data.back_color); // Fill background color
-                  p_draw_common->SetFont(&m_font);
-                  p_draw_common->SetBackColor(theApp.m_taskbar_data.back_color);
+                  if (theApp.m_taskbar_data.IsTaskbarTransparent())
+                  {
+                      COLORREF keyClr = (theApp.m_taskbar_data.back_color == 0) ? RGB(0, 0, 1) : theApp.m_taskbar_data.back_color;
+                      p_draw_common->FillRect(draw_rect, keyClr); // Match color-key for any chosen background color
+                      p_draw_common->SetFont(&m_font);
+                      p_draw_common->SetBackColor(keyClr);
+                  }
+                  else
+                  {
+                      p_draw_common->FillRect(draw_rect, theApp.m_taskbar_data.back_color); // Fill background color
+                      p_draw_common->SetFont(&m_font);
+                      p_draw_common->SetBackColor(theApp.m_taskbar_data.back_color);
+                  }
               }},
              {DrawCommonHelper::RenderType::D2D1_WITH_DCOMPOSITION,
               [&](IDrawBuffer* p_draw_buffer_interface, IDrawCommon* p_draw_common_interface)
@@ -139,10 +158,20 @@ void CTaskBarDlg::ShowInfo(CDC* pDC)
                       this->m_taskbar_draw_common_window_support.Get(),
                       this->m_d2d1_device_context_support.Get(),
                       d2d_size);
-                  // Enable this renderer only when transparent and UpdateLayeredWindowIndirect fails; initialized by default to solid black, alpha=1
-                  p_draw_common->FillRect(draw_rect, 0x00000000, 1);
+                  // Enable for transparent mode or translucent solid background colors (0..99%); alpha=1 preserves hit testing
+                  if (theApp.m_taskbar_data.IsTaskbarTransparent())
+                  {
+                      p_draw_common->FillRect(draw_rect, 0x00000000, 1);
+                      p_draw_common->SetBackColor(theApp.m_taskbar_data.back_color, 1);
+                  }
+                  else
+                  {
+                      int bgPct = (std::max)(0, (std::min)(100, theApp.m_taskbar_data.back_opacity));
+                      BYTE bgAlpha = (bgPct <= 0) ? 1 : static_cast<BYTE>(std::lround(static_cast<double>(bgPct) * 255.0 / 100.0));
+                      p_draw_common->FillRect(draw_rect, theApp.m_taskbar_data.back_color, bgAlpha);
+                      p_draw_common->SetBackColor(theApp.m_taskbar_data.back_color, bgAlpha);
+                  }
                   p_draw_common->SetFont(&m_font);
-                  p_draw_common->SetBackColor(theApp.m_taskbar_data.back_color);
                   // Construct buffer
                   EmplaceAt(p_draw_buffer, this->m_d2d1_device_context_support.Get());
               }},
@@ -164,10 +193,20 @@ void CTaskBarDlg::ShowInfo(CDC* pDC)
                       this->m_taskbar_draw_common_window_support.Get(),
                       this->m_d2d1_device_context_support.Get(),
                       d2d_size);
-                  // Enable this renderer only when transparent; initialized by default to solid black, alpha=1
-                  p_draw_common->FillRect(draw_rect, 0x00000000, 1);
+                  // Enable for transparent mode or translucent solid background colors (0..99%); alpha=1 preserves hit testing
+                  if (theApp.m_taskbar_data.IsTaskbarTransparent())
+                  {
+                      p_draw_common->FillRect(draw_rect, 0x00000000, 1);
+                      p_draw_common->SetBackColor(theApp.m_taskbar_data.back_color, 1);
+                  }
+                  else
+                  {
+                      int bgPct = (std::max)(0, (std::min)(100, theApp.m_taskbar_data.back_opacity));
+                      BYTE bgAlpha = (bgPct <= 0) ? 1 : static_cast<BYTE>(std::lround(static_cast<double>(bgPct) * 255.0 / 100.0));
+                      p_draw_common->FillRect(draw_rect, theApp.m_taskbar_data.back_color, bgAlpha);
+                      p_draw_common->SetBackColor(theApp.m_taskbar_data.back_color, bgAlpha);
+                  }
                   p_draw_common->SetFont(&m_font);
-                  p_draw_common->SetBackColor(theApp.m_taskbar_data.back_color);
                   // Construct buffer
                   CSize draw_size{draw_rect.Width(), draw_rect.Height()};
                   EmplaceAt(p_draw_buffer,
@@ -432,13 +471,14 @@ void CTaskBarDlg::MoveWindow(CRect rect)
 void CTaskBarDlg::DisableRenderFeatureIfNecessary(CSupportedRenderEnums& ref_supported_render_enums)
 {
     bool is_transparent = theApp.m_taskbar_data.IsTaskbarTransparent();
+    bool needs_alpha = is_transparent || (theApp.m_taskbar_data.back_opacity < 100);
     // Disable D2D if UpdateLayeredWindowIndirect fails
     if (theApp.m_taskbar_data.update_layered_window_error_code)
     {
         ref_supported_render_enums.DisableD2D1();
     }
     // Enable Default (MFC) if conditions are not met
-    if (!is_transparent || theApp.m_taskbar_data.auto_set_background_color || theApp.m_taskbar_data.disable_d2d)
+    if (!needs_alpha || theApp.m_taskbar_data.auto_set_background_color || theApp.m_taskbar_data.disable_d2d)
     {
         ref_supported_render_enums.EnableDefaultOnly();
     }
@@ -513,7 +553,10 @@ void CTaskBarDlg::ApplyWindowTransparentColor()
             theApp.m_taskbar_data.back_color = 1;
         }
     }
-    if ((theApp.m_taskbar_data.transparent_color != 0) && theApp.m_taksbar_transparent_color_enable)
+    bool is_transparent = theApp.m_taskbar_data.IsTaskbarTransparent();
+    bool needs_alpha = (is_transparent && theApp.m_taksbar_transparent_color_enable)
+        || (theApp.m_taskbar_data.back_opacity < 100 && !theApp.m_taskbar_data.auto_set_background_color);
+    if (needs_alpha)
     {
         auto render_type = m_supported_render_enums.GetAutoFitEnum();
         switch (render_type)
@@ -527,10 +570,18 @@ void CTaskBarDlg::ApplyWindowTransparentColor()
             SetWindowLong(m_hWnd, GWL_EXSTYLE, GetWindowLong(m_hWnd, GWL_EXSTYLE) | WS_EX_LAYERED);
             break;
         case RenderType::DEFAULT:
-            // GDI rendering using color-key transparency
-            // Enable the D2D renderer only when transparent and not using automatic background color detection
-            SetWindowLong(m_hWnd, GWL_EXSTYLE, GetWindowLong(m_hWnd, GWL_EXSTYLE) | WS_EX_LAYERED);
-            SetLayeredWindowAttributes(theApp.m_taskbar_data.transparent_color, 0, LWA_COLORKEY);
+            if (is_transparent)
+            {
+                // GDI fallback: color-key the actual background color so transparency works for any color (not only black)
+                COLORREF keyClr = (theApp.m_taskbar_data.back_color == 0) ? RGB(0, 0, 1) : theApp.m_taskbar_data.back_color;
+                SetWindowLong(m_hWnd, GWL_EXSTYLE, GetWindowLong(m_hWnd, GWL_EXSTYLE) | WS_EX_LAYERED);
+                SetLayeredWindowAttributes(keyClr, 0, LWA_COLORKEY);
+            }
+            else
+            {
+                SetWindowLong(m_hWnd, GWL_EXSTYLE, GetWindowLong(m_hWnd, GWL_EXSTYLE) & ~WS_EX_LAYERED);
+            }
+            break;
         }
     }
     else
@@ -749,6 +800,8 @@ void CTaskBarDlg::SetTextFont()
 void CTaskBarDlg::ApplySettings()
 {
     SetTextFont();
+    if (::IsWindow(m_tool_tips.GetSafeHwnd()))
+        DarkMode::SetTooltipOpacity(m_tool_tips.GetSafeHwnd(), theApp.m_taskbar_data.tooltip_opacity);
     CalculateWindowSize();
 }
 
@@ -966,6 +1019,63 @@ void CTaskBarDlg::SetToolTipsTopMost()
     m_tool_tips.SetWindowPos(&wndTopMost, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
 }
 
+void CTaskBarDlg::SetTooltipOpacityLive(int opacityPct, bool save_config)
+{
+    int clamped = (std::max)(10, (std::min)(100, opacityPct));
+    theApp.m_taskbar_data.tooltip_opacity = clamped;
+    if (::IsWindow(m_tool_tips.GetSafeHwnd()))
+        DarkMode::SetTooltipOpacity(m_tool_tips.GetSafeHwnd(), clamped);
+    if (!save_config)
+        return;
+    HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+    if (hOpt != NULL && ::IsWindow(hOpt))
+    {
+        if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+            pOpt->m_tab2_dlg.SyncTooltipOpacityLive();
+    }
+    theApp.SaveConfig();
+}
+
+void CTaskBarDlg::SetBackOpacityLive(int opacityPct, bool save_config)
+{
+    int clamped = (std::max)(0, (std::min)(100, opacityPct));
+    // If explicitly picking a non-zero background opacity while color-key transparency is active, turn transparency off so the color & opacity show immediately
+    if (theApp.m_taskbar_data.IsTaskbarTransparent() && clamped > 0)
+        theApp.m_taskbar_data.SetTaskabrTransparent(false);
+    theApp.m_taskbar_data.back_opacity = clamped;
+
+    bool needsReopen = (!theApp.m_taskbar_data.auto_set_background_color && !theApp.m_taskbar_data.disable_d2d && clamped < 100 && !IsUsingAlphaRenderer());
+    if (needsReopen && theApp.m_pMainWnd != nullptr && ::IsWindow(theApp.m_pMainWnd->GetSafeHwnd()))
+    {
+        if (save_config)
+        {
+            HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+            if (hOpt != NULL && ::IsWindow(hOpt))
+            {
+                if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+                    pOpt->m_tab2_dlg.SyncTooltipOpacityLive();
+            }
+            theApp.SaveConfig();
+        }
+        ::PostMessage(theApp.m_pMainWnd->GetSafeHwnd(), WM_REOPEN_TASKBAR_WND, 0, 0);
+        return;
+    }
+    if (::IsWindow(m_hWnd))
+    {
+        Invalidate(FALSE);
+        UpdateWindow();
+    }
+    if (!save_config)
+        return;
+    HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+    if (hOpt != NULL && ::IsWindow(hOpt))
+    {
+        if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+            pOpt->m_tab2_dlg.SyncTooltipOpacityLive();
+    }
+    theApp.SaveConfig();
+}
+
 void CTaskBarDlg::UpdateToolTips()
 {
     if (theApp.m_taskbar_data.show_tool_tip && IsWindow(m_tool_tips.GetSafeHwnd()))
@@ -1062,6 +1172,7 @@ BOOL CTaskBarDlg::OnInitDialog()
     if (IsWindow(GetSafeHwnd()) && m_tool_tips.Create(this, TTS_ALWAYSTIP) && IsWindow(m_tool_tips.GetSafeHwnd()))
     {
         DarkMode::ApplyToTooltip(m_tool_tips.GetSafeHwnd(), 3500, m_hWnd);
+        DarkMode::SetTooltipOpacity(m_tool_tips.GetSafeHwnd(), theApp.m_taskbar_data.tooltip_opacity);
         m_tool_tips.SetMaxTipWidth(600);
         m_tool_tips.AddTool(this, _T(""));
         SetToolTipsTopMost();       //Set tooltip to always stay on top
@@ -1131,8 +1242,74 @@ void CTaskBarDlg::OnRButtonUp(UINT nFlags, CPoint point)
         }
         //Update plugin submenu
         theApp.UpdatePluginMenu(&theApp.m_taskbar_menu_plugin_sub_menu, plugin, 2);
-        //Popup menu
-        pMenu->TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, point1.x, point1.y, this);
+        // Align context menu flush above/beside the taskbar and lined up with the metrics window
+        OnInitMenu(pMenu);
+        CRect rcTbWnd{}, rcTaskbar{};
+        GetWindowRect(&rcTbWnd);
+        if (m_hTaskbar != nullptr && ::IsWindow(m_hTaskbar))
+            ::GetWindowRect(m_hTaskbar, &rcTaskbar);
+        else
+            rcTaskbar = rcTbWnd;
+        HMONITOR hMon = ::MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST);
+        MONITORINFO mi{ sizeof(mi) };
+        ::SetForegroundWindow(m_hWnd);
+        if (hMon && ::GetMonitorInfoW(hMon, &mi))
+        {
+            SIZE menuSz = DarkMode::MeasurePopupMenuSize(pMenu->GetSafeHmenu(), m_hWnd);
+            int gap = theApp.DPI(2);
+            int x = rcTbWnd.left;
+            int y = rcTaskbar.top - gap;
+            UINT flags = TPM_RIGHTBUTTON;
+
+            bool isHorizontal = (rcTaskbar.Width() >= rcTaskbar.Height());
+            if (isHorizontal)
+            {
+                bool isTop = (rcTaskbar.top - mi.rcMonitor.top) < (mi.rcMonitor.bottom - rcTaskbar.bottom);
+                if (rcTbWnd.left + menuSz.cx <= mi.rcMonitor.right)
+                {
+                    x = (std::max)(static_cast<int>(mi.rcMonitor.left), static_cast<int>(rcTbWnd.left));
+                    flags |= TPM_LEFTALIGN;
+                }
+                else
+                {
+                    x = (std::min)(static_cast<int>(mi.rcMonitor.right), static_cast<int>(rcTbWnd.right));
+                    flags |= TPM_RIGHTALIGN;
+                }
+                if (isTop)
+                {
+                    y = (std::max)(static_cast<int>(rcTaskbar.bottom), static_cast<int>(rcTbWnd.bottom)) + gap;
+                    flags |= TPM_TOPALIGN;
+                }
+                else
+                {
+                    y = (std::min)(static_cast<int>(rcTaskbar.top), static_cast<int>(rcTbWnd.top)) - gap;
+                    flags |= TPM_BOTTOMALIGN;
+                }
+            }
+            else
+            {
+                bool isLeft = (rcTaskbar.left - mi.rcMonitor.left) < (mi.rcMonitor.right - rcTaskbar.right);
+                x = isLeft
+                    ? (std::max)(static_cast<int>(rcTaskbar.right), static_cast<int>(rcTbWnd.right)) + gap
+                    : (std::min)(static_cast<int>(rcTaskbar.left), static_cast<int>(rcTbWnd.left)) - gap;
+                flags |= isLeft ? TPM_LEFTALIGN : TPM_RIGHTALIGN;
+                if (rcTbWnd.top + menuSz.cy <= mi.rcMonitor.bottom)
+                {
+                    y = (std::max)(static_cast<int>(mi.rcMonitor.top), static_cast<int>(rcTbWnd.top));
+                    flags |= TPM_TOPALIGN;
+                }
+                else
+                {
+                    y = (std::min)(static_cast<int>(mi.rcMonitor.bottom), static_cast<int>(rcTbWnd.bottom));
+                    flags |= TPM_BOTTOMALIGN;
+                }
+            }
+            pMenu->TrackPopupMenu(flags, x, y, this);
+        }
+        else
+        {
+            pMenu->TrackPopupMenu(TPM_LEFTALIGN | TPM_BOTTOMALIGN | TPM_RIGHTBUTTON, rcTbWnd.left, rcTbWnd.top, this);
+        }
     }
     CDialogEx::OnRButtonUp(nFlags, point1);
 }
@@ -1244,6 +1421,120 @@ void CTaskBarDlg::OnInitMenu(CMenu* pMenu)
             {
                 ::InsertMenuW(hMenu, static_cast<UINT>(insertPos), MF_BYPOSITION | MF_STRING, ID_DISPLAY_SETTINGS, subLbl.GetString());
                 CMenuIcon::AddIconToMenuItem(hMenu, ID_DISPLAY_SETTINGS, FALSE, theApp.GetMenuIcon(IDI_ITEM));
+            }
+        }
+        // Idempotently insert/update both opacity submenus directly below Metric Options "Taskbar":
+        // 1) Background color opacity (0%..100%), 2) Hover-tooltip opacity (10%..100%).
+        {
+            int dispItemPos = -1, bgOpPos = -1, tipOpPos = -1;
+            HMENU hBgOpSub = nullptr;
+            HMENU hTipOpSub = nullptr;
+            for (int idx = 0; idx < ::GetMenuItemCount(hMenu); ++idx)
+            {
+                UINT cid = ::GetMenuItemID(hMenu, idx);
+                if (cid == ID_DISPLAY_SETTINGS)
+                    dispItemPos = idx;
+                else if (HMENU hSub = ::GetSubMenu(hMenu, idx))
+                {
+                    for (int j = 0; j < ::GetMenuItemCount(hSub); ++j)
+                    {
+                        UINT scid = ::GetMenuItemID(hSub, j);
+                        if (scid == (ID_TB_BACK_OPACITY_BASE + 10))
+                        {
+                            bgOpPos = idx;
+                            hBgOpSub = hSub;
+                            break;
+                        }
+                        if (scid == (ID_TB_TIP_OPACITY_BASE + 10))
+                        {
+                            tipOpPos = idx;
+                            hTipOpSub = hSub;
+                            break;
+                        }
+                    }
+                }
+            }
+            auto bgTx = LocalizedExtras::GetTaskbarBackOpacityTexts();
+            if (!hBgOpSub && dispItemPos >= 0)
+            {
+                hBgOpSub = ::CreatePopupMenu();
+                if (hBgOpSub)
+                {
+                    ::InsertMenuW(hMenu, static_cast<UINT>(dispItemPos + 1), MF_BYPOSITION | MF_POPUP | MF_STRING,
+                        reinterpret_cast<UINT_PTR>(hBgOpSub), bgTx.lbl_menu);
+                    CMenuIcon::AddIconToMenuItem(hMenu, static_cast<UINT>(dispItemPos + 1), TRUE,
+                        DarkMode::CreateMonochromeMenuIcon(4, theApp.DPI(16)));
+                    bgOpPos = dispItemPos + 1;
+                    if (tipOpPos >= bgOpPos) ++tipOpPos;
+                }
+            }
+            else if (hBgOpSub && bgOpPos >= 0)
+            {
+                MENUITEMINFOW miiB{};
+                miiB.cbSize = sizeof(miiB);
+                miiB.fMask = MIIM_STRING;
+                miiB.dwTypeData = const_cast<LPWSTR>(bgTx.lbl_menu);
+                ::SetMenuItemInfoW(hMenu, static_cast<UINT>(bgOpPos), TRUE, &miiB);
+            }
+            if (hBgOpSub)
+            {
+                while (::GetMenuItemCount(hBgOpSub) > 0)
+                    ::DeleteMenu(hBgOpSub, 0, MF_BYPOSITION);
+                UINT checkedId = 0;
+                for (int i = 10; i >= 0; --i)
+                {
+                    UINT stepId = ID_TB_BACK_OPACITY_BASE + static_cast<UINT>(i);
+                    wchar_t label[16]{};
+                    swprintf_s(label, L"%d%%", kTbBackOpacitySteps[i]);
+                    ::AppendMenuW(hBgOpSub, MF_STRING, stepId, label);
+                    if (!theApp.m_taskbar_data.IsTaskbarTransparent() && theApp.m_taskbar_data.back_opacity == kTbBackOpacitySteps[i])
+                        checkedId = stepId;
+                    else if (theApp.m_taskbar_data.IsTaskbarTransparent() && kTbBackOpacitySteps[i] == 0)
+                        checkedId = stepId;
+                }
+                if (checkedId != 0)
+                    ::CheckMenuRadioItem(hBgOpSub, ID_TB_BACK_OPACITY_BASE, ID_TB_BACK_OPACITY_BASE + 10, checkedId, MF_BYCOMMAND);
+                CMenuIcon::ApplyBlueRadioMarks(hBgOpSub, ID_TB_BACK_OPACITY_BASE, ID_TB_BACK_OPACITY_BASE + 10, false);
+            }
+
+            std::wstring tipOpLbl = LocalizedExtras::GetTooltipOpacityMenuLabel(false);
+            int tipInsertAfter = (bgOpPos >= 0) ? bgOpPos : dispItemPos;
+            if (!hTipOpSub && tipInsertAfter >= 0)
+            {
+                hTipOpSub = ::CreatePopupMenu();
+                if (hTipOpSub)
+                {
+                    ::InsertMenuW(hMenu, static_cast<UINT>(tipInsertAfter + 1), MF_BYPOSITION | MF_POPUP | MF_STRING,
+                        reinterpret_cast<UINT_PTR>(hTipOpSub), tipOpLbl.c_str());
+                    CMenuIcon::AddIconToMenuItem(hMenu, static_cast<UINT>(tipInsertAfter + 1), TRUE,
+                        DarkMode::CreateMonochromeMenuIcon(4, theApp.DPI(16)));
+                }
+            }
+            else if (hTipOpSub && tipOpPos >= 0)
+            {
+                MENUITEMINFOW miiT{};
+                miiT.cbSize = sizeof(miiT);
+                miiT.fMask = MIIM_STRING;
+                miiT.dwTypeData = const_cast<LPWSTR>(tipOpLbl.c_str());
+                ::SetMenuItemInfoW(hMenu, static_cast<UINT>(tipOpPos), TRUE, &miiT);
+            }
+            if (hTipOpSub)
+            {
+                while (::GetMenuItemCount(hTipOpSub) > 0)
+                    ::DeleteMenu(hTipOpSub, 0, MF_BYPOSITION);
+                UINT checkedId = 0;
+                for (int i = 10; i >= 0; --i)
+                {
+                    UINT stepId = ID_TB_TIP_OPACITY_BASE + static_cast<UINT>(i);
+                    wchar_t label[16]{};
+                    swprintf_s(label, L"%d%%", kTbTipOpacitySteps[i]);
+                    ::AppendMenuW(hTipOpSub, MF_STRING, stepId, label);
+                    if (theApp.m_taskbar_data.tooltip_opacity == kTbTipOpacitySteps[i])
+                        checkedId = stepId;
+                }
+                if (checkedId != 0)
+                    ::CheckMenuRadioItem(hTipOpSub, ID_TB_TIP_OPACITY_BASE, ID_TB_TIP_OPACITY_BASE + 10, checkedId, MF_BYCOMMAND);
+                CMenuIcon::ApplyBlueRadioMarks(hTipOpSub, ID_TB_TIP_OPACITY_BASE, ID_TB_TIP_OPACITY_BASE + 10, false);
             }
         }
     }
@@ -1382,6 +1673,16 @@ BOOL CTaskBarDlg::OnCommand(WPARAM wParam, LPARAM lParam)
 {
     // TODO: Add specialized code here and/or call the base class
     UINT uMsg = LOWORD(wParam);
+    if (uMsg >= ID_TB_TIP_OPACITY_BASE && uMsg <= ID_TB_TIP_OPACITY_BASE + 10)
+    {
+        SetTooltipOpacityLive(kTbTipOpacitySteps[uMsg - ID_TB_TIP_OPACITY_BASE]);
+        return TRUE;
+    }
+    if (uMsg >= ID_TB_BACK_OPACITY_BASE && uMsg <= ID_TB_BACK_OPACITY_BASE + 10)
+    {
+        SetBackOpacityLive(kTbBackOpacitySteps[uMsg - ID_TB_BACK_OPACITY_BASE]);
+        return TRUE;
+    }
     if (uMsg == ID_SELECT_ALL_CONNECTION || uMsg == ID_SELETE_CONNECTION
         || (uMsg > ID_SELECT_ALL_CONNECTION && uMsg <= ID_SELETE_CONNECTION_MAX)
         || uMsg == 0x7710 || uMsg == 0x7712 || uMsg == 0x7713 || uMsg == 0x7714 || uMsg == 0x7715 || uMsg == 0x7716 || uMsg == ID_DISPLAY_SETTINGS || uMsg == ID_CHANGE_NOTIFY_ICON)

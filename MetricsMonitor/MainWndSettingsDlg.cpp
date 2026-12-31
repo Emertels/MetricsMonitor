@@ -118,6 +118,9 @@ namespace
     constexpr UINT IDC_MAIN_CORNER_CMB        = 0x760B;
     constexpr UINT IDC_MAIN_MARGIN_LBL        = 0x760C;
     constexpr UINT IDC_MAIN_MARGIN_CMB        = 0x760D;
+    constexpr UINT IDC_MAIN_TIP_OPACITY_LBL   = 0x7610;
+    constexpr UINT IDC_MAIN_TIP_OPACITY_SLDR  = 0x7611;
+    constexpr UINT IDC_MAIN_TIP_OPACITY_VAL   = 0x7612;
 
     CString StripMenuMnemonic(const std::wstring& s)
     {
@@ -452,12 +455,16 @@ void CMainWndSettingsDlg::CreateOtherFunctionsSection()
     m_lbl_opacity.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE, rcZero, this, IDC_MAIN_OPACITY_LBL);
     m_slider_opacity.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | TBS_HORZ | TBS_NOTICKS, rcZero, this, IDC_MAIN_OPACITY_SLIDER);
     m_lbl_opacity_val.Create(L"", WS_CHILD | WS_VISIBLE | SS_RIGHT | SS_CENTERIMAGE, rcZero, this, IDC_MAIN_OPACITY_VAL);
+    m_lbl_tip_opacity.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE, rcZero, this, IDC_MAIN_TIP_OPACITY_LBL);
+    m_slider_tip_opacity.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | TBS_HORZ | TBS_NOTICKS, rcZero, this, IDC_MAIN_TIP_OPACITY_SLDR);
+    m_lbl_tip_opacity_val.Create(L"", WS_CHILD | WS_VISIBLE | SS_RIGHT | SS_CENTERIMAGE, rcZero, this, IDC_MAIN_TIP_OPACITY_VAL);
     m_lbl_corner.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE, rcZero, this, IDC_MAIN_CORNER_LBL);
     m_cmb_corner.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST, CRect(0, 0, 160, 140), this, IDC_MAIN_CORNER_CMB);
     m_lbl_margin.Create(L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE, rcZero, this, IDC_MAIN_MARGIN_LBL);
     m_cmb_margin.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST, CRect(0, 0, 80, 140), this, IDC_MAIN_MARGIN_CMB);
 
     m_slider_opacity.SetRange(10, 100, FALSE);
+    m_slider_tip_opacity.SetRange(10, 100, FALSE);
     m_cmb_corner.SetMouseWheelEnable(false);
     m_cmb_margin.SetMouseWheelEnable(false);
 
@@ -472,6 +479,8 @@ void CMainWndSettingsDlg::CreateOtherFunctionsSection()
         m_chk_abbreviate.SetFont(pFont);
         m_lbl_opacity.SetFont(pFont);
         m_lbl_opacity_val.SetFont(pFont);
+        m_lbl_tip_opacity.SetFont(pFont);
+        m_lbl_tip_opacity_val.SetFont(pFont);
         m_lbl_corner.SetFont(pFont);
         m_cmb_corner.SetFont(pFont);
         m_lbl_margin.SetFont(pFont);
@@ -491,6 +500,7 @@ void CMainWndSettingsDlg::CreateOtherFunctionsSection()
     DarkMode::ApplyToControl(m_chk_more_info.GetSafeHwnd());
     DarkMode::ApplyToControl(m_chk_abbreviate.GetSafeHwnd());
     DarkMode::ApplyToControl(m_slider_opacity.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_slider_tip_opacity.GetSafeHwnd());
     DarkMode::ApplyToControl(m_cmb_corner.GetSafeHwnd());
     DarkMode::ApplyToControl(m_cmb_margin.GetSafeHwnd());
 
@@ -515,6 +525,8 @@ void CMainWndSettingsDlg::UpdateOtherFunctionsTexts()
     m_chk_more_info.SetWindowTextW(wx.chk_more_info);
     m_chk_abbreviate.SetWindowTextW(wx.chk_abbreviate);
     m_lbl_opacity.SetWindowTextW(wx.lbl_opacity);
+    auto tipTx = LocalizedExtras::GetTooltipOpacityTexts();
+    m_lbl_tip_opacity.SetWindowTextW(tipTx.lbl_widget);
     m_lbl_corner.SetWindowTextW(wx.lbl_corner);
     m_lbl_margin.SetWindowTextW(wx.lbl_margin);
 
@@ -526,6 +538,11 @@ void CMainWndSettingsDlg::UpdateOtherFunctionsTexts()
     wchar_t pctBuf[16]{};
     swprintf_s(pctBuf, L"%d%%", pct);
     m_lbl_opacity_val.SetWindowTextW(pctBuf);
+    int tipPct = (std::max)(10, (std::min)(100, theApp.m_cfg_data.m_widget_tooltip_opacity));
+    m_slider_tip_opacity.SetPos(tipPct);
+    wchar_t tipPctBuf[16]{};
+    swprintf_s(tipPctBuf, L"%d%%", tipPct);
+    m_lbl_tip_opacity_val.SetWindowTextW(tipPctBuf);
 
     m_cmb_corner.ResetContent();
     m_cmb_corner.AddString(wx.corner_br);
@@ -664,12 +681,23 @@ void CMainWndSettingsDlg::LayoutOtherFunctionsSection()
     int chkH = S(20);
     int y4 = y3 + chkH + S(6);
     int y5 = y4 + chkH + S(12);
-    int y6 = y5 + S(28) + S(8);
+    int y5b = y5 + S(28);
+    int y6 = y5b + S(28) + S(8);
 
     int lblOpW = (std::max)(S(90), DarkMode::MeasureControlTextWidth(m_lbl_opacity.GetSafeHwnd()) + S(8));
     int valOpW = S(42);
-    int sliderX = x1 + lblOpW + S(6);
-    int sliderW = (std::max)(S(120), (std::min)(S(280), (x1 + availW) - sliderX - valOpW - S(8)));
+    int lblTipOpW = (std::max)(lblOpW, DarkMode::MeasureControlTextWidth(m_lbl_tip_opacity.GetSafeHwnd()) + S(8));
+    int maxLblTipOpW = (std::max)(S(120), availW - S(120) - valOpW - S(14));
+    if (lblTipOpW > maxLblTipOpW) lblTipOpW = maxLblTipOpW;
+    // Align both opacity sliders vertically using the wider label width
+    int sharedLblW = (std::max)(lblOpW, lblTipOpW);
+    if (sharedLblW > maxLblTipOpW) sharedLblW = maxLblTipOpW;
+    lblOpW = sharedLblW;
+    lblTipOpW = sharedLblW;
+    int sliderX = x1 + sharedLblW + S(6);
+    int sliderW = (std::max)(S(100), (std::min)(S(280), (x1 + availW) - sliderX - valOpW - S(8)));
+    int tipSliderX = sliderX;
+    int tipSliderW = sliderW;
 
     int lblCornerW = (std::max)(S(72), DarkMode::MeasureControlTextWidth(m_lbl_corner.GetSafeHwnd()) + S(8));
     int maxCornerW = S(130);
@@ -704,6 +732,9 @@ void CMainWndSettingsDlg::LayoutOtherFunctionsSection()
     m_lbl_opacity.SetWindowPos(nullptr, x1, y5, lblOpW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
     m_slider_opacity.SetWindowPos(nullptr, sliderX, y5, sliderW, S(24), SWP_NOZORDER | SWP_NOACTIVATE);
     m_lbl_opacity_val.SetWindowPos(nullptr, sliderX + sliderW + S(6), y5, valOpW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
+    m_lbl_tip_opacity.SetWindowPos(nullptr, x1, y5b, lblTipOpW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
+    m_slider_tip_opacity.SetWindowPos(nullptr, tipSliderX, y5b, tipSliderW, S(24), SWP_NOZORDER | SWP_NOACTIVATE);
+    m_lbl_tip_opacity_val.SetWindowPos(nullptr, tipSliderX + tipSliderW + S(6), y5b, valOpW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
     m_lbl_corner.SetWindowPos(nullptr, x1, y6, lblCornerW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
     m_cmb_corner.SetWindowPos(nullptr, cmbCornerX, y6, maxCornerW, S(120), SWP_NOZORDER | SWP_NOACTIVATE);
     m_lbl_margin.SetWindowPos(nullptr, marginLblX, y6, lblMarginW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
@@ -1167,6 +1198,11 @@ BOOL CMainWndSettingsDlg::OnInitDialog()
             addTip(&m_chk_abbreviate, wx.tip_abbreviate);
             addTip(&m_lbl_opacity, wx.tip_opacity);
             addTip(&m_slider_opacity, wx.tip_opacity);
+            {
+                auto tipTx = LocalizedExtras::GetTooltipOpacityTexts();
+                addTip(&m_lbl_tip_opacity, tipTx.tip_widget);
+                addTip(&m_slider_tip_opacity, tipTx.tip_widget);
+            }
             addTip(&m_lbl_corner, wx.tip_corner);
             addTip(&m_cmb_corner, wx.tip_corner);
             addTip(&m_lbl_margin, wx.tip_margin);
@@ -1393,17 +1429,55 @@ afx_msg LRESULT CMainWndSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
         else if (!m_data.text_colors.empty())
         {
             HWND hSelf = GetSafeHwnd();
-            CMFCColorDialogEx::OpenModeless(m_data.text_colors.begin()->second, hSelf,
-                [this, hSelf](COLORREF picked) {
+            struct MwPreviewState { COLORREF label; COLORREF value; bool dirty; };
+            COLORREF initLbl = m_data.text_colors.begin()->second;
+            COLORREF initVal = !m_data.text_value_colors.empty() ? m_data.text_value_colors.begin()->second : initLbl;
+            auto st = std::make_shared<MwPreviewState>(MwPreviewState{ initLbl, initVal, false });
+            auto applyLive = [this, hSelf](COLORREF lblClr, COLORREF valClr) {
+                if (!::IsWindow(hSelf) || theApp.m_main_wnd_data.text_colors.empty()) return;
+                theApp.m_main_wnd_data.text_colors.begin()->second = lblClr;
+                if (!theApp.m_main_wnd_data.text_value_colors.empty())
+                    theApp.m_main_wnd_data.text_value_colors.begin()->second = valClr;
+                else
+                    theApp.m_main_wnd_data.text_value_colors[theApp.m_main_wnd_data.text_colors.begin()->first] = valClr;
+                m_color_static.SetColorNum(1);
+                m_color_static.SetFillColor(lblClr);
+                m_color_static.Invalidate();
+                if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+                {
+                    pMain->Invalidate(FALSE);
+                    pMain->UpdateWindow();
+                }
+            };
+            CMFCColorDialogEx::OpenModeless(initLbl, hSelf,
+                [this, hSelf, st, applyLive](COLORREF picked) {
                     if (!::IsWindow(hSelf) || m_data.text_colors.empty())
                         return;
+                    st->label = picked;
+                    st->value = picked;
+                    st->dirty = false;
                     m_data.text_colors.begin()->second = picked;
                     if (!m_data.text_value_colors.empty())
                         m_data.text_value_colors.begin()->second = picked;
                     else
                         m_data.text_value_colors[m_data.text_colors.begin()->first] = picked;
+                    applyLive(picked, picked);
+                    CSkinManager::Instance().AddSkinSettingData(theApp.m_cfg_data.m_skin_name, m_data.ToSkinSettingData());
+                    CSkinManager::Instance().Save();
                     DrawStaticColor();
-                });
+                    theApp.SaveConfig();
+                },
+                [st, applyLive]() {
+                    if (!st->dirty) return;
+                    st->dirty = false;
+                    applyLive(st->label, st->value);
+                },
+                CLR_INVALID,
+                [st, applyLive](COLORREF clr) {
+                    st->dirty = true;
+                    applyLive(clr, clr);
+                },
+                L"MW_OPT:TEXT");
         }
         break;
     }
@@ -1630,6 +1704,11 @@ void CMainWndSettingsDlg::RefreshComboTexts()
             updTip(&m_chk_abbreviate, wx.tip_abbreviate);
             updTip(&m_lbl_opacity, wx.tip_opacity);
             updTip(&m_slider_opacity, wx.tip_opacity);
+            {
+                auto tipTx = LocalizedExtras::GetTooltipOpacityTexts();
+                updTip(&m_lbl_tip_opacity, tipTx.tip_widget);
+                updTip(&m_slider_tip_opacity, tipTx.tip_widget);
+            }
             updTip(&m_lbl_corner, wx.tip_corner);
             updTip(&m_cmb_corner, wx.tip_corner);
             updTip(&m_lbl_margin, wx.tip_margin);
@@ -1712,6 +1791,15 @@ void CMainWndSettingsDlg::SyncWidgetExtrasLive()
     m_lbl_opacity_val.GetWindowTextW(curPct);
     if (curPct != pctBuf)
         m_lbl_opacity_val.SetWindowTextW(pctBuf);
+    int tipPct = (std::max)(10, (std::min)(100, theApp.m_cfg_data.m_widget_tooltip_opacity));
+    if (m_slider_tip_opacity.GetPos() != tipPct)
+        m_slider_tip_opacity.SetPos(tipPct);
+    wchar_t tipPctBuf[16]{};
+    swprintf_s(tipPctBuf, L"%d%%", tipPct);
+    CString curTipPct;
+    m_lbl_tip_opacity_val.GetWindowTextW(curTipPct);
+    if (curTipPct != tipPctBuf)
+        m_lbl_tip_opacity_val.SetWindowTextW(tipPctBuf);
     int cIdx = (std::max)(0, (std::min)(3, theApp.m_cfg_data.m_widget_default_corner));
     if (m_cmb_corner.GetCurSel() != cIdx)
         m_cmb_corner.SetCurSel(cIdx);
@@ -1784,6 +1872,15 @@ void CMainWndSettingsDlg::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScroll
         m_lbl_opacity_val.SetWindowTextW(pctBuf);
         if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
             pMain->SetOpacityLive(pct, nSBCode != TB_THUMBTRACK);
+    }
+    else if (pScrollBar && pScrollBar->GetSafeHwnd() == m_slider_tip_opacity.GetSafeHwnd() && !m_updating_widget_extras)
+    {
+        int tipPct = (std::max)(10, (std::min)(100, m_slider_tip_opacity.GetPos()));
+        wchar_t tipPctBuf[16]{};
+        swprintf_s(tipPctBuf, L"%d%%", tipPct);
+        m_lbl_tip_opacity_val.SetWindowTextW(tipPctBuf);
+        if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+            pMain->SetWidgetTooltipOpacityLive(tipPct, nSBCode != TB_THUMBTRACK);
     }
     CTabDlg::OnHScroll(nSBCode, nPos, pScrollBar);
 }

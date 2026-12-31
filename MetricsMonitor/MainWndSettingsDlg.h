@@ -54,6 +54,9 @@ protected:
     CStatic m_lbl_opacity;
     CSliderCtrl m_slider_opacity;
     CStatic m_lbl_opacity_val;
+    CStatic m_lbl_tip_opacity;
+    CSliderCtrl m_slider_tip_opacity;
+    CStatic m_lbl_tip_opacity_val;
     CStatic m_lbl_corner;
     CComboBox2 m_cmb_corner;
     CStatic m_lbl_margin;

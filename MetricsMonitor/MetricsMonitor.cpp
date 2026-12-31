@@ -119,6 +119,7 @@ void CMetricsMonitorApp::LoadConfig()
     m_cfg_data.m_position_x = ini.GetInt(_T("config"), _T("position_x"), -1);
     m_cfg_data.m_position_y = ini.GetInt(_T("config"), _T("position_y"), -1);
     m_cfg_data.m_widget_default_corner = ini.GetInt(_T("config"), _T("widget_default_corner"), 0);
+    m_cfg_data.m_widget_tooltip_opacity = (std::max)(10, (std::min)(100, ini.GetInt(_T("config"), _T("tooltip_opacity"), 95)));
     if (m_cfg_data.m_widget_default_corner < 0 || m_cfg_data.m_widget_default_corner > 3)
         m_cfg_data.m_widget_default_corner = 0;
     int rawMarginMm = ini.GetInt(_T("config"), _T("widget_corner_margin_mm"), -1);
@@ -302,6 +303,8 @@ void CMetricsMonitorApp::LoadConfig()
     m_taskbar_data.show_status_bar = ini.GetBool(_T("task_bar"), _T("show_status_bar"), false);
     m_taskbar_data.separate_value_unit_with_space = ini.GetBool(_T("task_bar"), _T("separate_value_unit_with_space"), true);
     m_taskbar_data.show_tool_tip = ini.GetBool(_T("task_bar"), _T("show_tool_tip"), true);
+    m_taskbar_data.tooltip_opacity = (std::max)(10, (std::min)(100, ini.GetInt(_T("task_bar"), _T("tooltip_opacity"), 95)));
+    m_taskbar_data.back_opacity = (std::max)(0, (std::min)(100, ini.GetInt(_T("task_bar"), _T("back_opacity"), 100)));
     m_taskbar_data.digits_number = ini.GetInt(_T("task_bar"), _T("digits_number"), 4);
     m_taskbar_data.memory_display = static_cast<MemoryDisplay>(ini.GetInt(L"task_bar", L"memory_display", static_cast<int>(MemoryDisplay::USAGE_PERCENTAGE)));
     m_taskbar_data.double_click_action = static_cast<DoubleClickAction>(ini.GetInt(_T("task_bar"), _T("double_click_action"), 0));
@@ -319,17 +322,11 @@ void CMetricsMonitorApp::LoadConfig()
     m_taskbar_data.taskbar_left_space_win11 = ini.GetInt(L"task_bar", L"taskbar_left_space_win11", 160);
     m_taskbar_data.taskbar_right_space_win11 = ini.GetInt(L"task_bar", L"taskbar_right_space_win11", 280);
 
-    if (m_win_version.IsWindows10OrLater())     //Only Win10 supports automatic adaptation to the system dark/light theme
-        m_taskbar_data.auto_adapt_light_theme = ini.GetBool(L"task_bar", L"auto_adapt_light_theme", false);
-    else
-        m_taskbar_data.auto_adapt_light_theme = false;
+    // Taskbar dark-only mode: permanently disable Windows light/dark theme auto-adapt and taskbar-color auto-match
+    m_taskbar_data.auto_adapt_light_theme = false;
     m_taskbar_data.dark_default_style = ini.GetInt(L"task_bar", L"dark_default_style", 0);
     m_taskbar_data.light_default_style = ini.GetInt(L"task_bar", L"light_default_style", TASKBAR_DEFAULT_LIGHT_STYLE_INDEX);
-
-    if (m_win_version.IsWindows8OrLater())
-        m_taskbar_data.auto_set_background_color = ini.GetBool(L"task_bar", L"auto_set_background_color", false);
-    else
-        m_taskbar_data.auto_set_background_color = false;
+    m_taskbar_data.auto_set_background_color = false;
 
     m_taskbar_data.item_order.Init();
     m_taskbar_data.item_order.FromString(ini.GetString(L"task_bar", L"item_order", L""));
@@ -397,6 +394,7 @@ void CMetricsMonitorApp::SaveConfig()
 
     //Main window settings
     ini.WriteInt(L"config", L"transparency", m_cfg_data.m_transparency);
+    ini.WriteInt(L"config", L"tooltip_opacity", (std::max)(10, (std::min)(100, m_cfg_data.m_widget_tooltip_opacity)));
     ini.WriteBool(L"config", L"always_on_top", m_main_wnd_data.m_always_on_top);
     ini.WriteBool(L"config", L"lock_window_pos", m_main_wnd_data.m_lock_window_pos);
     ini.WriteBool(L"config", L"show_notify_icon", m_general_data.show_notify_icon);
@@ -502,6 +500,8 @@ void CMetricsMonitorApp::SaveConfig()
     ini.WriteBool(L"task_bar", L"show_status_bar", m_taskbar_data.show_status_bar);
     ini.WriteBool(L"task_bar", L"separate_value_unit_with_space", m_taskbar_data.separate_value_unit_with_space);
     ini.WriteBool(L"task_bar", L"show_tool_tip", m_taskbar_data.show_tool_tip);
+    ini.WriteInt(L"task_bar", L"tooltip_opacity", (std::max)(10, (std::min)(100, m_taskbar_data.tooltip_opacity)));
+    ini.WriteInt(L"task_bar", L"back_opacity", (std::max)(0, (std::min)(100, m_taskbar_data.back_opacity)));
     ini.WriteInt(L"task_bar", L"digits_number", m_taskbar_data.digits_number);
     ini.WriteInt(L"task_bar", L"memory_display", static_cast<int>(m_taskbar_data.memory_display));
     ini.WriteInt(L"task_bar", L"double_click_action", static_cast<int>(m_taskbar_data.double_click_action));

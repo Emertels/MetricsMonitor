@@ -4080,4 +4080,258 @@ namespace LocalizedExtras
         if (bcp == L"zh-TW") return L"恢復上一個狀態";
         return L"Restore Previous State";
     }
+
+    struct TooltipOpacityTexts
+    {
+        const wchar_t* lbl_widget;
+        const wchar_t* tip_widget;
+        const wchar_t* lbl_taskbar;
+        const wchar_t* tip_taskbar;
+    };
+
+    inline TooltipOpacityTexts GetTooltipOpacityTexts()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return {
+            L"Opacidade das dicas ao passar o mouse:",
+            L"Ajusta a opacidade (10% a 100%) das informações sobrepostas exibidas ao passar o mouse sobre o widget (independente da barra de tarefas).",
+            L"Opacidade das informações ao passar o mouse:",
+            L"Ajusta a opacidade (10% a 100%) das informações sobrepostas exibidas ao passar o mouse sobre as métricas da barra de tarefas (independente do widget)."
+        };
+        if (bcp == L"pt-PT") return {
+            L"Opacidade das dicas ao passar o rato:",
+            L"Ajusta a opacidade (10% a 100%) das informações sobrepostas ao passar o rato sobre o widget (independente da barra de tarefas).",
+            L"Opacidade das informações ao passar o rato:",
+            L"Ajusta a opacidade (10% a 100%) das informações sobrepostas ao passar o rato sobre a barra de tarefas (independente do widget)."
+        };
+        if (bcp.rfind(L"es", 0) == 0) return {
+            L"Opacidad de información al pasar el cursor:",
+            L"Ajusta la opacidad (10% a 100%) de la información emergente al pasar el cursor sobre el widget (independiente de la barra de tareas).",
+            L"Opacidad de información al pasar el cursor:",
+            L"Ajusta la opacidad (10% a 100%) de la información emergente al pasar el cursor sobre la barra de tareas (independiente del widget)."
+        };
+        if (bcp.rfind(L"fr", 0) == 0) return {
+            L"Opacité des infos au survol :",
+            L"Règle l'opacité (10% à 100%) de l'infobulle affichée au survol du widget (indépendant de la barre des tâches).",
+            L"Opacité des infos au survol :",
+            L"Règle l'opacité (10% à 100%) de l'infobulle affichée au survol de la barre des tâches (indépendant du widget)."
+        };
+        if (bcp.rfind(L"de", 0) == 0) return {
+            L"Deckkraft der Hover-Infos:",
+            L"Stellt die Deckkraft (10% bis 100%) der eingeblendeten Infos beim Überfahren des Widgets ein (unabhängig von der Taskleiste).",
+            L"Deckkraft der Hover-Infos:",
+            L"Stellt die Deckkraft (10% bis 100%) der eingeblendeten Infos beim Überfahren der Taskleiste ein (unabhängig vom Widget)."
+        };
+        if (bcp.rfind(L"it", 0) == 0) return {
+            L"Opacità info al passaggio del mouse:",
+            L"Regola l'opacità (10%–100%) delle informazioni in sovrimpressione sul widget (indipendente dalla barra).",
+            L"Opacità info al passaggio del mouse:",
+            L"Regola l'opacità (10%–100%) delle informazioni in sovrimpressione sulla barra delle applicazioni (indipendente dal widget)."
+        };
+        if (bcp.rfind(L"nl", 0) == 0) return {
+            L"Dekking van zweefinfo:",
+            L"Past de dekking (10%–100%) aan van de tooltip boven de widget (onafhankelijk van de taakbalk).",
+            L"Dekking van zweefinfo:",
+            L"Past de dekking (10%–100%) aan van de tooltip boven de taakbalk (onafhankelijk van de widget)."
+        };
+        if (bcp.rfind(L"ru", 0) == 0) return {
+            L"Непрозрачность подсказки:",
+            L"Настраивает непрозрачность (10%–100%) всплывающей подсказки виджета (независимо от панели задач).",
+            L"Непрозрачность подсказки:",
+            L"Настраивает непрозрачность (10%–100%) всплывающей подсказки панели задач (независимо от виджета)."
+        };
+        if (bcp.rfind(L"uk", 0) == 0) return {
+            L"Непрозорість підказки:",
+            L"Налаштовує непрозорість (10%–100%) спливаючої підказки віджета (незалежно від панелі завдань).",
+            L"Непрозорість підказки:",
+            L"Налаштовує непрозорість (10%–100%) спливаючої підказки панелі завдань (незалежно від віджета)."
+        };
+        if (bcp.rfind(L"pl", 0) == 0) return {
+            L"Krycie dymku po najechaniu:",
+            L"Reguluje krycie (10%–100%) podpowiedzi po najechaniu na widżet (niezależnie od paska zadań).",
+            L"Krycie dymku po najechaniu:",
+            L"Reguluje krycie (10%–100%) podpowiedzi po najechaniu na pasek zadań (niezależnie od widżetu)."
+        };
+        if (bcp.rfind(L"tr", 0) == 0) return {
+            L"Üzerine gelince bilgi opaklığı:",
+            L"Widget üzerine gelindiğinde açılan bilgi panelinin opaklığını ayarlar (%10–%100, görev çubuğundan bağımsız).",
+            L"Üzerine gelince bilgi opaklığı:",
+            L"Görev çubuğu üzerine gelindiğinde açılan bilgi panelinin opaklığını ayarlar (%10–%100, widget'tan bağımsız)."
+        };
+        if (bcp.rfind(L"hu", 0) == 0) return {
+            L"Buboréksúgó átlátszósága:",
+            L"A widget fölé húzva megjelenő súgó átlátszóságát állítja (10%–100%, független a tálcától).",
+            L"Buboréksúgó átlátszósága:",
+            L"A tálca fölé húzva megjelenő súgó átlátszóságát állítja (10%–100%, független a widgettől)."
+        };
+        if (bcp.rfind(L"sl", 0) == 0) return {
+            L"Prosojnost lebdečih informacij:",
+            L"Prilagodi prosojnost (10%–100%) oblačka nad gradnikom (neodvisno od opravilne vrstice).",
+            L"Prosojnost lebdečih informacij:",
+            L"Prilagodi prosojnost (10%–100%) oblačka nad opravilno vrstico (neodvisno od gradnika)."
+        };
+        if (bcp.rfind(L"he", 0) == 0) return {
+            L"שקיפות מידע בריחוף:",
+            L"מכוונן את השקיפות (10%–100%) של חלונית הריחוף בווידג'ט (ללא תלות בשורת המשימות).",
+            L"שקיפות מידע בריחוף:",
+            L"מכוונן את השקיפות (10%–100%) של חלונית הריחוף בשורת המשימות (ללא תלות בווידג'ט)."
+        };
+        if (bcp.rfind(L"vi", 0) == 0) return {
+            L"Độ mờ thông tin khi di chuột:",
+            L"Chỉnh độ mờ (10%–100%) của bảng thông tin khi di chuột qua widget (độc lập với thanh tác vụ).",
+            L"Độ mờ thông tin khi di chuột:",
+            L"Chỉnh độ mờ (10%–100%) của bảng thông tin khi di chuột qua thanh tác vụ (độc lập với widget)."
+        };
+        if (bcp.rfind(L"ja", 0) == 0) return {
+            L"ホバー情報の不透明度:",
+            L"ウィジェット上にマウスを合わせた際の情報パネルの不透明度（10%–100%、タスクバーと独立）。",
+            L"ホバー情報の不透明度:",
+            L"タスクバー上にマウスを合わせた際の情報パネルの不透明度（10%–100%、ウィジェットと独立）。"
+        };
+        if (bcp.rfind(L"ko", 0) == 0) return {
+            L"마우스 오버 정보 투명도:",
+            L"위젯 위에 마우스를 올렸을 때 표시되는 정보 패널 투명도를 조절합니다(10%–100%, 작업 표시줄과 독립).",
+            L"마우스 오버 정보 투명도:",
+            L"작업 표시줄 위에 마우스를 올렸을 때 표시되는 정보 패널 투명도를 조절합니다(10%–100%, 위젯과 독립)."
+        };
+        if (bcp == L"zh-CN") return {
+            L"悬停信息不透明度:",
+            L"调整鼠标悬停在小组件上时浮窗信息的不透明度（10%–100%，与任务栏独立）。",
+            L"悬停信息不透明度:",
+            L"调整鼠标悬停在任务栏上时浮窗信息的不透明度（10%–100%，与小组件独立）。"
+        };
+        if (bcp == L"zh-TW") return {
+            L"懸停資訊不透明度:",
+            L"調整滑鼠懸停在小工具上時浮窗資訊的不透明度（10%–100%，與工作列獨立）。",
+            L"懸停資訊不透明度:",
+            L"調整滑鼠懸停在工作列上時浮窗資訊的不透明度（10%–100%，與小工具獨立）。"
+        };
+        return {
+            L"Hover tooltip opacity:",
+            L"Adjust opacity (10% to 100%) of the overlay tooltip shown when hovering over the widget (independent from the taskbar).",
+            L"Hover tooltip opacity:",
+            L"Adjust opacity (10% to 100%) of the overlay tooltip shown when hovering over the taskbar metrics (independent from the widget)."
+        };
+    }
+
+    inline std::wstring GetTooltipOpacityMenuLabel(bool is_desktop)
+    {
+        auto tx = GetTooltipOpacityTexts();
+        std::wstring s = is_desktop ? tx.lbl_widget : tx.lbl_taskbar;
+        while (!s.empty() && (s.back() == L':' || s.back() == L'\xFF1A' || s.back() == L' '))
+            s.pop_back();
+        return s;
+    }
+
+    struct TaskbarBackOpacityTexts
+    {
+        const wchar_t* lbl_short;
+        const wchar_t* lbl_menu;
+        const wchar_t* tip;
+    };
+
+    inline TaskbarBackOpacityTexts GetTaskbarBackOpacityTexts()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return {
+            L"Opacidade:",
+            L"Opacidade do fundo",
+            L"Ajusta a opacidade (0% a 100%) de qualquer cor de fundo da barra de tarefas, mantendo o texto nítido."
+        };
+        if (bcp == L"pt-PT") return {
+            L"Opacidade:",
+            L"Opacidade do fundo",
+            L"Ajusta a opacidade (0% a 100%) de qualquer cor de fundo da barra de tarefas, mantendo o texto nítido."
+        };
+        if (bcp.rfind(L"es", 0) == 0) return {
+            L"Opacidad:",
+            L"Opacidad del fondo",
+            L"Ajusta la opacidad (0% a 100%) de cualquier color de fondo de la barra de tareas, manteniendo el texto nítido."
+        };
+        if (bcp.rfind(L"fr", 0) == 0) return {
+            L"Opacité :",
+            L"Opacité du fond",
+            L"Règle l'opacité (0% à 100%) de la couleur de fond de la barre des tâches tout en gardant le texte net."
+        };
+        if (bcp.rfind(L"de", 0) == 0) return {
+            L"Deckkraft:",
+            L"Hintergrunddeckkraft",
+            L"Stellt die Deckkraft (0% bis 100%) jeder Hintergrundfarbe der Taskleiste ein, Text bleibt scharf."
+        };
+        if (bcp.rfind(L"it", 0) == 0) return {
+            L"Opacità:",
+            L"Opacità sfondo",
+            L"Regola l'opacità (0%–100%) di qualsiasi colore di sfondo della barra delle applicazioni mantenendo il testo nitido."
+        };
+        if (bcp.rfind(L"nl", 0) == 0) return {
+            L"Dekking:",
+            L"Achtergronddekking",
+            L"Past de dekking (0%–100%) van elke achtergrondkleur op de taakbalk aan, tekst blijft scherp."
+        };
+        if (bcp.rfind(L"ru", 0) == 0) return {
+            L"Непрозр.:",
+            L"Непрозрачность фона",
+            L"Настраивает непрозрачность (0%–100%) любого цвета фона панели задач, текст остаётся чётким."
+        };
+        if (bcp.rfind(L"uk", 0) == 0) return {
+            L"Непроз.:",
+            L"Непрозорість фону",
+            L"Налаштовує непрозорість (0%–100%) будь-якого кольору фону панелі завдань, текст залишається чітким."
+        };
+        if (bcp.rfind(L"pl", 0) == 0) return {
+            L"Krycie:",
+            L"Krycie tła",
+            L"Reguluje krycie (0%–100%) dowolnego koloru tła paska zadań przy zachowaniu wyraźnego tekstu."
+        };
+        if (bcp.rfind(L"tr", 0) == 0) return {
+            L"Opaklık:",
+            L"Arka plan opaklığı",
+            L"Görev çubuğundaki herhangi bir arka plan renginin opaklığını ayarlar (%0–%100), metin net kalır."
+        };
+        if (bcp.rfind(L"hu", 0) == 0) return {
+            L"Átlátszóság:",
+            L"Háttér átlátszósága",
+            L"Bármely tálcaháttérszín átlátszóságát állítja (0%–100%), a szöveg éles marad."
+        };
+        if (bcp.rfind(L"sl", 0) == 0) return {
+            L"Prosojnost:",
+            L"Prosojnost ozadja",
+            L"Prilagodi prosojnost (0%–100%) katere koli barve ozadja opravilne vrstice, besedilo ostane ostro."
+        };
+        if (bcp.rfind(L"he", 0) == 0) return {
+            L"שקיפות:",
+            L"שקיפות רקע",
+            L"מכוונן את השקיפות (0%–100%) של כל צבע רקע בשורת המשימות תוך שמירה על טקסט חד."
+        };
+        if (bcp.rfind(L"vi", 0) == 0) return {
+            L"Độ mờ:",
+            L"Độ mờ nền",
+            L"Điều chỉnh độ mờ (0%–100%) cho mọi màu nền thanh tác vụ, giữ chữ luôn rõ nét."
+        };
+        if (bcp.rfind(L"ja", 0) == 0) return {
+            L"不透明度:",
+            L"背景の不透明度",
+            L"タスクバーの任意の背景色の不透明度（0%–100%）を調整します（文字は鮮明なまま）。"
+        };
+        if (bcp.rfind(L"ko", 0) == 0) return {
+            L"투명도:",
+            L"배경 투명도",
+            L"작업 표시줄의 모든 배경색 투명도(0%–100%)를 조절합니다(텍스트는 선명하게 유지)."
+        };
+        if (bcp == L"zh-CN") return {
+            L"不透明度:",
+            L"背景不透明度",
+            L"调整任务栏任意背景色的不透明度（0%–100%），文字保持清晰。"
+        };
+        if (bcp == L"zh-TW") return {
+            L"不透明度:",
+            L"背景不透明度",
+            L"調整工作列任意背景色的不透明度（0%–100%），文字保持清晰。"
+        };
+        return {
+            L"Opacity:",
+            L"Background opacity",
+            L"Adjust opacity (0% to 100%) for any taskbar background color while keeping text sharp."
+        };
+    }
 }

@@ -7,7 +7,6 @@
 #include "UnifiedMetricsDlg.h"
 #include "afxdialogex.h"
 #include "CMFCColorDialogEx.h"
-#include "CAutoAdaptSettingsDlg.h"
 #include "DisplayTextSettingDlg.h"
 #include "SetItemOrderDlg.h"
 #include "WindowsSettingHelper.h"
@@ -21,6 +20,17 @@
 #include "OptionsDlg.h"
 
 // CTaskBarSettingsDlg dialog
+
+namespace
+{
+    constexpr UINT IDC_TB_TIP_OPACITY_LBL  = 0x7620;
+    constexpr UINT IDC_TB_TIP_OPACITY_SLDR = 0x7621;
+    constexpr UINT IDC_TB_TIP_OPACITY_VAL  = 0x7622;
+    constexpr UINT IDC_TB_BG_OPACITY_SEP   = 0x7623;
+    constexpr UINT IDC_TB_BG_OPACITY_LBL   = 0x7624;
+    constexpr UINT IDC_TB_BG_OPACITY_SLDR  = 0x7625;
+    constexpr UINT IDC_TB_BG_OPACITY_VAL   = 0x7626;
+}
 
 IMPLEMENT_DYNAMIC(CTaskBarSettingsDlg, CTabDlg)
 
@@ -96,6 +106,7 @@ void CTaskBarSettingsDlg::ApplyDefaultStyle(int index)
     DrawStaticColor();
     ((CButton*)GetDlgItem(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK))->SetCheck(m_data.specify_each_item_color);
     m_background_transparent_chk.SetCheck(m_data.IsTaskbarTransparent());
+    EnableControl();
 }
 
 void CTaskBarSettingsDlg::ModifyDefaultStyle(int index)
@@ -109,7 +120,6 @@ void CTaskBarSettingsDlg::EnableControl()
     ShowDlgCtrl(IDC_EXE_PATH_STATIC, exe_path_enable);
     ShowDlgCtrl(IDC_EXE_PATH_EDIT, exe_path_enable);
     ShowDlgCtrl(IDC_BROWSE_BUTTON, exe_path_enable);
-    EnableDlgCtrl(IDC_AUTO_ADAPT_SETTINGS_BUTTON, m_data.auto_adapt_light_theme);
     EnableDlgCtrl(IDC_SHOW_DASHED_BOX, m_data.show_status_bar || m_data.show_netspeed_figure);
     m_status_bar_color_static.EnableWindow(m_data.show_status_bar || m_data.show_netspeed_figure);
     EnableDlgCtrl(IDC_CM_GRAPH_BAR_RADIO, m_data.show_status_bar || m_data.show_netspeed_figure);
@@ -119,6 +129,10 @@ void CTaskBarSettingsDlg::EnableControl()
     //On Win11, disable "Display taskbar window on left side of taskbar" when taskbar is left-aligned
     EnableDlgCtrl(IDC_TASKBAR_WND_ON_LEFT_CHECK, !theApp.IsWindows11Taskbar() || CWindowsSettingHelper::IsTaskbarCenterAlign());
     EnableDlgCtrl(IDC_ENABLE_COLOR_EMOJI_CHECK, !m_data.disable_d2d);
+    bool bgOpacityEnabled = (!m_data.IsTaskbarTransparent() && !m_data.auto_set_background_color && !m_data.disable_d2d);
+    if (m_lbl_tb_bg_opacity.GetSafeHwnd()) m_lbl_tb_bg_opacity.EnableWindow(bgOpacityEnabled);
+    if (m_slider_tb_bg_opacity.GetSafeHwnd()) m_slider_tb_bg_opacity.EnableWindow(bgOpacityEnabled);
+    if (m_lbl_tb_bg_opacity_val.GetSafeHwnd()) m_lbl_tb_bg_opacity_val.EnableWindow(bgOpacityEnabled);
     EnableDlgCtrl(IDC_WIN11_SETTINGS_BUTTON, theApp.IsWindows11Taskbar());
 }
 
@@ -287,6 +301,26 @@ void CTaskBarSettingsDlg::PostResizeLayout()
                     maxBottom = (std::max)(maxBottom, static_cast<int>(rc.bottom));
                 }
             }
+            if (hUnitGrp && m_lbl_tb_tip_opacity.GetSafeHwnd())
+            {
+                CRect rcU{}, rcHidePct{};
+                ::GetWindowRect(hUnitGrp, &rcU); ScreenToClient(&rcU);
+                int topY = rcU.top + S(128);
+                if (CWnd* pHP = GetDlgItem(IDC_HIDE_PERCENTAGE_CHECK))
+                {
+                    pHP->GetWindowRect(&rcHidePct); ScreenToClient(&rcHidePct);
+                    topY = rcHidePct.bottom + S(14);
+                }
+                int xL = rcU.left + S(10);
+                int wAvail = (std::max)(S(120), rcU.Width() - S(20));
+                int valW = S(40);
+                int sliderW = (std::max)(S(72), wAvail - valW - S(6));
+                int lblH = S(32);
+                m_lbl_tb_tip_opacity.SetWindowPos(nullptr, xL, topY, wAvail, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
+                m_slider_tb_tip_opacity.SetWindowPos(nullptr, xL, topY + lblH + S(2), sliderW, S(24), SWP_NOZORDER | SWP_NOACTIVATE);
+                m_lbl_tb_tip_opacity_val.SetWindowPos(nullptr, xL + sliderW + S(6), topY + lblH + S(2), valW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
+                maxBottom = (std::max)(maxBottom, topY + lblH + S(2) + S(24));
+            }
             int needBottom = maxBottom + S(10);
             if (needBottom > rcG.bottom)
             {
@@ -401,6 +435,28 @@ void CTaskBarSettingsDlg::PostResizeLayout()
                 pTransChk->GetWindowRect(&rcChk); ScreenToClient(&rcChk);
                 int chkW = DarkMode::MeasureControlTextWidth(pTransChk->GetSafeHwnd()) + S(24);
                 pTransChk->SetWindowPos(nullptr, swX + swW + S(10), rcChk.top, chkW, rcChk.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+                if (m_sep_tb_bg_opacity.GetSafeHwnd() && m_lbl_tb_bg_opacity.GetSafeHwnd()
+                    && m_slider_tb_bg_opacity.GetSafeHwnd() && m_lbl_tb_bg_opacity_val.GetSafeHwnd())
+                {
+                    int rightEdge = rcS2.right + S(320);
+                    if (CWnd* pDefBtn = GetDlgItem(IDC_DEFAULT_STYLE_BUTTON))
+                    {
+                        CRect rcDef{};
+                        pDefBtn->GetWindowRect(&rcDef); ScreenToClient(&rcDef);
+                        rightEdge = rcDef.right;
+                    }
+                    int sepX = swX + swW + S(10) + chkW + S(10);
+                    int lblW = DarkMode::MeasureControlTextWidth(m_lbl_tb_bg_opacity.GetSafeHwnd()) + S(6);
+                    int valW = S(40);
+                    int lblX = sepX + S(10);
+                    int sldrX = lblX + lblW + S(4);
+                    int sldrW = (std::max)(S(60), rightEdge - sldrX - valW - S(4));
+                    int rowMidY = (rcS2.top + rcS2.top + swH) / 2;
+                    m_sep_tb_bg_opacity.SetWindowPos(nullptr, sepX, rowMidY - S(9), 1, S(18), SWP_NOZORDER | SWP_NOACTIVATE);
+                    m_lbl_tb_bg_opacity.SetWindowPos(nullptr, lblX, rowMidY - S(10), lblW, S(20), SWP_NOZORDER | SWP_NOACTIVATE);
+                    m_slider_tb_bg_opacity.SetWindowPos(nullptr, sldrX, rowMidY - S(11), sldrW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
+                    m_lbl_tb_bg_opacity_val.SetWindowPos(nullptr, sldrX + sldrW + S(4), rowMidY - S(10), valW, S(20), SWP_NOZORDER | SWP_NOACTIVATE);
+                }
             }
         }
         if (pSw3)
@@ -431,10 +487,6 @@ bool CTaskBarSettingsDlg::InitializeControls()
         { CtrlTextInfo::L2, IDC_BACK_COLOR_STATIC },
         { CtrlTextInfo::L1, IDC_TEXT_COLOR_STATIC2 },
         { CtrlTextInfo::C0, IDC_BACKGROUND_TRANSPARENT_CHECK, CtrlTextInfo::W16 }
-    });
-    RepositionTextBasedControls({
-        { CtrlTextInfo::C0, IDC_AUTO_ADAPT_LIGHT_THEME_CHECK, CtrlTextInfo::W16 },
-        { CtrlTextInfo::R1, IDC_AUTO_ADAPT_SETTINGS_BUTTON, CtrlTextInfo::W16 }
     });
     RepositionTextBasedControls({
         { CtrlTextInfo::L4, IDC_NET_SPEED_WIDTH_STATIC },
@@ -500,8 +552,6 @@ void CTaskBarSettingsDlg::DoDataExchange(CDataExchange* pDX)
     DDX_Control(pDX, IDC_DIGIT_NUMBER_COMBO, m_digit_number_combo);
     //DDX_Control(pDX, IDC_TRANSPARENT_COLOR_STATIC, m_trans_color_static);
     DDX_Control(pDX, IDC_BACKGROUND_TRANSPARENT_CHECK, m_background_transparent_chk);
-    DDX_Control(pDX, IDC_AUTO_ADAPT_LIGHT_THEME_CHECK, m_atuo_adapt_light_theme_chk);
-    DDX_Control(pDX, IDC_AUTO_SET_BACK_COLOR_CHECK, m_auto_set_back_color_chk);
     DDX_Control(pDX, IDC_MEMORY_DISPLAY_COMBO, m_memory_display_combo);
     DDX_Control(pDX, IDC_ITEM_SPACE_EDIT, m_item_space_edit);
     DDX_Control(pDX, IDC_VERTICAL_MARGIN_EDIT, m_vertical_margin_edit);
@@ -534,9 +584,6 @@ BEGIN_MESSAGE_MAP(CTaskBarSettingsDlg, CTabDlg)
     ON_BN_CLICKED(IDC_CM_GRAPH_BAR_RADIO, &CTaskBarSettingsDlg::OnBnClickedCMGraphBarRadio)
     ON_BN_CLICKED(IDC_CM_GRAPH_PLOT_RADIO, &CTaskBarSettingsDlg::OnBnClickedCMGraphPLOTRadio)
     ON_BN_CLICKED(IDC_BACKGROUND_TRANSPARENT_CHECK, &CTaskBarSettingsDlg::OnBnClickedBackgroundTransparentCheck)
-    ON_BN_CLICKED(IDC_AUTO_ADAPT_SETTINGS_BUTTON, &CTaskBarSettingsDlg::OnBnClickedAutoAdaptSettingsButton)
-    ON_BN_CLICKED(IDC_AUTO_ADAPT_LIGHT_THEME_CHECK, &CTaskBarSettingsDlg::OnBnClickedAutoAdaptLightThemeCheck)
-    ON_BN_CLICKED(IDC_AUTO_SET_BACK_COLOR_CHECK, &CTaskBarSettingsDlg::OnBnClickedAutoSetBackColorCheck)
     ON_BN_CLICKED(IDC_DISPLAY_TEXT_SETTING_BUTTON, &CTaskBarSettingsDlg::OnBnClickedDisplayTextSettingButton)
     ON_CBN_SELCHANGE(IDC_MEMORY_DISPLAY_COMBO, &CTaskBarSettingsDlg::OnCbnSelchangeMemoryDisplayCombo)
     ON_BN_CLICKED(IDC_SHOW_DASHED_BOX, &CTaskBarSettingsDlg::OnBnClickedShowDashedBox)
@@ -553,6 +600,7 @@ BEGIN_MESSAGE_MAP(CTaskBarSettingsDlg, CTabDlg)
     ON_BN_CLICKED(IDC_WIN11_SETTINGS_BUTTON, &CTaskBarSettingsDlg::OnBnClickedWin11SettingsButton)
     ON_BN_CLICKED(IDC_TASKBAR_WND_IN_SECONDARY_DISPLAY_CHECK, &CTaskBarSettingsDlg::OnBnClickedTaskbarWndInSecondaryDisplayCheck)
     ON_CBN_SELCHANGE(IDC_DISPLAY_TO_SHOW_TASKBAR_WND_COMBO, &CTaskBarSettingsDlg::OnCbnSelchangeDisplayToShowTaskbarWndCombo)
+    ON_WM_HSCROLL()
     ON_BN_CLICKED(IDC_USAGE_GRAPH_FOLLOW_SYSTEM_CHECK, &CTaskBarSettingsDlg::OnBnClickedUsageGraphFollowSystemCheck)
     ON_EN_CHANGE(IDC_FONT_SIZE_EDIT1, &CTaskBarSettingsDlg::OnEnChangeFontSizeEdit1)
 END_MESSAGE_MAP()
@@ -611,8 +659,56 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
     m_toolTip.Create(this);
     DarkMode::ApplyToTooltip(m_toolTip.GetSafeHwnd());
     m_toolTip.SetMaxTipWidth(theApp.DPI(900));
+
+    // Create independent Taskbar hover-tooltip opacity slider inside "Unit Settings" lower area
+    {
+        CRect rcZ(0, 0, 10, 10);
+        CFont* pF = GetFont();
+        auto tipTx = LocalizedExtras::GetTooltipOpacityTexts();
+        m_lbl_tb_tip_opacity.Create(tipTx.lbl_taskbar, WS_CHILD | WS_VISIBLE | SS_LEFT, rcZ, this, IDC_TB_TIP_OPACITY_LBL);
+        m_slider_tb_tip_opacity.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | TBS_HORZ | TBS_NOTICKS, rcZ, this, IDC_TB_TIP_OPACITY_SLDR);
+        m_lbl_tb_tip_opacity_val.Create(L"", WS_CHILD | WS_VISIBLE | SS_RIGHT | SS_CENTERIMAGE, rcZ, this, IDC_TB_TIP_OPACITY_VAL);
+        m_slider_tb_tip_opacity.SetRange(10, 100, FALSE);
+        if (pF)
+        {
+            m_lbl_tb_tip_opacity.SetFont(pF);
+            m_lbl_tb_tip_opacity_val.SetFont(pF);
+        }
+        DarkMode::ApplyToControl(m_slider_tb_tip_opacity.GetSafeHwnd());
+        int pct = (std::max)(10, (std::min)(100, theApp.m_taskbar_data.tooltip_opacity));
+        m_updating_tb_tip_opacity = true;
+        m_slider_tb_tip_opacity.SetPos(pct);
+        wchar_t b[16]{};
+        swprintf_s(b, L"%d%%", pct);
+        m_lbl_tb_tip_opacity_val.SetWindowTextW(b);
+        m_updating_tb_tip_opacity = false;
+    }
+    // Create inline Taskbar background opacity slider (0..100%) on the Background Color row separated by a subtle #464646 divider
+    {
+        CRect rcZ(0, 0, 10, 10);
+        CFont* pF = GetFont();
+        auto bgTx = LocalizedExtras::GetTaskbarBackOpacityTexts();
+        m_sep_tb_bg_opacity.Create(L"", WS_CHILD | WS_VISIBLE, rcZ, this, IDC_TB_BG_OPACITY_SEP);
+        m_lbl_tb_bg_opacity.Create(bgTx.lbl_short, WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE, rcZ, this, IDC_TB_BG_OPACITY_LBL);
+        m_slider_tb_bg_opacity.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | TBS_HORZ | TBS_NOTICKS, rcZ, this, IDC_TB_BG_OPACITY_SLDR);
+        m_lbl_tb_bg_opacity_val.Create(L"", WS_CHILD | WS_VISIBLE | SS_RIGHT | SS_CENTERIMAGE, rcZ, this, IDC_TB_BG_OPACITY_VAL);
+        m_slider_tb_bg_opacity.SetRange(0, 100, FALSE);
+        if (pF)
+        {
+            m_lbl_tb_bg_opacity.SetFont(pF);
+            m_lbl_tb_bg_opacity_val.SetFont(pF);
+        }
+        ::SetWindowSubclass(m_sep_tb_bg_opacity.GetSafeHwnd(), DarkMode::DarkDividerSubclassProc, 0x77C2, 0);
+        DarkMode::ApplyToControl(m_slider_tb_bg_opacity.GetSafeHwnd());
+        int bgPct = (std::max)(0, (std::min)(100, theApp.m_taskbar_data.back_opacity));
+        m_updating_tb_tip_opacity = true;
+        m_slider_tb_bg_opacity.SetPos(bgPct);
+        wchar_t b[16]{};
+        swprintf_s(b, L"%d%%", bgPct);
+        m_lbl_tb_bg_opacity_val.SetWindowTextW(b);
+        m_updating_tb_tip_opacity = false;
+    }
     m_toolTip.AddTool(GetDlgItem(IDC_SPEED_SHORT_MODE_CHECK), CCommon::LoadText(IDS_SPEED_SHORT_MODE_TIP));
-    m_toolTip.AddTool(&m_atuo_adapt_light_theme_chk, CCommon::LoadText(IDS_AUTO_ADAPT_TIP_INFO));
     m_toolTip.AddTool(GetDlgItem(IDC_SHOW_STATUS_BAR_CHECK), CCommon::LoadText(IDS_SHOW_RESOURCE_USAGE_GRAPH_TIP));
     m_toolTip.AddTool(GetDlgItem(IDC_SHOW_NET_SPEED_FIGURE_CHECK), CCommon::LoadText(IDS_SHOW_NET_SPEED_GRAPH_TIP));
     {
@@ -625,6 +721,12 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
         addTip(GetDlgItem(IDC_SET_ORDER_BUTTON), tips.tb_items);
         addTip(GetDlgItem(IDC_WIN11_SETTINGS_BUTTON), tips.tb_win11);
         addTip(GetDlgItem(IDC_HORIZONTAL_ARRANGE_CHECK), tips.tb_horiz);
+        auto tipTx = LocalizedExtras::GetTooltipOpacityTexts();
+        addTip(&m_lbl_tb_tip_opacity, tipTx.tip_taskbar);
+        addTip(&m_slider_tb_tip_opacity, tipTx.tip_taskbar);
+        auto bgTx = LocalizedExtras::GetTaskbarBackOpacityTexts();
+        addTip(&m_lbl_tb_bg_opacity, bgTx.tip);
+        addTip(&m_slider_tb_bg_opacity, bgTx.tip);
     }
 
 
@@ -645,15 +747,8 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
     ((CButton*)GetDlgItem(IDC_HIDE_PERCENTAGE_CHECK))->SetCheck(m_data.hide_percent);
     ((CButton*)GetDlgItem(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK))->SetCheck(m_data.specify_each_item_color);
     m_background_transparent_chk.SetCheck(m_data.IsTaskbarTransparent());
-    m_atuo_adapt_light_theme_chk.SetCheck(m_data.auto_adapt_light_theme);
-    m_auto_set_back_color_chk.SetCheck(m_data.auto_set_background_color);
-    m_auto_set_back_color_chk.EnableWindow(theApp.m_win_version.IsWindows8OrLater());
-
-    if (theApp.m_win_version.GetMajorVersion() < 10)
-    {
-        m_data.auto_adapt_light_theme = false;
-        m_atuo_adapt_light_theme_chk.EnableWindow(FALSE);
-    }
+    m_data.auto_adapt_light_theme = false;
+    m_data.auto_set_background_color = false;
 
     m_double_click_combo.AddString(CCommon::LoadText(IDS_OPEN_CONNECTION_DETIAL));
     m_double_click_combo.AddString(CCommon::LoadText(IDS_OPEN_HISTORICAL_TRAFFIC));
@@ -924,40 +1019,115 @@ afx_msg LRESULT CTaskBarSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
         else if (!m_data.text_colors.empty())
         {
             HWND hSelf = GetSafeHwnd();
-            CMFCColorDialogEx::OpenModeless(m_data.text_colors.begin()->second.label, hSelf,
-                [this, hSelf](COLORREF picked) {
+            struct PreviewState { COLORREF color; bool dirty; };
+            auto st = std::make_shared<PreviewState>(PreviewState{ m_data.text_colors.begin()->second.label, false });
+            auto applyLive = [this, hSelf](COLORREF clr) {
+                if (!::IsWindow(hSelf) || m_data.text_colors.empty()) return;
+                theApp.m_taskbar_data.text_colors.begin()->second.label = clr;
+                m_text_color_static.SetFillColor(clr);
+                if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+                    if (CTaskBarDlg* pTB = pMain->GetTaskbarWindow())
+                    {
+                        pTB->Invalidate(FALSE);
+                        pTB->UpdateWindow();
+                    }
+            };
+            CMFCColorDialogEx::OpenModeless(st->color, hSelf,
+                [this, hSelf, st, applyLive](COLORREF picked) {
                     if (!::IsWindow(hSelf) || m_data.text_colors.empty())
                         return;
+                    st->color = picked;
+                    st->dirty = false;
                     m_data.text_colors.begin()->second.label = picked;
+                    applyLive(picked);
                     if (m_data.back_color == m_data.text_colors.begin()->second.label)
                         CCommon::MessageBoxDark(m_hWnd, CCommon::LoadText(IDS_SAME_TEXT_BACK_COLOR_WARNING), APP_NAME, MB_ICONWARNING);
                     DrawStaticColor();
                     m_style_modified = true;
-                });
+                    theApp.SaveConfig();
+                },
+                [st, applyLive]() {
+                    if (!st->dirty) return;
+                    st->dirty = false;
+                    applyLive(st->color);
+                },
+                m_data.back_color,
+                [st, applyLive](COLORREF clr) {
+                    st->dirty = true;
+                    applyLive(clr);
+                },
+                L"TB_OPT:TEXT");
         }
         break;
     }
     case IDC_TEXT_COLOR_STATIC2:        //When "Background color" is clicked
     {
-        //Set background color
+        //Set background color with real-time hover preview (commits only on click)
         HWND hSelf = GetSafeHwnd();
-        CMFCColorDialogEx::OpenModeless(m_data.back_color, hSelf,
-            [this, hSelf](COLORREF picked) {
+        struct BgPreviewState { COLORREF back; COLORREF trans; bool dirty; };
+        auto st = std::make_shared<BgPreviewState>(BgPreviewState{ m_data.back_color, m_data.transparent_color, false });
+        auto applyLive = [this, hSelf](COLORREF backClr, COLORREF transClr) {
+            if (!::IsWindow(hSelf)) return;
+            theApp.m_taskbar_data.back_color = backClr;
+            theApp.m_taskbar_data.transparent_color = transClr;
+            m_back_color_static.SetFillColor(backClr);
+            if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+                if (CTaskBarDlg* pTB = pMain->GetTaskbarWindow())
+                {
+                    pTB->ApplyWindowTransparentColor();
+                    pTB->Invalidate(FALSE);
+                    pTB->UpdateWindow();
+                }
+        };
+        COLORREF companion = (!m_data.text_colors.empty() ? m_data.text_colors.begin()->second.label : CLR_INVALID);
+        CMFCColorDialogEx::OpenModeless(st->back, hSelf,
+            [this, hSelf, st, applyLive](COLORREF picked) {
                 if (!::IsWindow(hSelf))
                     return;
                 bool background_transparent = m_data.IsTaskbarTransparent();
-                m_data.back_color = picked;
-                if (!m_data.text_colors.empty() && m_data.back_color == m_data.text_colors.begin()->second.label)
-                    CCommon::MessageBoxDark(m_hWnd, CCommon::LoadText(IDS_SAME_BACK_TEXT_COLOR_WARNING), APP_NAME, MB_ICONWARNING);
+                COLORREF newBack = picked;
+                COLORREF newTrans = m_data.transparent_color;
                 if (background_transparent)
                 {
-                    CCommon::TransparentColorConvert(m_data.back_color);
-                    //If background transparency is enabled, update the transparent color to match the new background color so transparency is preserved
-                    m_data.transparent_color = m_data.back_color;
+                    TaskBarSettingData tmp = m_data;
+                    tmp.back_color = newBack;
+                    tmp.SetTaskabrTransparent(true);
+                    newBack = tmp.back_color;
+                    newTrans = tmp.transparent_color;
                 }
+                st->back = newBack;
+                st->trans = newTrans;
+                st->dirty = false;
+                m_data.back_color = newBack;
+                m_data.transparent_color = newTrans;
+                applyLive(newBack, newTrans);
+                if (!m_data.text_colors.empty() && m_data.back_color == m_data.text_colors.begin()->second.label)
+                    CCommon::MessageBoxDark(m_hWnd, CCommon::LoadText(IDS_SAME_BACK_TEXT_COLOR_WARNING), APP_NAME, MB_ICONWARNING);
                 DrawStaticColor();
                 m_style_modified = true;
-            });
+                theApp.SaveConfig();
+            },
+            [st, applyLive]() {
+                if (!st->dirty) return;
+                st->dirty = false;
+                applyLive(st->back, st->trans);
+            },
+            companion,
+            [this, st, applyLive](COLORREF clr) {
+                st->dirty = true;
+                COLORREF previewBack = clr;
+                COLORREF previewTrans = st->trans;
+                if (m_data.IsTaskbarTransparent())
+                {
+                    TaskBarSettingData tmp = m_data;
+                    tmp.back_color = previewBack;
+                    tmp.SetTaskabrTransparent(true);
+                    previewBack = tmp.back_color;
+                    previewTrans = tmp.transparent_color;
+                }
+                applyLive(previewBack, previewTrans);
+            },
+            L"TB_OPT:BACK");
         break;
     }
     //case IDC_TRANSPARENT_COLOR_STATIC:        //When clicking "Transparent Color"
@@ -973,19 +1143,47 @@ afx_msg LRESULT CTaskBarSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
     case IDC_TEXT_COLOR_STATIC3:        //When "Status bar color" is clicked
     {
         HWND hSelf = GetSafeHwnd();
-        CMFCColorDialogEx::OpenModeless(m_data.status_bar_color, hSelf,
-            [this, hSelf](COLORREF picked) {
+        struct BarPreviewState { COLORREF color; bool followSys; bool dirty; };
+        auto st = std::make_shared<BarPreviewState>(BarPreviewState{ m_data.status_bar_color, m_data.graph_color_following_system, false });
+        auto applyLive = [this, hSelf](COLORREF clr, bool followSys) {
+            if (!::IsWindow(hSelf)) return;
+            theApp.m_taskbar_data.status_bar_color = clr;
+            theApp.m_taskbar_data.graph_color_following_system = followSys;
+            m_status_bar_color_static.SetFillColor(followSys ? theApp.m_taskbar_data.GetUsageGraphColor() : clr);
+            if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+                if (CTaskBarDlg* pTB = pMain->GetTaskbarWindow())
+                {
+                    pTB->Invalidate(FALSE);
+                    pTB->UpdateWindow();
+                }
+        };
+        CMFCColorDialogEx::OpenModeless(m_data.GetUsageGraphColor(), hSelf,
+            [this, hSelf, st, applyLive](COLORREF picked) {
                 if (!::IsWindow(hSelf))
                     return;
+                st->color = picked;
+                st->followSys = false;
+                st->dirty = false;
                 m_data.status_bar_color = picked;
-
                 //Uncheck "Follow Windows theme color" after changing the resource usage graph color
                 CheckDlgButton(IDC_USAGE_GRAPH_FOLLOW_SYSTEM_CHECK, FALSE);
                 m_data.graph_color_following_system = false;
-
+                applyLive(picked, false);
                 DrawStaticColor();
                 m_style_modified = true;
-            });
+                theApp.SaveConfig();
+            },
+            [st, applyLive]() {
+                if (!st->dirty) return;
+                st->dirty = false;
+                applyLive(st->color, st->followSys);
+            },
+            CLR_INVALID,
+            [st, applyLive](COLORREF clr) {
+                st->dirty = true;
+                applyLive(clr, false);
+            },
+            L"TB_OPT:GRAPH");
         break;
     }
     default:
@@ -1128,56 +1326,7 @@ void CTaskBarSettingsDlg::OnBnClickedBackgroundTransparentCheck()
     bool checked = (m_background_transparent_chk.GetCheck() != 0);
     m_data.SetTaskabrTransparent(checked);
     m_style_modified = true;
-}
-
-
-void CTaskBarSettingsDlg::OnBnClickedAutoAdaptSettingsButton()
-{
-    HWND existing = CBaseDialog::GetUniqueHandel(_T("AutoAdaptSettingsDlg"));
-    if (existing != NULL && ::IsWindow(existing))
-    {
-        ::ShowWindow(existing, SW_RESTORE);
-        ::SetForegroundWindow(existing);
-        return;
-    }
-    CAutoAdaptSettingsDlg* pDlg = new CAutoAdaptSettingsDlg(m_data, CWnd::GetDesktopWindow());
-    pDlg->SetModeless(true);
-    pDlg->SetApplyCallback([](int dark_style, int light_style, bool auto_save) {
-        theApp.m_taskbar_data.dark_default_style = dark_style;
-        theApp.m_taskbar_data.light_default_style = light_style;
-        theApp.m_taskbar_data.auto_save_taskbar_color_settings_to_preset = auto_save;
-        HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
-        if (hOpt != NULL && ::IsWindow(hOpt))
-        {
-            if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
-            {
-                pOpt->m_tab2_dlg.m_data.dark_default_style = dark_style;
-                pOpt->m_tab2_dlg.m_data.light_default_style = light_style;
-                pOpt->m_tab2_dlg.m_data.auto_save_taskbar_color_settings_to_preset = auto_save;
-                pOpt->SnapshotSavedData();
-            }
-        }
-        theApp.SaveConfig();
-    });
-    if (pDlg->Create(IDD_ATUO_ADAPT_SETTING_DIALOG, CWnd::GetDesktopWindow()))
-        pDlg->ShowWindow(SW_SHOW);
-    else
-        delete pDlg;
-}
-
-
-void CTaskBarSettingsDlg::OnBnClickedAutoAdaptLightThemeCheck()
-{
-    // TODO: Add control notification handler code here
-    m_data.auto_adapt_light_theme = (m_atuo_adapt_light_theme_chk.GetCheck() != 0);
     EnableControl();
-}
-
-
-void CTaskBarSettingsDlg::OnBnClickedAutoSetBackColorCheck()
-{
-    // TODO: Add control notification handler code here
-    m_data.auto_set_background_color = (m_auto_set_back_color_chk.GetCheck() != 0);
 }
 
 
@@ -1287,7 +1436,6 @@ void CTaskBarSettingsDlg::OnBnClickedD2dRadio()
     m_data.SetTaskabrTransparent(true);
     m_data.auto_set_background_color = false;
     m_background_transparent_chk.SetCheck(BST_CHECKED);
-    m_auto_set_back_color_chk.SetCheck(BST_UNCHECKED);
     EnableControl();
 }
 
@@ -1449,7 +1597,6 @@ void CTaskBarSettingsDlg::RefreshComboTexts()
     if (m_toolTip.GetSafeHwnd())
     {
         m_toolTip.UpdateTipText(CCommon::LoadText(IDS_SPEED_SHORT_MODE_TIP), GetDlgItem(IDC_SPEED_SHORT_MODE_CHECK));
-        m_toolTip.UpdateTipText(CCommon::LoadText(IDS_AUTO_ADAPT_TIP_INFO), &m_atuo_adapt_light_theme_chk);
         m_toolTip.UpdateTipText(CCommon::LoadText(IDS_SHOW_RESOURCE_USAGE_GRAPH_TIP), GetDlgItem(IDC_SHOW_STATUS_BAR_CHECK));
         m_toolTip.UpdateTipText(CCommon::LoadText(IDS_SHOW_NET_SPEED_GRAPH_TIP), GetDlgItem(IDC_SHOW_NET_SPEED_FIGURE_CHECK));
         auto tips = LocalizedExtras::GetUiTips();
@@ -1461,6 +1608,27 @@ void CTaskBarSettingsDlg::RefreshComboTexts()
         updTip(GetDlgItem(IDC_SET_ORDER_BUTTON), tips.tb_items);
         updTip(GetDlgItem(IDC_WIN11_SETTINGS_BUTTON), tips.tb_win11);
         updTip(GetDlgItem(IDC_HORIZONTAL_ARRANGE_CHECK), tips.tb_horiz);
+        auto tipTx = LocalizedExtras::GetTooltipOpacityTexts();
+        if (m_lbl_tb_tip_opacity.GetSafeHwnd())
+            m_lbl_tb_tip_opacity.SetWindowTextW(tipTx.lbl_taskbar);
+        if (m_slider_tb_tip_opacity.GetSafeHwnd() && m_lbl_tb_tip_opacity_val.GetSafeHwnd())
+        {
+            int pct = (std::max)(10, (std::min)(100, theApp.m_taskbar_data.tooltip_opacity));
+            m_updating_tb_tip_opacity = true;
+            m_slider_tb_tip_opacity.SetPos(pct);
+            wchar_t b[16]{};
+            swprintf_s(b, L"%d%%", pct);
+            m_lbl_tb_tip_opacity_val.SetWindowTextW(b);
+            m_updating_tb_tip_opacity = false;
+        }
+        updTip(&m_lbl_tb_tip_opacity, tipTx.tip_taskbar);
+        updTip(&m_slider_tb_tip_opacity, tipTx.tip_taskbar);
+        auto bgTx = LocalizedExtras::GetTaskbarBackOpacityTexts();
+        if (m_lbl_tb_bg_opacity.GetSafeHwnd())
+            m_lbl_tb_bg_opacity.SetWindowTextW(bgTx.lbl_short);
+        updTip(&m_lbl_tb_bg_opacity, bgTx.tip);
+        updTip(&m_slider_tb_bg_opacity, bgTx.tip);
+        SyncTooltipOpacityLive();
     }
     if (CWnd* pOrdBtn = GetDlgItem(IDC_SET_ORDER_BUTTON))
         pOrdBtn->SetWindowTextW(LocalizedExtras::StripQuotedScope(LocalizedExtras::GetMetricOptionsMenuLabel(false)) + L"...");
@@ -1483,4 +1651,70 @@ void CTaskBarSettingsDlg::SyncFromControlsSilent()
         m_data.font.name = font_name;
     bool is_taskbar_transparent_checked = (m_background_transparent_chk.GetCheck() != 0);
     m_data.SetTaskabrTransparent(is_taskbar_transparent_checked);
+}
+
+void CTaskBarSettingsDlg::SyncTooltipOpacityLive()
+{
+    m_updating_tb_tip_opacity = true;
+    int pct = (std::max)(10, (std::min)(100, theApp.m_taskbar_data.tooltip_opacity));
+    m_data.tooltip_opacity = pct;
+    if (m_slider_tb_tip_opacity.GetSafeHwnd() && m_lbl_tb_tip_opacity_val.GetSafeHwnd())
+    {
+        if (m_slider_tb_tip_opacity.GetPos() != pct)
+            m_slider_tb_tip_opacity.SetPos(pct);
+        wchar_t b[16]{};
+        swprintf_s(b, L"%d%%", pct);
+        m_lbl_tb_tip_opacity_val.SetWindowTextW(b);
+    }
+    int bgPct = (std::max)(0, (std::min)(100, theApp.m_taskbar_data.back_opacity));
+    m_data.back_opacity = bgPct;
+    m_data.transparent_color = theApp.m_taskbar_data.transparent_color;
+    m_background_transparent_chk.SetCheck(m_data.IsTaskbarTransparent());
+    if (m_slider_tb_bg_opacity.GetSafeHwnd() && m_lbl_tb_bg_opacity_val.GetSafeHwnd())
+    {
+        if (m_slider_tb_bg_opacity.GetPos() != bgPct)
+            m_slider_tb_bg_opacity.SetPos(bgPct);
+        wchar_t b[16]{};
+        swprintf_s(b, L"%d%%", bgPct);
+        m_lbl_tb_bg_opacity_val.SetWindowTextW(b);
+    }
+    m_updating_tb_tip_opacity = false;
+    EnableControl();
+}
+
+void CTaskBarSettingsDlg::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)
+{
+    if (pScrollBar && pScrollBar->GetSafeHwnd() == m_slider_tb_tip_opacity.GetSafeHwnd() && !m_updating_tb_tip_opacity)
+    {
+        int pct = (std::max)(10, (std::min)(100, m_slider_tb_tip_opacity.GetPos()));
+        wchar_t b[16]{};
+        swprintf_s(b, L"%d%%", pct);
+        m_lbl_tb_tip_opacity_val.SetWindowTextW(b);
+        theApp.m_taskbar_data.tooltip_opacity = pct;
+        m_data.tooltip_opacity = pct;
+        if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+        {
+            if (CTaskBarDlg* pTB = pMain->GetTaskbarWindow())
+                pTB->SetTooltipOpacityLive(pct, nSBCode != TB_THUMBTRACK);
+            else if (nSBCode != TB_THUMBTRACK)
+                theApp.SaveConfig();
+        }
+    }
+    else if (pScrollBar && pScrollBar->GetSafeHwnd() == m_slider_tb_bg_opacity.GetSafeHwnd() && !m_updating_tb_tip_opacity)
+    {
+        int bgPct = (std::max)(0, (std::min)(100, m_slider_tb_bg_opacity.GetPos()));
+        wchar_t b[16]{};
+        swprintf_s(b, L"%d%%", bgPct);
+        m_lbl_tb_bg_opacity_val.SetWindowTextW(b);
+        theApp.m_taskbar_data.back_opacity = bgPct;
+        m_data.back_opacity = bgPct;
+        if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+        {
+            if (CTaskBarDlg* pTB = pMain->GetTaskbarWindow())
+                pTB->SetBackOpacityLive(bgPct, nSBCode != TB_THUMBTRACK);
+            else if (nSBCode != TB_THUMBTRACK)
+                theApp.SaveConfig();
+        }
+    }
+    CTabDlg::OnHScroll(nSBCode, nPos, pScrollBar);
 }

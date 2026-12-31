@@ -634,7 +634,7 @@ namespace BackupManager
 
         std::wstring env;
         env += L"# MetricsMonitor V1.1.0 Full Configuration Backup (.zip)\r\n";
-        env += L"# Covers: widget (hidden items, widget_item_order, reflow, corner/margin_mm, opacity, fonts/bold, label/value colors, texts, skins, skin_schedule_*), taskbar (order, texts, label/value colors, abbrev, fonts/bold), general (notify_tip, backup, language, global_cfg.ini, plugins), history_traffic.dat\r\n";
+        env += L"# Covers: widget (hidden items, widget_item_order, reflow, corner/margin_mm, opacity, tooltip_opacity, fonts/bold, label/value colors, texts, skins, skin_schedule_*), taskbar (order, texts, label/value colors, abbrev, fonts/bold, back_opacity, tooltip_opacity), general (notify_tip, backup, language, global_cfg.ini, plugins), history_traffic.dat\r\n";
         env += L"MM_BACKUP_VERSION=\"1.1.0\"\r\n";
         env += L"MM_BACKUP_TIMESTAMP=\"" + std::wstring(tsHuman) + L"\"\r\n";
         env += L"MM_BACKUP_SCOPES=\"" + scopes + L"\"\r\n";
@@ -933,6 +933,15 @@ namespace BackupManager
             theApp.m_taskbar_data.font.size = 10;
         if (theApp.m_cfg_data.m_transparency < 10 || theApp.m_cfg_data.m_transparency > 100)
             theApp.m_cfg_data.m_transparency = 80;
+        if (theApp.m_cfg_data.m_widget_tooltip_opacity < 10 || theApp.m_cfg_data.m_widget_tooltip_opacity > 100)
+            theApp.m_cfg_data.m_widget_tooltip_opacity = 95;
+        if (theApp.m_taskbar_data.tooltip_opacity < 10 || theApp.m_taskbar_data.tooltip_opacity > 100)
+            theApp.m_taskbar_data.tooltip_opacity = 95;
+        if (theApp.m_taskbar_data.back_opacity < 0 || theApp.m_taskbar_data.back_opacity > 100)
+            theApp.m_taskbar_data.back_opacity = 100;
+        // Taskbar dark-only mode: never reactivate removed light-theme or taskbar-color auto-adapt flags
+        theApp.m_taskbar_data.auto_adapt_light_theme = false;
+        theApp.m_taskbar_data.auto_set_background_color = false;
         if (theApp.m_cfg_data.m_widget_default_corner < 0 || theApp.m_cfg_data.m_widget_default_corner > 3)
             theApp.m_cfg_data.m_widget_default_corner = 0;
         if (theApp.m_cfg_data.m_widget_corner_margin_mm < 5 || theApp.m_cfg_data.m_widget_corner_margin_mm > 25)

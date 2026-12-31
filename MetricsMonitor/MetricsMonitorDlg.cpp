@@ -35,6 +35,8 @@ namespace
 {
     constexpr UINT ID_TOGGLE_COMPACT_TEXT = 0x7710;
     constexpr UINT ID_OPACITY_STEP_BASE = 0x7720; // 0x7720 = 10%, ..., 0x7729 = 100%
+    constexpr UINT ID_WIDGET_TIP_OPACITY_BASE = 0x7730; // 11 steps: 10, 20, ..., 90, 95, 100
+    constexpr int kTipOpacitySteps[11] = { 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100 };
     constexpr UINT ID_OPEN_TASKBAR_TEXT_SETTINGS = 0x7712;
     constexpr UINT ID_OPEN_MAIN_TEXT_SETTINGS = 0x7713;
     constexpr UINT ID_OPEN_TASKBAR_COLOR_SETTINGS = 0x7714;
@@ -1087,6 +1089,7 @@ void CMetricsMonitorDlg::ApplySettings(COptionsDlg& optionsDlg)
         || theApp.m_taskbar_data.secondary_display_index != optionsDlg.m_tab2_dlg.m_data.secondary_display_index
         || theApp.m_taskbar_data.disable_d2d != optionsDlg.m_tab2_dlg.m_data.disable_d2d
         || theApp.m_taskbar_data.IsTaskbarTransparent() != optionsDlg.m_tab2_dlg.m_data.IsTaskbarTransparent()
+        || (theApp.m_taskbar_data.back_opacity < 100) != (optionsDlg.m_tab2_dlg.m_data.back_opacity < 100)
         || theApp.m_taskbar_data.auto_set_background_color != optionsDlg.m_tab2_dlg.m_data.auto_set_background_color
         );
     bool is_skin_data_changed = (theApp.m_main_wnd_data.ToSkinSettingData() != optionsDlg.m_tab1_dlg.m_data.ToSkinSettingData());
@@ -1564,6 +1567,7 @@ BOOL CMetricsMonitorDlg::OnInitDialog()
     //Initialize tooltip
     m_tool_tips.Create(this, TTS_ALWAYSTIP);
     DarkMode::ApplyToTooltip(m_tool_tips.GetSafeHwnd(), 3500, m_hWnd);
+    DarkMode::SetTooltipOpacity(m_tool_tips.GetSafeHwnd(), theApp.m_cfg_data.m_widget_tooltip_opacity);
     m_tool_tips.SetMaxTipWidth(600);
     m_tool_tips.AddTool(this, _T(""));
 
@@ -2527,7 +2531,51 @@ void CMetricsMonitorDlg::OnRButtonUp(UINT nFlags, CPoint point)
     //Update plugin submenu
     theApp.UpdatePluginMenu(&theApp.m_main_menu_plugin_sub_menu, plugin, 2);
 
-    pContextMenu->TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, point1.x, point1.y, this); //Display popup menu at the specified position
+    // Anchor menu flush to the right-top edge of the widget regardless of its size or position.
+    // Flip left only if there is not enough room on the right, and align bottoms flush near the bottom edge.
+    OnInitMenu(pContextMenu);
+    CRect rcWidget{};
+    GetWindowRect(&rcWidget);
+    HMONITOR hMon = ::MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO mi{ sizeof(mi) };
+    ::SetForegroundWindow(m_hWnd);
+    if (hMon && ::GetMonitorInfoW(hMon, &mi))
+    {
+        SIZE menuSz = DarkMode::MeasurePopupMenuSize(pContextMenu->GetSafeHmenu(), m_hWnd);
+        int gap = theApp.DPI(2);
+        int x = rcWidget.right + gap;
+        UINT flags = TPM_RIGHTBUTTON;
+        if (x + menuSz.cx <= mi.rcWork.right)
+        {
+            flags |= TPM_LEFTALIGN;
+        }
+        else if (rcWidget.left - gap - menuSz.cx >= mi.rcWork.left)
+        {
+            x = rcWidget.left - gap;
+            flags |= TPM_RIGHTALIGN;
+        }
+        else
+        {
+            x = (std::min)(static_cast<int>(rcWidget.right), static_cast<int>(mi.rcWork.right));
+            flags |= TPM_LEFTALIGN;
+        }
+
+        int y = (std::max)(static_cast<int>(mi.rcWork.top), static_cast<int>(rcWidget.top));
+        if (y + menuSz.cy <= mi.rcWork.bottom)
+        {
+            flags |= TPM_TOPALIGN;
+        }
+        else
+        {
+            y = (std::min)(static_cast<int>(rcWidget.bottom), static_cast<int>(mi.rcWork.bottom));
+            flags |= TPM_BOTTOMALIGN;
+        }
+        pContextMenu->TrackPopupMenu(flags, x, y, this);
+    }
+    else
+    {
+        pContextMenu->TrackPopupMenu(TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON, rcWidget.right, rcWidget.top, this);
+    }
 
     CDialog::OnRButtonUp(nFlags, point1);
 }
@@ -2676,6 +2724,11 @@ BOOL CMetricsMonitorDlg::OnCommand(WPARAM wParam, LPARAM lParam)
         SetOpacityLive(pct);
         return TRUE;
     }
+    if (uMsg >= ID_WIDGET_TIP_OPACITY_BASE && uMsg <= ID_WIDGET_TIP_OPACITY_BASE + 10)
+    {
+        SetWidgetTooltipOpacityLive(kTipOpacitySteps[uMsg - ID_WIDGET_TIP_OPACITY_BASE]);
+        return TRUE;
+    }
     if (uMsg == ID_SELECT_ALL_CONNECTION)
     {
         theApp.m_cfg_data.m_select_all = true;
@@ -2811,27 +2864,26 @@ void CMetricsMonitorDlg::OnInitMenu(CMenu* pMenu)
     pMenu->CheckMenuItem(ID_SHOW_MAIN_WND, MF_BYCOMMAND | (!theApp.m_cfg_data.m_hide_main_window ? MF_CHECKED : MF_UNCHECKED));
     pMenu->CheckMenuItem(ID_ALOW_OUT_OF_BORDER, MF_BYCOMMAND | (theApp.m_main_wnd_data.m_alow_out_of_border ? MF_CHECKED : MF_UNCHECKED));
 
-    // Idempotently group the 3 Desktop metric dialogs under one submenu "Metric Options \"Desktop\""
-    // directly ABOVE "Other Functions", keeping "Other Functions" immediately above "Options...".
+    // Idempotently keep "Metric Options \"Desktop\"" directly ABOVE "Show More/Less Info",
+    // and rebuild the Widget Opacity submenu with exact 10% steps from 100% down to 10%.
     {
         HMENU hMenu = pMenu->GetSafeHmenu();
         int cnt = ::GetMenuItemCount(hMenu);
-        int optPos = -1, otherPos = -1, metricSubPos = -1;
+        int optPos = -1, showMorePos = -1, metricSubPos = -1;
         HMENU hMetricSub = nullptr;
         HMENU hOpacitySub = nullptr;
         for (int idx = 0; idx < cnt; ++idx)
         {
             UINT cid = ::GetMenuItemID(hMenu, idx);
             if (cid == ID_OPTIONS) optPos = idx;
+            else if (cid == ID_SHOW_CPU_MEMORY) showMorePos = idx;
             else if (HMENU hSub = ::GetSubMenu(hMenu, idx))
             {
                 int subCnt = ::GetMenuItemCount(hSub);
                 for (int j = 0; j < subCnt; ++j)
                 {
                     UINT scid = ::GetMenuItemID(hSub, j);
-                    if (scid == ID_CHANGE_SKIN)
-                        otherPos = idx;
-                    else if (scid == ID_TRANSPARENCY_100 || scid == (ID_OPACITY_STEP_BASE + 9))
+                    if (scid == ID_TRANSPARENCY_100 || scid == (ID_OPACITY_STEP_BASE + 9))
                         hOpacitySub = hSub;
                     else if (scid == ID_OPEN_MAIN_DISPLAY_SETTINGS)
                     {
@@ -2845,54 +2897,52 @@ void CMetricsMonitorDlg::OnInitMenu(CMenu* pMenu)
         for (int idx = ::GetMenuItemCount(hMenu) - 1; idx >= 0; --idx)
         {
             UINT cid = ::GetMenuItemID(hMenu, idx);
-            if (cid == ID_OPEN_MAIN_DISPLAY_SETTINGS || cid == ID_OPEN_MAIN_TEXT_SETTINGS || cid == ID_OPEN_MAIN_COLOR_SETTINGS)
+            if (cid == ID_OPEN_MAIN_TEXT_SETTINGS || cid == ID_OPEN_MAIN_COLOR_SETTINGS)
                 ::DeleteMenu(hMenu, static_cast<UINT>(idx), MF_BYPOSITION);
-        }
-        // Recompute insert anchors if flat items were deleted
-        if (hMetricSub == nullptr)
-        {
-            cnt = ::GetMenuItemCount(hMenu);
-            optPos = -1;
-            otherPos = -1;
-            for (int idx = 0; idx < cnt; ++idx)
-            {
-                UINT cid = ::GetMenuItemID(hMenu, idx);
-                if (cid == ID_OPTIONS) optPos = idx;
-                else if (HMENU hSub = ::GetSubMenu(hMenu, idx))
-                {
-                    int subCnt = ::GetMenuItemCount(hSub);
-                    for (int j = 0; j < subCnt; ++j)
-                    {
-                        if (::GetMenuItemID(hSub, j) == ID_CHANGE_SKIN)
-                            otherPos = idx;
-                    }
-                }
-            }
-        }
-        CString subLbl = LocalizedExtras::GetMetricOptionsMenuLabel(true) + L"...";
-        // Single direct menu item opening the unified Metric Options "Desktop" window (no 3-item submenu)
-        bool hasDirect = false;
-        for (int idx = 0; idx < ::GetMenuItemCount(hMenu); ++idx)
-        {
-            if (::GetMenuItemID(hMenu, idx) == ID_OPEN_MAIN_DISPLAY_SETTINGS)
-            {
-                MENUITEMINFOW miiDirect{};
-                miiDirect.cbSize = sizeof(miiDirect);
-                miiDirect.fMask = MIIM_STRING;
-                miiDirect.dwTypeData = const_cast<LPWSTR>(subLbl.GetString());
-                ::SetMenuItemInfoW(hMenu, ID_OPEN_MAIN_DISPLAY_SETTINGS, FALSE, &miiDirect);
-                hasDirect = true;
-                break;
-            }
         }
         if (hMetricSub != nullptr && metricSubPos >= 0)
         {
             ::DeleteMenu(hMenu, static_cast<UINT>(metricSubPos), MF_BYPOSITION);
             hMetricSub = nullptr;
         }
-        if (!hasDirect)
+        // Recompute insert anchors cleanly
+        showMorePos = -1;
+        optPos = -1;
+        int directPos = -1;
+        cnt = ::GetMenuItemCount(hMenu);
+        for (int idx = 0; idx < cnt; ++idx)
         {
-            int insertPos = (otherPos >= 0) ? otherPos : optPos;
+            UINT cid = ::GetMenuItemID(hMenu, idx);
+            if (cid == ID_SHOW_CPU_MEMORY) showMorePos = idx;
+            else if (cid == ID_OPTIONS) optPos = idx;
+            else if (cid == ID_OPEN_MAIN_DISPLAY_SETTINGS) directPos = idx;
+        }
+        CString subLbl = LocalizedExtras::GetMetricOptionsMenuLabel(true) + L"...";
+        // Ensure direct item sits immediately above ID_SHOW_CPU_MEMORY
+        if (directPos >= 0 && showMorePos >= 0 && directPos != showMorePos - 1)
+        {
+            ::DeleteMenu(hMenu, static_cast<UINT>(directPos), MF_BYPOSITION);
+            directPos = -1;
+            showMorePos = -1;
+            optPos = -1;
+            for (int idx = 0; idx < ::GetMenuItemCount(hMenu); ++idx)
+            {
+                UINT cid = ::GetMenuItemID(hMenu, idx);
+                if (cid == ID_SHOW_CPU_MEMORY) showMorePos = idx;
+                else if (cid == ID_OPTIONS) optPos = idx;
+            }
+        }
+        if (directPos >= 0)
+        {
+            MENUITEMINFOW miiDirect{};
+            miiDirect.cbSize = sizeof(miiDirect);
+            miiDirect.fMask = MIIM_STRING;
+            miiDirect.dwTypeData = const_cast<LPWSTR>(subLbl.GetString());
+            ::SetMenuItemInfoW(hMenu, ID_OPEN_MAIN_DISPLAY_SETTINGS, FALSE, &miiDirect);
+        }
+        else
+        {
+            int insertPos = (showMorePos >= 0) ? showMorePos : optPos;
             if (insertPos >= 0)
             {
                 ::InsertMenuW(hMenu, static_cast<UINT>(insertPos), MF_BYPOSITION | MF_STRING, ID_OPEN_MAIN_DISPLAY_SETTINGS, subLbl.GetString());
@@ -2917,6 +2967,65 @@ void CMetricsMonitorDlg::OnInitMenu(CMenu* pMenu)
             if (checkedId != 0)
                 ::CheckMenuRadioItem(hOpacitySub, ID_OPACITY_STEP_BASE, ID_OPACITY_STEP_BASE + 9, checkedId, MF_BYCOMMAND);
             CMenuIcon::ApplyBlueRadioMarks(hOpacitySub, ID_OPACITY_STEP_BASE, ID_OPACITY_STEP_BASE + 9, false);
+        }
+        // Idempotently insert/update second opacity submenu (hover tooltip opacity) directly below Widget Opacity
+        {
+            int opacityPos = -1, tipOpPos = -1;
+            HMENU hTipOpSub = nullptr;
+            for (int idx = 0; idx < ::GetMenuItemCount(hMenu); ++idx)
+            {
+                HMENU hSub = ::GetSubMenu(hMenu, idx);
+                if (!hSub) continue;
+                for (int j = 0; j < ::GetMenuItemCount(hSub); ++j)
+                {
+                    UINT scid = ::GetMenuItemID(hSub, j);
+                    if (scid == ID_TRANSPARENCY_100 || scid == (ID_OPACITY_STEP_BASE + 9))
+                        opacityPos = idx;
+                    else if (scid == (ID_WIDGET_TIP_OPACITY_BASE + 10))
+                    {
+                        tipOpPos = idx;
+                        hTipOpSub = hSub;
+                    }
+                }
+            }
+            std::wstring tipOpLbl = LocalizedExtras::GetTooltipOpacityMenuLabel(true);
+            if (!hTipOpSub && opacityPos >= 0)
+            {
+                hTipOpSub = ::CreatePopupMenu();
+                if (hTipOpSub)
+                {
+                    ::InsertMenuW(hMenu, static_cast<UINT>(opacityPos + 1), MF_BYPOSITION | MF_POPUP | MF_STRING,
+                        reinterpret_cast<UINT_PTR>(hTipOpSub), tipOpLbl.c_str());
+                    CMenuIcon::AddIconToMenuItem(hMenu, static_cast<UINT>(opacityPos + 1), TRUE,
+                        DarkMode::CreateMonochromeMenuIcon(4, theApp.DPI(16)));
+                }
+            }
+            else if (hTipOpSub && tipOpPos >= 0)
+            {
+                MENUITEMINFOW miiT{};
+                miiT.cbSize = sizeof(miiT);
+                miiT.fMask = MIIM_STRING;
+                miiT.dwTypeData = const_cast<LPWSTR>(tipOpLbl.c_str());
+                ::SetMenuItemInfoW(hMenu, static_cast<UINT>(tipOpPos), TRUE, &miiT);
+            }
+            if (hTipOpSub)
+            {
+                while (::GetMenuItemCount(hTipOpSub) > 0)
+                    ::DeleteMenu(hTipOpSub, 0, MF_BYPOSITION);
+                UINT checkedId = 0;
+                for (int i = 10; i >= 0; --i)
+                {
+                    UINT stepId = ID_WIDGET_TIP_OPACITY_BASE + static_cast<UINT>(i);
+                    wchar_t label[16]{};
+                    swprintf_s(label, L"%d%%", kTipOpacitySteps[i]);
+                    ::AppendMenuW(hTipOpSub, MF_STRING, stepId, label);
+                    if (theApp.m_cfg_data.m_widget_tooltip_opacity == kTipOpacitySteps[i])
+                        checkedId = stepId;
+                }
+                if (checkedId != 0)
+                    ::CheckMenuRadioItem(hTipOpSub, ID_WIDGET_TIP_OPACITY_BASE, ID_WIDGET_TIP_OPACITY_BASE + 10, checkedId, MF_BYCOMMAND);
+                CMenuIcon::ApplyBlueRadioMarks(hTipOpSub, ID_WIDGET_TIP_OPACITY_BASE, ID_WIDGET_TIP_OPACITY_BASE + 10, false);
+            }
         }
     }
 
@@ -3532,6 +3641,22 @@ void CMetricsMonitorDlg::SetOpacityLive(int transparency, bool save_config)
     }
     RefreshMetricActiveDots(true);
     UnifiedMetricsDlg::RefreshIfOpen(true);
+    theApp.SaveConfig();
+}
+
+void CMetricsMonitorDlg::SetWidgetTooltipOpacityLive(int opacityPct, bool save_config)
+{
+    int clamped = (std::max)(10, (std::min)(100, opacityPct));
+    theApp.m_cfg_data.m_widget_tooltip_opacity = clamped;
+    DarkMode::SetTooltipOpacity(m_tool_tips.GetSafeHwnd(), clamped);
+    if (!save_config)
+        return;
+    HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+    if (hOpt != NULL && ::IsWindow(hOpt))
+    {
+        if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+            pOpt->m_tab1_dlg.SyncWidgetExtrasLive();
+    }
     theApp.SaveConfig();
 }
 

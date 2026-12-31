@@ -1050,6 +1050,7 @@ void CBackupManagerDlg::RestoreFromEntry(const BackupManager::BackupEntry& entry
                 pMain->GetTaskbarWindow()->UpdateWindow();
             }
             pMain->ShowWindow(theApp.m_cfg_data.m_hide_main_window ? SW_HIDE : SW_SHOW);
+            pMain->SetWidgetTooltipOpacityLive(theApp.m_cfg_data.m_widget_tooltip_opacity, false);
             pMain->RefreshLanguageLive();
             pMain->SetTextFont();
             pMain->LoadBackGroundImage();

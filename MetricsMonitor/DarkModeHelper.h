@@ -2470,6 +2470,207 @@ namespace DarkMode
         }
     }
 
+    struct DarkSliderState
+    {
+        bool hovered{ false };
+        bool pressed{ false };
+    };
+
+    inline std::unordered_map<HWND, DarkSliderState>& GetDarkSliderStates()
+    {
+        static std::unordered_map<HWND, DarkSliderState> s_states;
+        return s_states;
+    }
+
+    inline LRESULT CALLBACK DarkSliderSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR)
+    {
+        auto& states = GetDarkSliderStates();
+        switch (uMsg)
+        {
+        case WM_NCDESTROY:
+            states.erase(hWnd);
+            ::RemoveWindowSubclass(hWnd, DarkSliderSubclassProc, uIdSubclass);
+            break;
+        case WM_ERASEBKGND:
+            return 1;
+        case WM_MOUSEMOVE:
+        {
+            auto& st = states[hWnd];
+            if (!st.hovered)
+            {
+                st.hovered = true;
+                TRACKMOUSEEVENT tme{ sizeof(tme), TME_LEAVE, hWnd, 0 };
+                ::TrackMouseEvent(&tme);
+            }
+            LRESULT res = ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            ::InvalidateRect(hWnd, nullptr, FALSE);
+            return res;
+        }
+        case WM_MOUSELEAVE:
+            states[hWnd].hovered = false;
+            ::InvalidateRect(hWnd, nullptr, FALSE);
+            return 0;
+        case WM_LBUTTONDOWN:
+        {
+            states[hWnd].pressed = true;
+            LRESULT res = ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            ::InvalidateRect(hWnd, nullptr, FALSE);
+            return res;
+        }
+        case WM_LBUTTONUP:
+        case WM_CAPTURECHANGED:
+        {
+            states[hWnd].pressed = false;
+            LRESULT res = ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            ::InvalidateRect(hWnd, nullptr, FALSE);
+            return res;
+        }
+        case WM_ENABLE:
+        case WM_SETFOCUS:
+        case WM_KILLFOCUS:
+        case TBM_SETPOS:
+        case TBM_SETRANGE:
+        case TBM_SETRANGEMIN:
+        case TBM_SETRANGEMAX:
+        {
+            LRESULT res = ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            ::InvalidateRect(hWnd, nullptr, FALSE);
+            return res;
+        }
+        case WM_PAINT:
+        {
+            PAINTSTRUCT ps{};
+            HDC hdc = ::BeginPaint(hWnd, &ps);
+            RECT rc{};
+            ::GetClientRect(hWnd, &rc);
+            int w = rc.right - rc.left;
+            int h = rc.bottom - rc.top;
+            if (hdc && w > 0 && h > 0)
+            {
+                HDC memDC = ::CreateCompatibleDC(hdc);
+                HBITMAP memBmp = ::CreateCompatibleBitmap(hdc, w, h);
+                HGDIOBJ oldBmp = ::SelectObject(memDC, memBmp);
+
+                HBRUSH bgBr = ::CreateSolidBrush(BG_COLOR);
+                ::FillRect(memDC, &rc, bgBr);
+                ::DeleteObject(bgBr);
+
+                int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
+                if (dpi <= 0) dpi = 96;
+                auto Sf = [dpi](float v) { return v * static_cast<float>(dpi) / 96.0f; };
+
+                bool enabled = (::IsWindowEnabled(hWnd) != FALSE);
+                auto it = states.find(hWnd);
+                bool hovered = (it != states.end() && it->second.hovered && enabled);
+                bool pressed = (it != states.end() && it->second.pressed && enabled);
+
+                RECT rcCh{};
+                ::SendMessageW(hWnd, TBM_GETCHANNELRECT, 0, reinterpret_cast<LPARAM>(&rcCh));
+                int lo = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMIN, 0, 0));
+                int hi = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMAX, 0, 0));
+                int pos = static_cast<int>(::SendMessageW(hWnd, TBM_GETPOS, 0, 0));
+                float t = (hi > lo) ? static_cast<float>(pos - lo) / static_cast<float>(hi - lo) : 0.0f;
+                t = (std::max)(0.0f, (std::min)(1.0f, t));
+
+                float thumbW = Sf(14.0f);
+                float thumbH = (std::min)(static_cast<float>(h) - Sf(2.0f), Sf(18.0f));
+                float trackH = (std::max)(Sf(4.0f), 3.0f);
+                float cy = static_cast<float>(h) * 0.5f;
+                float trackL = static_cast<float>(rcCh.left);
+                float trackR = static_cast<float>(rcCh.right);
+                if (trackR - trackL < Sf(20.0f))
+                {
+                    trackL = thumbW * 0.5f + Sf(2.0f);
+                    trackR = static_cast<float>(w) - thumbW * 0.5f - Sf(2.0f);
+                }
+                float cx = trackL + t * (trackR - trackL);
+
+                Gdiplus::Graphics g(memDC);
+                g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+                g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
+
+                auto addRoundRect = [](Gdiplus::GraphicsPath& path, float x, float y, float rw, float rh, float rad) {
+                    float d = (std::min)(rad * 2.0f, (std::min)(rw, rh));
+                    if (d <= 0.1f) { path.AddRectangle(Gdiplus::RectF(x, y, rw, rh)); return; }
+                    path.AddArc(x, y, d, d, 180.0f, 90.0f);
+                    path.AddArc(x + rw - d, y, d, d, 270.0f, 90.0f);
+                    path.AddArc(x + rw - d, y + rh - d, d, d, 0.0f, 90.0f);
+                    path.AddArc(x, y + rh - d, d, d, 90.0f, 90.0f);
+                    path.CloseFigure();
+                };
+
+                // Unfilled track groove (pill shape)
+                {
+                    Gdiplus::GraphicsPath pTrack;
+                    addRoundRect(pTrack, trackL, cy - trackH * 0.5f, trackR - trackL, trackH, trackH * 0.5f);
+                    Gdiplus::SolidBrush brTrack(enabled ? Gdiplus::Color(255, 76, 76, 76) : Gdiplus::Color(255, 52, 52, 52));
+                    g.FillPath(&brTrack, &pTrack);
+                }
+                // Filled track segment up to thumb center
+                if (cx > trackL + 0.5f)
+                {
+                    Gdiplus::GraphicsPath pFill;
+                    addRoundRect(pFill, trackL, cy - trackH * 0.5f, cx - trackL, trackH, trackH * 0.5f);
+                    Gdiplus::Color fillClr = !enabled ? Gdiplus::Color(255, 92, 92, 92)
+                        : pressed ? Gdiplus::Color(255, 68, 178, 232)
+                        : hovered ? Gdiplus::Color(255, 124, 215, 255)
+                        : Gdiplus::Color(255, 96, 205, 255);
+                    Gdiplus::SolidBrush brFill(fillClr);
+                    g.FillPath(&brFill, &pFill);
+                }
+                // Rounded squircle thumb
+                {
+                    float tx = cx - thumbW * 0.5f;
+                    float ty = cy - thumbH * 0.5f;
+                    float rad = Sf(5.0f);
+                    Gdiplus::GraphicsPath pThumb;
+                    addRoundRect(pThumb, tx, ty, thumbW, thumbH, rad);
+                    Gdiplus::Color thumbClr = !enabled ? Gdiplus::Color(255, 108, 108, 108)
+                        : pressed ? Gdiplus::Color(255, 60, 168, 224)
+                        : hovered ? Gdiplus::Color(255, 134, 220, 255)
+                        : Gdiplus::Color(255, 96, 205, 255);
+                    Gdiplus::SolidBrush brThumb(thumbClr);
+                    g.FillPath(&brThumb, &pThumb);
+                    Gdiplus::Pen borderPen(enabled ? Gdiplus::Color(110, 255, 255, 255) : Gdiplus::Color(60, 200, 200, 200), 1.0f);
+                    g.DrawPath(&borderPen, &pThumb);
+                }
+
+                ::BitBlt(hdc, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
+                ::SelectObject(memDC, oldBmp);
+                ::DeleteObject(memBmp);
+                ::DeleteDC(memDC);
+            }
+            ::EndPaint(hWnd, &ps);
+            return 0;
+        }
+        }
+        return ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    }
+
+    inline LRESULT CALLBACK DarkDividerSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR)
+    {
+        if (uMsg == WM_NCDESTROY)
+            ::RemoveWindowSubclass(hWnd, DarkDividerSubclassProc, uIdSubclass);
+        else if (uMsg == WM_ERASEBKGND)
+            return 1;
+        else if (uMsg == WM_PAINT)
+        {
+            PAINTSTRUCT ps{};
+            HDC hdc = ::BeginPaint(hWnd, &ps);
+            RECT rc{};
+            ::GetClientRect(hWnd, &rc);
+            if (hdc)
+            {
+                HBRUSH br = ::CreateSolidBrush(BORDER_COLOR);
+                ::FillRect(hdc, &rc, br);
+                ::DeleteObject(br);
+            }
+            ::EndPaint(hWnd, &ps);
+            return 0;
+        }
+        return ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    }
+
     inline void ApplyToControl(HWND hCtrl)
     {
         if (hCtrl == nullptr)
@@ -2551,9 +2752,14 @@ namespace DarkMode
             if (((exStyle & WS_EX_CLIENTEDGE) || (style & WS_BORDER)) && !(style & ES_MULTILINE))
                 ::SetWindowSubclass(hCtrl, DarkEditBorderSubclassProc, 5, 0);
         }
+        else if (_wcsicmp(cls, L"msctls_trackbar32") == 0)
+        {
+            AllowDarkModeForWnd(hCtrl);
+            ::SetWindowTheme(hCtrl, L"DarkMode_Explorer", nullptr);
+            ::SetWindowSubclass(hCtrl, DarkSliderSubclassProc, 0x77C1, 0);
+        }
         else if (_wcsicmp(cls, L"ListBox") == 0
             || _wcsicmp(cls, L"SysTreeView32") == 0
-            || _wcsicmp(cls, L"msctls_trackbar32") == 0
             || _wcsicmp(cls, L"ScrollBar") == 0)
         {
             AllowDarkModeForWnd(hCtrl);
@@ -2943,6 +3149,90 @@ namespace DarkMode
             st.mutedUntilLeave = false;
         }
         ::SetWindowSubclass(hTip, DarkTooltipSubclassProc, 0x77A1, static_cast<DWORD_PTR>(autoPopMs));
+    }
+
+    inline void SetTooltipOpacity(HWND hTip, int opacityPct)
+    {
+        if (hTip == nullptr || !::IsWindow(hTip))
+            return;
+        int clamped = (std::max)(10, (std::min)(100, opacityPct));
+        LONG_PTR exStyle = ::GetWindowLongPtrW(hTip, GWL_EXSTYLE);
+        if (clamped >= 100)
+        {
+            if (exStyle & WS_EX_LAYERED)
+            {
+                ::SetLayeredWindowAttributes(hTip, 0, 255, LWA_ALPHA);
+                ::SetWindowLongPtrW(hTip, GWL_EXSTYLE, exStyle & ~WS_EX_LAYERED);
+            }
+            return;
+        }
+        if (!(exStyle & WS_EX_LAYERED))
+            ::SetWindowLongPtrW(hTip, GWL_EXSTYLE, exStyle | WS_EX_LAYERED);
+        BYTE alpha = static_cast<BYTE>(std::lround(static_cast<double>(clamped) * 255.0 / 100.0));
+        ::SetLayeredWindowAttributes(hTip, 0, alpha, LWA_ALPHA);
+    }
+
+    inline SIZE MeasurePopupMenuSize(HMENU hMenu, HWND hWnd)
+    {
+        SIZE out{ 240, 320 };
+        if (hMenu == nullptr)
+            return out;
+        int dpi = (hWnd != nullptr && ::IsWindow(hWnd)) ? static_cast<int>(::GetDpiForWindow(hWnd)) : 96;
+        if (dpi <= 0) dpi = 96;
+        auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+
+        NONCLIENTMETRICSW ncm{ sizeof(ncm) };
+        HFONT hMenuFont = nullptr;
+        if (::SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0, static_cast<UINT>(dpi)))
+            hMenuFont = ::CreateFontIndirectW(&ncm.lfMenuFont);
+
+        HDC hdc = ::GetDC(hWnd);
+        HGDIOBJ oldFont = (hdc && hMenuFont) ? ::SelectObject(hdc, hMenuFont) : nullptr;
+        TEXTMETRICW tm{};
+        if (hdc) ::GetTextMetricsW(hdc, &tm);
+        int itemH = (std::max)(S(22), static_cast<int>(tm.tmHeight) + S(10));
+        int sepH = S(9);
+        int maxTextW = S(120);
+        int totalH = S(8); // Top + bottom menu frame padding
+
+        int cnt = ::GetMenuItemCount(hMenu);
+        for (int i = 0; i < cnt; ++i)
+        {
+            MENUITEMINFOW mii{};
+            mii.cbSize = sizeof(mii);
+            mii.fMask = MIIM_FTYPE | MIIM_STRING | MIIM_SUBMENU;
+            if (!::GetMenuItemInfoW(hMenu, static_cast<UINT>(i), TRUE, &mii))
+                continue;
+            if (mii.fType & MFT_SEPARATOR)
+            {
+                totalH += sepH;
+                continue;
+            }
+            totalH += itemH;
+            if (hdc && mii.cch > 0)
+            {
+                std::wstring text(mii.cch + 1, L'\0');
+                mii.fMask = MIIM_STRING;
+                mii.dwTypeData = &text[0];
+                mii.cch = static_cast<UINT>(text.size());
+                if (::GetMenuItemInfoW(hMenu, static_cast<UINT>(i), TRUE, &mii))
+                {
+                    RECT rc{};
+                    ::DrawTextW(hdc, text.c_str(), -1, &rc, DT_CALCRECT | DT_SINGLELINE);
+                    int w = static_cast<int>(rc.right - rc.left);
+                    if (w > maxTextW) maxTextW = w;
+                }
+            }
+        }
+
+        if (oldFont && hdc) ::SelectObject(hdc, oldFont);
+        if (hdc) ::ReleaseDC(hWnd, hdc);
+        if (hMenuFont) ::DeleteObject(hMenuFont);
+
+        // Account for left icon gutter, text padding, submenu chevron, and frame border
+        out.cx = (std::max)(S(180), (std::min)(S(560), maxTextW + S(76)));
+        out.cy = (std::max)(S(40), totalH);
+        return out;
     }
 
     inline HBRUSH HandleCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)

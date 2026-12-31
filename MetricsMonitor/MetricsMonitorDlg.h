@@ -300,6 +300,7 @@ protected:
     afx_msg LRESULT OnOpenUpdateDlg(WPARAM wParam, LPARAM lParam);
 public:
     void SetOpacityLive(int transparency, bool save_config = true);
+    void SetWidgetTooltipOpacityLive(int opacityPct, bool save_config = true);
     void ResetWidgetPositionLive();
     afx_msg void OnPluginOptions();
     afx_msg void OnPluginDetail();

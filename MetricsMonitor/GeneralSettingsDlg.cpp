@@ -1560,6 +1560,9 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     theApp.m_cfg_data.m_widget_corner_margin_mm = 15;
     theApp.m_cfg_data.m_widget_hidden_items.FromInt(0);
     theApp.m_cfg_data.m_widget_item_order.clear();
+    theApp.m_cfg_data.m_widget_tooltip_opacity = 95;
+    theApp.m_taskbar_data.tooltip_opacity = 95;
+    theApp.m_taskbar_data.back_opacity = 100;
     theApp.m_taskbar_data.show_status_bar = false;
     theApp.m_taskbar_data.show_netspeed_figure = false;
     theApp.m_general_data.hardware_monitor_item = HI_CPU | HI_GPU | HI_HDD | HI_MBD;
@@ -1623,6 +1626,7 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
         if (pMain->GetTaskbarWindow())
             pMain->GetTaskbarWindow()->ApplySettings();
         pMain->ShowWindow(SW_SHOW);
+        pMain->SetWidgetTooltipOpacityLive(theApp.m_cfg_data.m_widget_tooltip_opacity, false);
         pMain->RefreshLanguageLive();
     }
     theApp.SaveConfig();
