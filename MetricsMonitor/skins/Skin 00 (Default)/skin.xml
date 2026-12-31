@@ -13,8 +13,8 @@
 			<down x="120" width="108" compact_x="114" compact_width="86" y="27" align="0" show="1"/>
 			<cpu_temperature x="30" width="74" compact_x="30" compact_width="74" y="57" align="0" show="1"/>
 			<gpu_temperature x="30" width="74" compact_x="30" compact_width="74" y="83" align="0" show="1"/>
-			<hdd_temperature x="127" width="101" compact_x="128" compact_width="70" y="57" align="0" show="1"/>
-			<main_board_temperature x="127" width="101" compact_x="128" compact_width="70" y="83" align="0" show="1"/>
+			<hdd_temperature x="127" width="105" compact_x="128" compact_width="70" y="57" align="0" show="1"/>
+			<main_board_temperature x="127" width="105" compact_x="128" compact_width="70" y="83" align="0" show="1"/>
 		</layout_l>
 		<layout_s width="236" compact_width="206" height="50">
 			<cpu x="9" width="60" compact_x="9" compact_width="58" y="3" align="0" show="1"/>

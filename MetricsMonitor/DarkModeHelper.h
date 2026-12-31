@@ -303,7 +303,7 @@ namespace DarkMode
         ApplySmartTitleCase(text);
 
         RECT rcText{};
-        ::DrawTextW(hdc, text, -1, &rcText, DT_CALCRECT | DT_SINGLELINE);
+        ::DrawTextW(hdc, text, -1, &rcText, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
         int textW = rcText.right - rcText.left;
         int textH = (rcText.bottom - rcText.top > 0) ? (rcText.bottom - rcText.top) : 16;
 
@@ -335,7 +335,7 @@ namespace DarkMode
             ::SetBkMode(hdc, TRANSPARENT);
             ::SetTextColor(hdc, ACCENT_COLOR);
             RECT rcLabel{ padLeft, 0, padLeft + textW + 4, textH + 2 };
-            ::DrawTextW(hdc, text, -1, &rcLabel, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+            ::DrawTextW(hdc, text, -1, &rcLabel, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
 
             int lineLeft = padLeft + textW + 8;
             if (lineLeft < w - 2)

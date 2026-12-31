@@ -800,12 +800,17 @@ void CMainWndSettingsDlg::PostResizeLayout()
         int sizeLblX  = editX + editW + gap;
         int sizeEditX = sizeLblX + sizeLblW + gap;
         int btnX      = sizeEditX + sizeEditW + gap;
+        int row1MidY  = rcEdit.top + rcEdit.Height() / 2;
+        int fontLblY  = row1MidY - rcLbl.Height() / 2;
+        int sizeLblY  = row1MidY - rcSizeLbl.Height() / 2;
+        int sizeEditY = row1MidY - rcSizeEdit.Height() / 2;
+        int btnY      = row1MidY - rcBtn.Height() / 2;
 
-        pFontLbl->SetWindowPos(nullptr, rcLbl.left, rcLbl.top, fontLblW, rcLbl.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+        pFontLbl->SetWindowPos(nullptr, rcLbl.left, fontLblY, fontLblW, rcLbl.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
         pEditWnd->SetWindowPos(nullptr, editX, rcEdit.top, editW, rcEdit.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-        pSizeLbl->SetWindowPos(nullptr, sizeLblX, rcSizeLbl.top, sizeLblW, rcSizeLbl.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-        pSizeEdit->SetWindowPos(nullptr, sizeEditX, rcSizeEdit.top, sizeEditW, rcSizeEdit.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-        pSetBtn->SetWindowPos(nullptr, btnX, rcBtn.top, btnW, rcBtn.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+        pSizeLbl->SetWindowPos(nullptr, sizeLblX, sizeLblY, sizeLblW, rcSizeLbl.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+        pSizeEdit->SetWindowPos(nullptr, sizeEditX, sizeEditY, sizeEditW, rcSizeEdit.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+        pSetBtn->SetWindowPos(nullptr, btnX, btnY, btnW, rcBtn.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
 
         CEdit* pEdit = static_cast<CEdit*>(pEditWnd);
         pEdit->SetSel(0, 0);
@@ -822,18 +827,37 @@ void CMainWndSettingsDlg::PostResizeLayout()
             CRect rcLbl{}, rcSw{};
             pTxtLbl->GetWindowRect(&rcLbl); ScreenToClient(&rcLbl);
             pSwatch->GetWindowRect(&rcSw);  ScreenToClient(&rcSw);
+            int swTop = rcSw.top;
+            if (pEditWnd)
+            {
+                CRect rcFontEdit{};
+                pEditWnd->GetWindowRect(&rcFontEdit); ScreenToClient(&rcFontEdit);
+                int minRow2Top = rcFontEdit.bottom + S(10);
+                if (swTop < minRow2Top)
+                    swTop = minRow2Top;
+            }
             int lblW = DarkMode::MeasureControlTextWidth(pTxtLbl->GetSafeHwnd()) + S(4);
             int swW = S(44);
             int swH = S(21);
             int swX = rcLbl.left + lblW + S(8);
-            pTxtLbl->SetWindowPos(nullptr, rcLbl.left, rcLbl.top, lblW, rcLbl.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-            pSwatch->SetWindowPos(nullptr, swX, rcSw.top, swW, swH, SWP_NOZORDER | SWP_NOACTIVATE);
+            int row2MidY = swTop + swH / 2;
+            pTxtLbl->SetWindowPos(nullptr, rcLbl.left, row2MidY - rcLbl.Height() / 2, lblW, rcLbl.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+            pSwatch->SetWindowPos(nullptr, swX, swTop, swW, swH, SWP_NOZORDER | SWP_NOACTIVATE);
             if (pEachChk)
             {
                 CRect rcChk{};
                 pEachChk->GetWindowRect(&rcChk); ScreenToClient(&rcChk);
+                int chkX = swX + swW + S(10);
                 int chkW = DarkMode::MeasureControlTextWidth(pEachChk->GetSafeHwnd()) + S(24);
-                pEachChk->SetWindowPos(nullptr, swX + swW + S(10), rcChk.top, chkW, rcChk.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+                if (CWnd* pRestoreBtn = GetDlgItem(IDC_RESOTRE_SKIN_DEFAULT_BUTTON))
+                {
+                    CRect rcRestore{};
+                    pRestoreBtn->GetWindowRect(&rcRestore); ScreenToClient(&rcRestore);
+                    int maxChkW = rcRestore.left - chkX - S(8);
+                    if (maxChkW > S(40) && chkW > maxChkW)
+                        chkW = maxChkW;
+                }
+                pEachChk->SetWindowPos(nullptr, chkX, row2MidY - rcChk.Height() / 2, chkW, rcChk.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
             }
         }
     }

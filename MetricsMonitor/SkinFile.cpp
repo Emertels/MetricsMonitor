@@ -561,8 +561,60 @@ CSkinFile::Layout CSkinFile::LayoutFromXmlNode(tinyxml2::XMLElement* ele)
     return layout;
 }
 
+namespace
+{
+    // Temporarily downscales the font for a single skin text slot when an unabbreviated label overflows its box.
+    struct ScopedFitFont
+    {
+        IDrawCommon& drawer;
+        CFont* origFont{ nullptr };
+        CFont fitFont;
+        bool active{ false };
+
+        ScopedFitFont(IDrawCommon& d, const CString& fullText, int maxWidth)
+            : drawer(d)
+        {
+            if (maxWidth <= 16)
+                return;
+            int w = drawer.GetTextWidth(fullText);
+            if (w <= maxWidth)
+                return;
+            CDC* pDC = drawer.GetDC();
+            if (!pDC)
+                return;
+            CFont* cur = pDC->GetCurrentFont();
+            if (!cur || !cur->GetSafeHandle())
+                return;
+            LOGFONTW lf{};
+            if (cur->GetLogFont(&lf) == 0 || lf.lfHeight == 0)
+                return;
+            double ratio = (std::max)(0.62, static_cast<double>(maxWidth - 1) / static_cast<double>(w));
+            int newH = static_cast<int>(std::lround(lf.lfHeight * ratio));
+            if (lf.lfHeight < 0 && newH > -6) newH = -6;
+            else if (lf.lfHeight > 0 && newH < 6) newH = 6;
+            if (newH == lf.lfHeight)
+                return;
+            lf.lfHeight = newH;
+            lf.lfWidth = 0;
+            if (fitFont.CreateFontIndirectW(&lf))
+            {
+                origFont = cur;
+                drawer.SetFont(&fitFont);
+                active = true;
+            }
+        }
+
+        ~ScopedFitFont()
+        {
+            if (active && origFont)
+                drawer.SetFont(origFont);
+        }
+    };
+}
+
 void CSkinFile::DrawSkinText(IDrawCommon& drawer, DrawStr draw_str, CRect rect, COLORREF color, Alignment align)
 {
+    ScopedFitFont fit(drawer, draw_str.GetStr(), rect.Width());
     int text_width = drawer.GetTextWidth(draw_str.GetStr());
     //Justify label and value to opposite ends
     if (align == Alignment::SIDE && text_width < rect.Width())      //Use justified alignment only when the text width is smaller than the rectangle width
@@ -591,6 +643,7 @@ void CSkinFile::DrawSkinText(IDrawCommon& drawer, DrawStr draw_str, CRect rect, 
         return;
     }
 
+    ScopedFitFont fit(drawer, draw_str.GetStr(), rect.Width());
     int total_width = drawer.GetTextWidth(draw_str.GetStr());
     int value_width = drawer.GetTextWidth(draw_str.value);
     int label_width = total_width - value_width;
