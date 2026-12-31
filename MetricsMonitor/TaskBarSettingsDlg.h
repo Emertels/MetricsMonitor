@@ -64,10 +64,21 @@ protected:
     CSliderCtrl m_slider_tb_bg_opacity;
     CStatic m_lbl_tb_bg_opacity_val;
     bool m_updating_tb_tip_opacity{ false };
+    HWND m_grp_taskbar{ nullptr };
+    HWND m_grp_color{ nullptr };
+    HWND m_grp_display{ nullptr };
+    HWND m_grp_unit{ nullptr };
+    HWND m_grp_graph{ nullptr };
+    HWND m_grp_render{ nullptr };
+    HWND m_lbl_netspeed_unit{ nullptr };
+    HWND m_lbl_unit_selection{ nullptr };
+    HWND m_lbl_render_note{ nullptr };
+    int m_desired_height{ 0 };
 
     bool m_style_modified{};
 
 protected:
+    void CaptureStaticGroupHandles();
     void DrawStaticColor();
     void IniUnitCombo();
 
@@ -75,6 +86,7 @@ protected:
 
 public:
     void ModifyDefaultStyle(int index);     //Save current color settings to a preset scheme
+    int GetDesiredHeight() const;
 
 protected:
     void EnableControl();

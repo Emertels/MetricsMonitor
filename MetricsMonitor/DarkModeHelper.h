@@ -2482,6 +2482,32 @@ namespace DarkMode
         return s_states;
     }
 
+    inline void GetSliderTrackBounds(HWND hWnd, int dpi, float& outL, float& outR)
+    {
+        RECT rc{};
+        ::GetClientRect(hWnd, &rc);
+        float s = static_cast<float>(dpi > 0 ? dpi : 96) / 96.0f;
+        float w = static_cast<float>(rc.right - rc.left);
+        float thumbW = 14.0f * s;
+        outL = thumbW * 0.5f + 2.0f * s;
+        outR = w - thumbW * 0.5f - 2.0f * s;
+        if (outR < outL)
+            outR = outL;
+    }
+
+    inline int SliderPosFromClientX(HWND hWnd, int clientX)
+    {
+        int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
+        if (dpi <= 0) dpi = 96;
+        float trackL = 0.0f, trackR = 0.0f;
+        GetSliderTrackBounds(hWnd, dpi, trackL, trackR);
+        int lo = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMIN, 0, 0));
+        int hi = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMAX, 0, 0));
+        float t = (trackR > trackL) ? (static_cast<float>(clientX) - trackL) / (trackR - trackL) : 0.0f;
+        t = (std::max)(0.0f, (std::min)(1.0f, t));
+        return lo + static_cast<int>(std::lround(t * static_cast<float>(hi - lo)));
+    }
+
     inline LRESULT CALLBACK DarkSliderSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR)
     {
         auto& states = GetDarkSliderStates();
@@ -2493,6 +2519,16 @@ namespace DarkMode
             break;
         case WM_ERASEBKGND:
             return 1;
+        case WM_SETCURSOR:
+            if (::IsWindowEnabled(hWnd) && LOWORD(lParam) == HTCLIENT)
+            {
+                ::SetCursor(::LoadCursorW(nullptr, IDC_HAND));
+                return TRUE;
+            }
+            break;
+        case WM_SIZE:
+            ::InvalidateRect(hWnd, nullptr, FALSE);
+            break;
         case WM_MOUSEMOVE:
         {
             auto& st = states[hWnd];
@@ -2505,30 +2541,12 @@ namespace DarkMode
             }
             if (st.pressed && ::IsWindowEnabled(hWnd))
             {
-                RECT rc{}, rcCh{};
-                ::GetClientRect(hWnd, &rc);
-                int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
-                if (dpi <= 0) dpi = 96;
-                float s = static_cast<float>(dpi) / 96.0f;
-                ::SendMessageW(hWnd, TBM_GETCHANNELRECT, 0, reinterpret_cast<LPARAM>(&rcCh));
-                float trackL = static_cast<float>(rcCh.left);
-                float trackR = static_cast<float>(rcCh.right);
-                if (trackR - trackL < 20.0f * s)
-                {
-                    trackL = 9.0f * s;
-                    trackR = static_cast<float>(rc.right - rc.left) - 9.0f * s;
-                }
-                int lo = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMIN, 0, 0));
-                int hi = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMAX, 0, 0));
                 int oldPos = static_cast<int>(::SendMessageW(hWnd, TBM_GETPOS, 0, 0));
-                float t = (trackR > trackL) ? (static_cast<float>(GET_X_LPARAM(lParam)) - trackL) / (trackR - trackL) : 0.0f;
-                t = (std::max)(0.0f, (std::min)(1.0f, t));
-                int newPos = lo + static_cast<int>(std::lround(t * static_cast<float>(hi - lo)));
+                int newPos = SliderPosFromClientX(hWnd, GET_X_LPARAM(lParam));
                 if (newPos != oldPos)
                 {
                     ::SendMessageW(hWnd, TBM_SETPOS, TRUE, newPos);
-                    ::InvalidateRect(hWnd, nullptr, FALSE);
-                    ::UpdateWindow(hWnd);
+                    ::RedrawWindow(hWnd, nullptr, nullptr, RDW_INVALIDATE | RDW_NOERASE | RDW_UPDATENOW);
                     if (HWND hParent = ::GetParent(hWnd))
                         ::SendMessageW(hParent, WM_HSCROLL, MAKEWPARAM(TB_THUMBTRACK, static_cast<WORD>(newPos)), reinterpret_cast<LPARAM>(hWnd));
                 }
@@ -2540,6 +2558,7 @@ namespace DarkMode
             states[hWnd].hovered = false;
             ::InvalidateRect(hWnd, nullptr, FALSE);
             return 0;
+        case WM_LBUTTONDBLCLK:
         case WM_LBUTTONDOWN:
         {
             if (!::IsWindowEnabled(hWnd))
@@ -2547,28 +2566,10 @@ namespace DarkMode
             ::SetFocus(hWnd);
             ::SetCapture(hWnd);
             states[hWnd].pressed = true;
-            RECT rc{}, rcCh{};
-            ::GetClientRect(hWnd, &rc);
-            int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
-            if (dpi <= 0) dpi = 96;
-            float s = static_cast<float>(dpi) / 96.0f;
-            ::SendMessageW(hWnd, TBM_GETCHANNELRECT, 0, reinterpret_cast<LPARAM>(&rcCh));
-            float trackL = static_cast<float>(rcCh.left);
-            float trackR = static_cast<float>(rcCh.right);
-            if (trackR - trackL < 20.0f * s)
-            {
-                trackL = 9.0f * s;
-                trackR = static_cast<float>(rc.right - rc.left) - 9.0f * s;
-            }
-            int lo = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMIN, 0, 0));
-            int hi = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMAX, 0, 0));
             int oldPos = static_cast<int>(::SendMessageW(hWnd, TBM_GETPOS, 0, 0));
-            float t = (trackR > trackL) ? (static_cast<float>(GET_X_LPARAM(lParam)) - trackL) / (trackR - trackL) : 0.0f;
-            t = (std::max)(0.0f, (std::min)(1.0f, t));
-            int newPos = lo + static_cast<int>(std::lround(t * static_cast<float>(hi - lo)));
+            int newPos = SliderPosFromClientX(hWnd, GET_X_LPARAM(lParam));
             ::SendMessageW(hWnd, TBM_SETPOS, TRUE, newPos);
-            ::InvalidateRect(hWnd, nullptr, FALSE);
-            ::UpdateWindow(hWnd);
+            ::RedrawWindow(hWnd, nullptr, nullptr, RDW_INVALIDATE | RDW_NOERASE | RDW_UPDATENOW);
             if (newPos != oldPos)
             {
                 if (HWND hParent = ::GetParent(hWnd))
@@ -2584,27 +2585,9 @@ namespace DarkMode
             {
                 if (::GetCapture() == hWnd)
                     ::ReleaseCapture();
-                RECT rc{}, rcCh{};
-                ::GetClientRect(hWnd, &rc);
-                int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
-                if (dpi <= 0) dpi = 96;
-                float s = static_cast<float>(dpi) / 96.0f;
-                ::SendMessageW(hWnd, TBM_GETCHANNELRECT, 0, reinterpret_cast<LPARAM>(&rcCh));
-                float trackL = static_cast<float>(rcCh.left);
-                float trackR = static_cast<float>(rcCh.right);
-                if (trackR - trackL < 20.0f * s)
-                {
-                    trackL = 9.0f * s;
-                    trackR = static_cast<float>(rc.right - rc.left) - 9.0f * s;
-                }
-                int lo = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMIN, 0, 0));
-                int hi = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMAX, 0, 0));
-                float t = (trackR > trackL) ? (static_cast<float>(GET_X_LPARAM(lParam)) - trackL) / (trackR - trackL) : 0.0f;
-                t = (std::max)(0.0f, (std::min)(1.0f, t));
-                int newPos = lo + static_cast<int>(std::lround(t * static_cast<float>(hi - lo)));
+                int newPos = SliderPosFromClientX(hWnd, GET_X_LPARAM(lParam));
                 ::SendMessageW(hWnd, TBM_SETPOS, TRUE, newPos);
-                ::InvalidateRect(hWnd, nullptr, FALSE);
-                ::UpdateWindow(hWnd);
+                ::RedrawWindow(hWnd, nullptr, nullptr, RDW_INVALIDATE | RDW_NOERASE | RDW_UPDATENOW);
                 if (HWND hParent = ::GetParent(hWnd))
                     ::SendMessageW(hParent, WM_HSCROLL, MAKEWPARAM(TB_ENDTRACK, static_cast<WORD>(newPos)), reinterpret_cast<LPARAM>(hWnd));
                 return 0;
@@ -2614,8 +2597,45 @@ namespace DarkMode
         }
         case WM_CAPTURECHANGED:
         {
+            bool wasPressed = states[hWnd].pressed;
             states[hWnd].pressed = false;
             ::InvalidateRect(hWnd, nullptr, FALSE);
+            if (wasPressed)
+            {
+                int pos = static_cast<int>(::SendMessageW(hWnd, TBM_GETPOS, 0, 0));
+                if (HWND hParent = ::GetParent(hWnd))
+                    ::SendMessageW(hParent, WM_HSCROLL, MAKEWPARAM(TB_ENDTRACK, static_cast<WORD>(pos)), reinterpret_cast<LPARAM>(hWnd));
+            }
+            return 0;
+        }
+        case WM_KEYDOWN:
+        {
+            if (!::IsWindowEnabled(hWnd))
+                return 0;
+            int lo = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMIN, 0, 0));
+            int hi = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMAX, 0, 0));
+            int oldPos = static_cast<int>(::SendMessageW(hWnd, TBM_GETPOS, 0, 0));
+            int step = (::GetKeyState(VK_SHIFT) & 0x8000) ? 5 : 1;
+            int newPos = oldPos;
+            switch (wParam)
+            {
+            case VK_LEFT:
+            case VK_DOWN:  newPos = (std::max)(lo, oldPos - step); break;
+            case VK_RIGHT:
+            case VK_UP:    newPos = (std::min)(hi, oldPos + step); break;
+            case VK_PRIOR: newPos = (std::min)(hi, oldPos + 10); break;
+            case VK_NEXT:  newPos = (std::max)(lo, oldPos - 10); break;
+            case VK_HOME:  newPos = lo; break;
+            case VK_END:   newPos = hi; break;
+            default: return ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            }
+            if (newPos != oldPos)
+            {
+                ::SendMessageW(hWnd, TBM_SETPOS, TRUE, newPos);
+                ::RedrawWindow(hWnd, nullptr, nullptr, RDW_INVALIDATE | RDW_NOERASE | RDW_UPDATENOW);
+                if (HWND hParent = ::GetParent(hWnd))
+                    ::SendMessageW(hParent, WM_HSCROLL, MAKEWPARAM(TB_ENDTRACK, static_cast<WORD>(newPos)), reinterpret_cast<LPARAM>(hWnd));
+            }
             return 0;
         }
         case WM_MOUSEWHEEL:
@@ -2633,8 +2653,7 @@ namespace DarkMode
                 if (newPos != oldPos)
                 {
                     ::SendMessageW(hWnd, TBM_SETPOS, TRUE, newPos);
-                    ::InvalidateRect(hWnd, nullptr, FALSE);
-                    ::UpdateWindow(hWnd);
+                    ::RedrawWindow(hWnd, nullptr, nullptr, RDW_INVALIDATE | RDW_NOERASE | RDW_UPDATENOW);
                     if (HWND hParent = ::GetParent(hWnd))
                         ::SendMessageW(hParent, WM_HSCROLL, MAKEWPARAM(TB_ENDTRACK, static_cast<WORD>(newPos)), reinterpret_cast<LPARAM>(hWnd));
                 }
@@ -2680,8 +2699,6 @@ namespace DarkMode
                 bool hovered = (it != states.end() && it->second.hovered && enabled);
                 bool pressed = (it != states.end() && it->second.pressed && enabled);
 
-                RECT rcCh{};
-                ::SendMessageW(hWnd, TBM_GETCHANNELRECT, 0, reinterpret_cast<LPARAM>(&rcCh));
                 int lo = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMIN, 0, 0));
                 int hi = static_cast<int>(::SendMessageW(hWnd, TBM_GETRANGEMAX, 0, 0));
                 int pos = static_cast<int>(::SendMessageW(hWnd, TBM_GETPOS, 0, 0));
@@ -2692,13 +2709,8 @@ namespace DarkMode
                 float thumbH = (std::min)(static_cast<float>(h) - Sf(2.0f), Sf(18.0f));
                 float trackH = (std::max)(Sf(4.0f), 3.0f);
                 float cy = static_cast<float>(h) * 0.5f;
-                float trackL = static_cast<float>(rcCh.left);
-                float trackR = static_cast<float>(rcCh.right);
-                if (trackR - trackL < Sf(20.0f))
-                {
-                    trackL = thumbW * 0.5f + Sf(2.0f);
-                    trackR = static_cast<float>(w) - thumbW * 0.5f - Sf(2.0f);
-                }
+                float trackL = 0.0f, trackR = 0.0f;
+                GetSliderTrackBounds(hWnd, dpi, trackL, trackR);
                 float cx = trackL + t * (trackR - trackL);
 
                 Gdiplus::Graphics g(memDC);

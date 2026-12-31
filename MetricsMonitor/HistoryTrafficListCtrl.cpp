@@ -45,45 +45,48 @@ void CHistoryTrafficListCtrl::OnNMCustomdraw(NMHDR *pNMHDR, LRESULT *pResult)
 		case CDDS_PREPAINT:
 			*pResult = CDRF_NOTIFYITEMDRAW;
 			break;
-		case CDDS_ITEMPREPAINT:			//If color needs to be changed before drawing ITEM
+		case CDDS_ITEMPREPAINT:
+			// Never mutate clip region during ITEMPREPAINT (breaks LVS_EX_DOUBLEBUFFER text rendering).
+			// Request ITEMPOSTPAINT so Windows draws columns 0..3 cleanly first, then paint the bar in column 4.
+			*pResult = CDRF_NOTIFYPOSTPAINT;
+			break;
+		case CDDS_ITEMPOSTPAINT:
 			if (nmcd.dwItemSpec >= 0 && nmcd.dwItemSpec < m_item_rage_data.size())
 			{
 				double range = m_item_rage_data[nmcd.dwItemSpec].data_value;
-				CDC* pDC = CDC::FromHandle(nmcd.hdc);		//Get drawing DC
-				CRect item_rect, draw_rect;
-				GetSubItemRect(nmcd.dwItemSpec,m_draw_item_range_row, LVIR_BOUNDS, item_rect);	//Get rectangle of drawing cell
-				CDrawCommon::SetDrawRect(pDC, item_rect);		//Set drawing region to the current column
-                //Draw using double buffering
-                {
-                    CDrawDoubleBuffer draw_double_buffer(pDC, item_rect);
-                    //Fill background
-                    draw_rect = item_rect;
-                    draw_rect.MoveToXY(0, 0);
-                    draw_double_buffer.GetMemDC()->FillSolidRect(draw_rect, DarkMode::CTRL_BG_COLOR);
-                    if (draw_rect.Height() > 2 * m_margin)
-                    {
-                        draw_rect.top += m_margin;
-                        draw_rect.bottom -= m_margin;
-                    }
-                    int width;
-                    if (m_use_log_scale)	//Use logarithmic scale (y=ln(x+1))
-                    {
-                        range = std::log(range + 1);
-                        width = static_cast<int>(range*draw_rect.Width() / std::log(1000 + 1));
-                    }
-                    else		//Use linear scale (y=x)
-                    {
-                        width = static_cast<int>(range*draw_rect.Width() / 1000);
-                    }
-                    draw_rect.right = draw_rect.left + width;
-                    draw_double_buffer.GetMemDC()->FillSolidRect(draw_rect, m_item_rage_data[nmcd.dwItemSpec].color);
-                }
+				CDC* pDC = CDC::FromHandle(nmcd.hdc);
+				CRect item_rect{};
+				if (GetSubItemRect(static_cast<int>(nmcd.dwItemSpec), m_draw_item_range_row, LVIR_BOUNDS, item_rect)
+					&& item_rect.Width() > 0 && item_rect.Height() > 0)
+				{
+					int saved = pDC->SaveDC();
+					pDC->IntersectClipRect(&item_rect);
 
-				//After drawing the current column, set the drawing region to the left area to prevent overwriting the current column
-				CRect rect1{ item_rect };
-				rect1.left = 0;
-				rect1.right = item_rect.left;
-				CDrawCommon::SetDrawRect(pDC, rect1);
+					const bool isSelected = (GetItemState(static_cast<int>(nmcd.dwItemSpec), LVIS_SELECTED) & LVIS_SELECTED) != 0;
+					COLORREF bgClr = isSelected ? RGB(42, 68, 96) : DarkMode::CTRL_BG_COLOR;
+					pDC->FillSolidRect(&item_rect, bgClr);
+
+					CRect bar_rect = item_rect;
+					if (bar_rect.Width() > 2 * m_margin)
+						bar_rect.DeflateRect(m_margin, 0);
+					if (bar_rect.Height() > 2 * m_margin)
+						bar_rect.DeflateRect(0, m_margin);
+
+					double clampedRange = (std::max)(0.0, (std::min)(1000.0, range));
+					int width = 0;
+					if (m_use_log_scale)	//Use logarithmic scale (y=ln(x+1))
+						width = static_cast<int>(std::log(clampedRange + 1.0) * bar_rect.Width() / std::log(1000.0 + 1.0));
+					else					//Use linear scale (y=x)
+						width = static_cast<int>(clampedRange * bar_rect.Width() / 1000.0);
+
+					if (width > 0)
+					{
+						bar_rect.right = (std::min)(bar_rect.right, bar_rect.left + width);
+						pDC->FillSolidRect(&bar_rect, m_item_rage_data[nmcd.dwItemSpec].color);
+					}
+
+					pDC->RestoreDC(saved);
+				}
 			}
 			*pResult = CDRF_DODEFAULT;
 			break;

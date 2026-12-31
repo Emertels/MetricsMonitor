@@ -3056,9 +3056,10 @@ void CMetricsMonitorDlg::OnInitMenu(CMenu* pMenu)
 BOOL CMetricsMonitorDlg::PreTranslateMessage(MSG* pMsg)
 {
     // TODO: Add specialized code here and/or call the base class
-    //Block exiting with Enter and ESC keys
-    if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_ESCAPE) return TRUE;
-    if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN) return TRUE;
+    //Block exiting with Enter and ESC keys (only for messages targeting this dialog, never owned/standalone pickers)
+    if (pMsg->message == WM_KEYDOWN && (pMsg->wParam == VK_ESCAPE || pMsg->wParam == VK_RETURN)
+        && (pMsg->hwnd == m_hWnd || ::IsChild(m_hWnd, pMsg->hwnd)))
+        return TRUE;
 
     if (theApp.m_main_wnd_data.show_tool_tip && !m_menu_popuped && m_tool_tips.GetSafeHwnd())
     {

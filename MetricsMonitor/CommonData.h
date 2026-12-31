@@ -138,7 +138,7 @@ struct FontInfo
             DEFAULT_CHARSET, // nCharSet
             OUT_DEFAULT_PRECIS, // nOutPrecision
             CLIP_DEFAULT_PRECIS, // nClipPrecision
-            DEFAULT_QUALITY, // nQuality
+            CLEARTYPE_QUALITY, // nQuality
             DEFAULT_PITCH | FF_SWISS, // nPitchAndFamily
             name);
     }

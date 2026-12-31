@@ -192,327 +192,544 @@ namespace
     }
 }
 
+void CTaskBarSettingsDlg::CaptureStaticGroupHandles()
+{
+    if (m_grp_taskbar && ::IsWindow(m_grp_taskbar))
+        return;
+
+    auto findContainingGroup = [this](UINT childId) -> HWND {
+        CWnd* pChild = GetDlgItem(childId);
+        if (!pChild || !::IsWindow(pChild->GetSafeHwnd())) return nullptr;
+        CRect rcC{}; pChild->GetWindowRect(&rcC); ScreenToClient(&rcC);
+        for (HWND h = ::GetWindow(m_hWnd, GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
+        {
+            wchar_t cls[32]{}; ::GetClassNameW(h, cls, 32);
+            if (_wcsicmp(cls, L"Button") != 0) continue;
+            if ((::GetWindowLongW(h, GWL_STYLE) & BS_TYPEMASK) != BS_GROUPBOX) continue;
+            CRect rcG{}; ::GetWindowRect(h, &rcG); ScreenToClient(&rcG);
+            if (rcG.left <= rcC.left && rcG.right >= rcC.left && rcG.top <= rcC.top && rcG.bottom >= rcC.top)
+                return h;
+        }
+        return nullptr;
+    };
+
+    m_grp_taskbar = findContainingGroup(IDC_TASKBAR_WND_ON_LEFT_CHECK);
+    m_grp_color   = findContainingGroup(IDC_FONT_STATIC);
+    m_grp_display = findContainingGroup(IDC_SET_ORDER_BUTTON);
+    m_grp_unit    = findContainingGroup(IDC_UNIT_BYTE_RADIO);
+    m_grp_graph   = findContainingGroup(IDC_SHOW_STATUS_BAR_CHECK);
+    m_grp_render  = findContainingGroup(IDC_GDI_RADIO);
+
+    // Capture IDC_STATIC inner labels inside Unit Settings and Rendering Settings once before any repositioning
+    auto collectStaticLabelsIn = [this](HWND hGrp) -> std::vector<std::pair<int, HWND>> {
+        std::vector<std::pair<int, HWND>> out;
+        if (!hGrp) return out;
+        CRect rcG{}; ::GetWindowRect(hGrp, &rcG); ScreenToClient(&rcG);
+        for (HWND h = ::GetWindow(m_hWnd, GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
+        {
+            if (::GetDlgCtrlID(h) != IDC_STATIC) continue;
+            wchar_t cls[32]{}; ::GetClassNameW(h, cls, 32);
+            if (_wcsicmp(cls, L"Static") != 0) continue;
+            CRect rc{}; ::GetWindowRect(h, &rc); ScreenToClient(&rc);
+            if (rc.left >= rcG.left && rc.right <= rcG.right && rc.top >= rcG.top && rc.bottom <= rcG.bottom)
+                out.emplace_back(rc.top, h);
+        }
+        std::sort(out.begin(), out.end());
+        return out;
+    };
+
+    auto unitStatics = collectStaticLabelsIn(m_grp_unit);
+    if (unitStatics.size() >= 1) m_lbl_netspeed_unit = unitStatics[0].second;
+    if (unitStatics.size() >= 2) m_lbl_unit_selection = unitStatics[1].second;
+
+    auto renderStatics = collectStaticLabelsIn(m_grp_render);
+    if (!renderStatics.empty()) m_lbl_render_note = renderStatics[0].second;
+}
+
+int CTaskBarSettingsDlg::GetDesiredHeight() const
+{
+    if (m_desired_height > 0)
+        return m_desired_height;
+    int dpi = ::IsWindow(m_hWnd) ? static_cast<int>(::GetDpiForWindow(m_hWnd)) : 96;
+    if (dpi <= 0) dpi = 96;
+    if (m_grp_render && ::IsWindow(m_grp_render))
+    {
+        RECT rc{};
+        ::GetWindowRect(m_grp_render, &rc);
+        ::MapWindowPoints(nullptr, m_hWnd, reinterpret_cast<LPPOINT>(&rc), 2);
+        return rc.bottom + m_last_pos + ::MulDiv(16, dpi, 96);
+    }
+    RECT rc{};
+    if (::IsWindow(m_hWnd))
+        ::GetWindowRect(m_hWnd, &rc);
+    return (rc.bottom - rc.top) + ::MulDiv(160, dpi, 96);
+}
+
 void CTaskBarSettingsDlg::PostResizeLayout()
 {
-    // Update unified metric button text to "Opções de Métricas..." (unquoted, no scope suffix) and hide legacy second button
-    CWnd* pOrdBtn = GetDlgItem(IDC_SET_ORDER_BUTTON);
+    if (!::IsWindow(m_hWnd))
+        return;
+
+    CaptureStaticGroupHandles();
+
+    // Hide legacy second button; unified button opens the single Metric Options window
     if (CWnd* pTxtBtn = GetDlgItem(IDC_DISPLAY_TEXT_SETTING_BUTTON))
     {
         pTxtBtn->ShowWindow(SW_HIDE);
         pTxtBtn->EnableWindow(FALSE);
         pTxtBtn->ModifyStyle(WS_TABSTOP, 0);
     }
-    if (pOrdBtn)
+    if (m_sep_tb_bg_opacity.GetSafeHwnd())
+        m_sep_tb_bg_opacity.ShowWindow(SW_HIDE);
+
+    int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+    if (dpi <= 0) dpi = 96;
+    auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+
+    CRect rcClient{};
+    GetClientRect(&rcClient);
+    int leftX = S(10);
+    // Reserve clean clearance left of the 10px ThinScroll overlay so right-side controls/percentages never clip
+    int rightLimit = (std::max)(leftX + S(360), static_cast<int>(rcClient.right) - S(16));
+    int totalW = rightLimit - leftX;
+    int innerPadX = S(12);
+    int grpInnerL = leftX + innerPadX;
+    int grpInnerR = rightLimit - innerPadX;
+    int grpInnerW = grpInnerR - grpInnerL;
+    int grpTopPad = S(20);
+    int grpBotPad = S(10);
+    int grpGap = S(8);
+    int rowGap = S(6);
+    int chkH = S(20);
+    int lblH = S(18);
+    int ctrlH = S(23);
+    int btnH = S(24);
+    int swW = S(44);
+    int swH = S(21);
+
+    auto measW = [](HWND h) -> int {
+        return (h && ::IsWindow(h)) ? DarkMode::MeasureControlTextWidth(h) : 0;
+    };
+    auto place = [](HWND h, int x, int y, int w, int hh) {
+        if (h && ::IsWindow(h))
+            ::SetWindowPos(h, nullptr, x, y, w, hh, SWP_NOZORDER | SWP_NOACTIVATE);
+    };
+    auto hwndOf = [this](UINT id) -> HWND {
+        CWnd* p = GetDlgItem(id);
+        return p ? p->GetSafeHwnd() : nullptr;
+    };
+    auto placeChk = [&](HWND h, int x, int y, int maxW) -> int {
+        if (!h || !::IsWindow(h)) return 0;
+        int w = (std::min)(maxW, (std::max)(S(60), measW(h) + S(26)));
+        place(h, x, y, w, chkH);
+        return w;
+    };
+    auto placeBtn = [&](HWND h, int x, int y, int minW, int maxW, int extra = 22) -> int {
+        if (!h || !::IsWindow(h)) return 0;
+        int w = (std::min)(maxW, (std::max)(S(minW), measW(h) + S(extra)));
+        place(h, x, y, w, btnH);
+        return w;
+    };
+
+    // Deterministic top-to-bottom layout starting from scroll offset (zero cumulative drift!)
+    int y = S(8) - m_last_pos;
+
+    // ------------------------------------------------------------------
+    // 1. Barra de Tarefas
+    // ------------------------------------------------------------------
     {
-        int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
-        if (dpi <= 0) dpi = 96;
-        auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+        int grpTop = y;
+        int cy = grpTop + grpTopPad;
 
-        CString targetLbl = LocalizedExtras::StripQuotedScope(LocalizedExtras::GetMetricOptionsMenuLabel(false)) + L"...";
-        CString curLbl;
-        pOrdBtn->GetWindowTextW(curLbl);
-        if (curLbl != targetLbl)
-            pOrdBtn->SetWindowTextW(targetLbl);
+        HWND hLeftChk = hwndOf(IDC_TASKBAR_WND_ON_LEFT_CHECK);
+        placeChk(hLeftChk, grpInnerL, cy, grpInnerW);
+        cy += chkH + rowGap;
 
-        DarkMode::AutoSizePushButton(this, IDC_SET_ORDER_BUTTON, dpi, 42);
-        CRect rcOrd{};
-        pOrdBtn->GetWindowRect(&rcOrd); ScreenToClient(&rcOrd);
-        int btnH = (std::max)(static_cast<int>(rcOrd.Height()), S(24));
-        pOrdBtn->SetWindowPos(nullptr, rcOrd.left, rcOrd.top, rcOrd.Width(), btnH, SWP_NOZORDER | SWP_NOACTIVATE);
-        rcOrd.bottom = rcOrd.top + btnH;
+        HWND hMonLbl = hwndOf(IDC_DISPLAY_TO_SHOW_TASKBAR_WND_STATIC);
+        HWND hMonCmb = hwndOf(IDC_DISPLAY_TO_SHOW_TASKBAR_WND_COMBO);
+        HWND hDblLbl = hwndOf(IDC_DOUBLE_CLICK_ACTION_STATIC);
+        HWND hDblCmb = hwndOf(IDC_DOUBLE_CLICK_COMBO);
+        HWND hExeLbl = hwndOf(IDC_EXE_PATH_STATIC);
+        HWND hExeEdit = hwndOf(IDC_EXE_PATH_EDIT);
+        HWND hBrowse = hwndOf(IDC_BROWSE_BUTTON);
+        int sharedLblW = (std::max)({ measW(hMonLbl), measW(hDblLbl), measW(hExeLbl) }) + S(6);
+        int maxLblW = grpInnerW / 2;
+        if (sharedLblW > maxLblW) sharedLblW = maxLblW;
+        int fieldX = grpInnerL + sharedLblW + S(6);
+        int fieldW = (std::max)(S(100), grpInnerR - fieldX);
 
-        // Ensure crisp vertical clearance below the unified button above "Modo compacto para velocidade de rede" (idempotent)
-        if (CWnd* pSpeedChk = GetDlgItem(IDC_SPEED_SHORT_MODE_CHECK))
-        {
-            CRect rcSpd{};
-            pSpeedChk->GetWindowRect(&rcSpd); ScreenToClient(&rcSpd);
-            int minSpdTop = rcOrd.bottom + S(8);
-            if (rcSpd.top < minSpdTop)
-            {
-                int dy = minSpdTop - rcSpd.top;
-                const UINT shiftIds[] = {
-                    IDC_SPEED_SHORT_MODE_CHECK,
-                    IDC_VALUE_RIGHT_ALIGN_CHECK,
-                    IDC_NET_SPEED_WIDTH_STATIC,
-                    IDC_DIGIT_NUMBER_COMBO,
-                    IDC_CHARACTOR_STATIC,
-                    IDC_HORIZONTAL_ARRANGE_CHECK,
-                    IDC_SEPARATE_VALUE_UNIT_CHECK,
-                    IDC_SHOW_TOOL_TIP_CHK,
-                    TXT_MEMORY_DISPLAY_MODE,
-                    IDC_MEMORY_DISPLAY_COMBO,
-                    IDC_ITEM_SPACING_STATIC,
-                    IDC_ITEM_SPACE_EDIT,
-                    IDC_PIXELS_STATIC,
-                    IDC_VERTICAL_MARGIN_STATIC,
-                    IDC_VERTICAL_MARGIN_EDIT,
-                    IDC_PIXELS_STATIC1
-                };
-                for (UINT id : shiftIds)
-                {
-                    if (CWnd* pW = GetDlgItem(id))
-                    {
-                        CRect rc{};
-                        pW->GetWindowRect(&rc); ScreenToClient(&rc);
-                        pW->SetWindowPos(nullptr, rc.left, rc.top + dy, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
-                    }
-                }
-            }
-        }
+        place(hMonLbl, grpInnerL, cy + (ctrlH - lblH) / 2, sharedLblW, lblH);
+        place(hMonCmb, fieldX, cy, fieldW, ctrlH);
+        cy += ctrlH + rowGap;
+
+        HWND hWin11 = hwndOf(IDC_WIN11_SETTINGS_BUTTON);
+        placeBtn(hWin11, grpInnerL, cy, 120, grpInnerW, 24);
+        cy += btnH + rowGap;
+
+        place(hDblLbl, grpInnerL, cy + (ctrlH - lblH) / 2, sharedLblW, lblH);
+        place(hDblCmb, fieldX, cy, fieldW, ctrlH);
+        cy += ctrlH + rowGap;
+
+        int browseW = (std::min)(S(120), (std::max)(S(72), measW(hBrowse) + S(20)));
+        int exeW = (std::max)(S(80), grpInnerR - fieldX - browseW - S(6));
+        place(hExeLbl, grpInnerL, cy + (ctrlH - lblH) / 2, sharedLblW, lblH);
+        place(hExeEdit, fieldX, cy, exeW, ctrlH);
+        place(hBrowse, fieldX + exeW + S(6), cy, browseW, btnH);
+        cy += btnH + grpBotPad;
+
+        place(m_grp_taskbar, leftX, grpTop, totalW, cy - grpTop);
+        y = cy + grpGap;
     }
 
-    AlignTaskbarCombos(this);
-
-    // Ensure "Aparência e Layout" and "Configurações de Unidade" groupboxes enclose shifted rows without clipping lower groups
-    if (pOrdBtn)
+    // ------------------------------------------------------------------
+    // 2. Cor e Fonte (tightly wraps font, swatches, and both opacity sliders)
+    // ------------------------------------------------------------------
     {
-        int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
-        if (dpi <= 0) dpi = 96;
-        auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+        int grpTop = y;
+        int cy = grpTop + grpTopPad;
 
-        auto findContainingGroup = [&](HWND hChild) -> HWND {
-            if (!hChild || !::IsWindow(hChild)) return nullptr;
-            CRect rcC{}; ::GetWindowRect(hChild, &rcC); ScreenToClient(&rcC);
-            for (HWND h = ::GetWindow(m_hWnd, GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
-            {
-                if ((::GetWindowLongW(h, GWL_STYLE) & WS_VISIBLE) == 0) continue;
-                wchar_t cls[32]{}; ::GetClassNameW(h, cls, 32);
-                if (_wcsicmp(cls, L"Button") != 0) continue;
-                if ((::GetWindowLongW(h, GWL_STYLE) & BS_TYPEMASK) != BS_GROUPBOX) continue;
-                CRect rcG{}; ::GetWindowRect(h, &rcG); ScreenToClient(&rcG);
-                if (rcG.left <= rcC.left && rcG.right >= rcC.left && rcG.top <= rcC.top && rcG.bottom >= rcC.top)
-                    return h;
-            }
-            return nullptr;
-        };
+        // Row 1: Fonte: [edit] Tamanho da fonte: [edit] [Escolher Fonte...]
+        HWND hFontLbl  = hwndOf(IDC_FONT_STATIC);
+        HWND hFontEdit = hwndOf(IDC_FONT_NAME_EDIT1);
+        HWND hSizeLbl  = hwndOf(IDC_FONT_SIZE_STATIC);
+        HWND hSizeEdit = hwndOf(IDC_FONT_SIZE_EDIT1);
+        HWND hSetBtn   = hwndOf(IDC_SET_FONT_BUTTON1);
+        int fLblW = measW(hFontLbl) + S(6);
+        int sLblW = measW(hSizeLbl) + S(6);
+        int sEditW = S(50);
+        int setBtnW = (std::min)(S(150), (std::max)(S(84), measW(hSetBtn) + S(22)));
+        int gap = S(6);
+        int editX = grpInnerL + fLblW + gap;
+        int maxEditW = (std::max)(S(72), grpInnerR - editX - gap - sLblW - gap - sEditW - gap - setBtnW);
+        int fEditW = (std::min)(maxEditW, (std::max)(S(90), measW(hFontEdit) + S(20)));
+        int sLblX = editX + fEditW + gap;
+        int sEditX = sLblX + sLblW + gap;
+        int btnX = grpInnerR - setBtnW;
+        if (sEditX + sEditW + gap > btnX)
+            sEditX = btnX - gap - sEditW;
+        if (sLblX + sLblW + gap > sEditX)
+            sLblX = sEditX - gap - sLblW;
 
-        HWND hDispGrp = findContainingGroup(pOrdBtn->GetSafeHwnd());
-        HWND hUnitGrp = findContainingGroup(GetDlgItem(IDC_UNIT_BYTE_RADIO) ? GetDlgItem(IDC_UNIT_BYTE_RADIO)->GetSafeHwnd() : nullptr);
-        if (hDispGrp)
+        place(hFontLbl, grpInnerL, cy + (ctrlH - lblH) / 2, fLblW, lblH);
+        place(hFontEdit, editX, cy, (std::max)(S(60), sLblX - gap - editX), ctrlH);
+        place(hSizeLbl, sLblX, cy + (ctrlH - lblH) / 2, sLblW, lblH);
+        place(hSizeEdit, sEditX, cy, sEditW, ctrlH);
+        place(hSetBtn, btnX, cy, setBtnW, btnH);
+        if (hFontEdit)
         {
-            CRect rcG{}; ::GetWindowRect(hDispGrp, &rcG); ScreenToClient(&rcG);
-            int maxBottom = rcG.top;
-            const UINT bottomIds[] = { IDC_VERTICAL_MARGIN_STATIC, IDC_VERTICAL_MARGIN_EDIT, IDC_PIXELS_STATIC1, IDC_ITEM_SPACE_EDIT };
-            for (UINT id : bottomIds)
-            {
-                if (CWnd* pW = GetDlgItem(id))
-                {
-                    CRect rc{}; pW->GetWindowRect(&rc); ScreenToClient(&rc);
-                    maxBottom = (std::max)(maxBottom, static_cast<int>(rc.bottom));
-                }
-            }
-            int needBottom = maxBottom + S(10);
-            if (needBottom > rcG.bottom)
-            {
-                int dy2 = needBottom - rcG.bottom;
-                int oldBottom = rcG.bottom;
-                ::SetWindowPos(hDispGrp, nullptr, 0, 0, rcG.Width(), rcG.Height() + dy2, SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
-                if (hUnitGrp)
-                {
-                    CRect rcU{}; ::GetWindowRect(hUnitGrp, &rcU); ScreenToClient(&rcU);
-                    ::SetWindowPos(hUnitGrp, nullptr, 0, 0, rcU.Width(), rcU.Height() + dy2, SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
-                }
-                for (HWND h = ::GetWindow(m_hWnd, GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
-                {
-                    if (h == hDispGrp || h == hUnitGrp) continue;
-                    CRect rc{}; ::GetWindowRect(h, &rc); ScreenToClient(&rc);
-                    if (rc.top >= oldBottom - S(2))
-                        ::SetWindowPos(h, nullptr, rc.left, rc.top + dy2, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
-                }
-            }
+            CEdit* pEdit = static_cast<CEdit*>(CWnd::FromHandle(hFontEdit));
+            pEdit->SetSel(0, 0);
+            pEdit->SendMessage(EM_SCROLLCARET, 0, 0);
         }
+        cy += btnH + rowGap + S(2);
+
+        // Row 2 & 3: Cor do texto / Cor de fundo + swatches + checkboxes + Predefinição flush right
+        HWND hTxtLbl = hwndOf(IDC_TXT_COLOR_STATIC);
+        HWND hSw1 = hwndOf(IDC_TEXT_COLOR_STATIC1);
+        HWND hEachChk = hwndOf(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK);
+        HWND hDefBtn = hwndOf(IDC_DEFAULT_STYLE_BUTTON);
+        HWND hBgLbl = hwndOf(IDC_BACK_COLOR_STATIC);
+        HWND hSw2 = hwndOf(IDC_TEXT_COLOR_STATIC2);
+        HWND hTransChk = hwndOf(IDC_BACKGROUND_TRANSPARENT_CHECK);
+
+        int cLblW = (std::max)(measW(hTxtLbl), measW(hBgLbl)) + S(6);
+        int swX = grpInnerL + cLblW + S(6);
+        int chkX = swX + swW + S(10);
+        int defBtnW = (std::min)(S(136), (std::max)(S(82), measW(hDefBtn) + S(22)));
+        int defBtnX = grpInnerR - defBtnW;
+
+        place(hTxtLbl, grpInnerL, cy + (swH - lblH) / 2, cLblW, lblH);
+        place(hSw1, swX, cy, swW, swH);
+        placeChk(hEachChk, chkX, cy + (swH - chkH) / 2, (std::max)(S(80), defBtnX - chkX - S(6)));
+        place(hDefBtn, defBtnX, cy + (swH - btnH) / 2, defBtnW, btnH);
+        cy += (std::max)(swH, btnH) + rowGap;
+
+        place(hBgLbl, grpInnerL, cy + (swH - lblH) / 2, cLblW, lblH);
+        place(hSw2, swX, cy, swW, swH);
+        placeChk(hTransChk, chkX, cy + (swH - chkH) / 2, (std::max)(S(80), grpInnerR - chkX));
+        cy += (std::max)(swH, chkH) + rowGap + S(4);
+
+        // Row 4 & 5: Opacidade do fundo & Opacidade das sobreposições (Barra de tarefas) — right edge strictly inside grpInnerR
+        if (m_lbl_tb_bg_opacity.GetSafeHwnd() && m_slider_tb_bg_opacity.GetSafeHwnd() && m_lbl_tb_bg_opacity_val.GetSafeHwnd()
+            && m_lbl_tb_tip_opacity.GetSafeHwnd() && m_slider_tb_tip_opacity.GetSafeHwnd() && m_lbl_tb_tip_opacity_val.GetSafeHwnd())
+        {
+            int rowH = S(22);
+            int valW = S(42);
+            int bgLblW = measW(m_lbl_tb_bg_opacity.GetSafeHwnd()) + S(8);
+            int tipLblW = measW(m_lbl_tb_tip_opacity.GetSafeHwnd()) + S(8);
+            int sharedOpW = (std::max)(bgLblW, tipLblW);
+            int maxOpLblW = (std::max)(S(120), grpInnerW - S(110) - valW - S(14));
+            if (sharedOpW > maxOpLblW) sharedOpW = maxOpLblW;
+            int sldrX = grpInnerL + sharedOpW + S(8);
+            int sldrW = (std::max)(S(90), grpInnerR - sldrX - valW - S(6));
+
+            m_lbl_tb_bg_opacity.SetWindowPos(nullptr, grpInnerL, cy, sharedOpW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+            m_slider_tb_bg_opacity.SetWindowPos(nullptr, sldrX, cy, sldrW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+            m_lbl_tb_bg_opacity_val.SetWindowPos(nullptr, grpInnerR - valW, cy, valW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+            cy += rowH + S(4);
+
+            m_lbl_tb_tip_opacity.SetWindowPos(nullptr, grpInnerL, cy, sharedOpW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+            m_slider_tb_tip_opacity.SetWindowPos(nullptr, sldrX, cy, sldrW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+            m_lbl_tb_tip_opacity_val.SetWindowPos(nullptr, grpInnerR - valW, cy, valW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+            cy += rowH + grpBotPad;
+        }
+        else
+        {
+            cy += grpBotPad;
+        }
+
+        place(m_grp_color, leftX, grpTop, totalW, cy - grpTop);
+        y = cy + grpGap;
     }
 
-    // Modular single-row font layout: keep full font name unclipped across all 21 languages
-    CWnd* pFontLbl  = GetDlgItem(IDC_FONT_STATIC);
-    CWnd* pEditWnd  = GetDlgItem(IDC_FONT_NAME_EDIT1);
-    CWnd* pSizeLbl  = GetDlgItem(IDC_FONT_SIZE_STATIC);
-    CWnd* pSizeEdit = GetDlgItem(IDC_FONT_SIZE_EDIT1);
-    CWnd* pSetBtn   = GetDlgItem(IDC_SET_FONT_BUTTON1);
-    if (pFontLbl && pEditWnd && pSizeLbl && pSizeEdit && pSetBtn)
+    // ------------------------------------------------------------------
+    // 3. Aparência e Layout (left ~62%) & Configurações de Unidade (right ~38%)
+    // ------------------------------------------------------------------
     {
-        int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
-        if (dpi <= 0) dpi = 96;
-        auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+        int grpTop = y;
+        int colGap = S(10);
+        int rightW = (std::max)(S(168), (std::min)(S(224), totalW * 38 / 100));
+        int leftW = totalW - colGap - rightW;
+        int rightX = leftX + leftW + colGap;
 
-        CRect rcClient{}, rcLbl{}, rcEdit{}, rcSizeLbl{}, rcSizeEdit{}, rcBtn{};
-        GetClientRect(&rcClient);
-        pFontLbl->GetWindowRect(&rcLbl);      ScreenToClient(&rcLbl);
-        pEditWnd->GetWindowRect(&rcEdit);     ScreenToClient(&rcEdit);
-        pSizeLbl->GetWindowRect(&rcSizeLbl);  ScreenToClient(&rcSizeLbl);
-        pSizeEdit->GetWindowRect(&rcSizeEdit); ScreenToClient(&rcSizeEdit);
-        pSetBtn->GetWindowRect(&rcBtn);       ScreenToClient(&rcBtn);
+        int lInL = leftX + innerPadX;
+        int lInR = leftX + leftW - innerPadX;
+        int lInW = lInR - lInL;
 
-        int fontLblW  = DarkMode::MeasureControlTextWidth(pFontLbl->GetSafeHwnd()) + S(4);
-        int editTextW = DarkMode::MeasureControlTextWidth(pEditWnd->GetSafeHwnd()) + S(20);
-        int sizeLblW  = DarkMode::MeasureControlTextWidth(pSizeLbl->GetSafeHwnd()) + S(4);
-        int sizeEditW = (std::max)(S(48), rcSizeEdit.Width());
-        int btnW      = (std::max)(S(76), DarkMode::MeasureControlTextWidth(pSetBtn->GetSafeHwnd()) + S(22));
-        int gap       = S(6);
+        int rInL = rightX + innerPadX;
+        int rInR = rightX + rightW - innerPadX;
+        int rInW = rInR - rInL;
 
-        // Right limit stays cleanly inside the font group box (or client right edge)
-        int rightLimit = rcClient.right - S(16);
-        if (rcBtn.right > rightLimit - S(4))
-            rightLimit = rcBtn.right;
-
-        int editX = rcLbl.left + fontLblW + gap;
-        int fixedTailW = gap + sizeLblW + gap + sizeEditW + gap + btnW;
-        int maxEditW = (std::max)(S(90), rightLimit - editX - fixedTailW);
-        int editW = (std::min)(maxEditW, (std::max)(S(120), editTextW));
-
-        int sizeLblX  = editX + editW + gap;
-        int sizeEditX = sizeLblX + sizeLblW + gap;
-        int btnX      = sizeEditX + sizeEditW + gap;
-
-        pFontLbl->SetWindowPos(nullptr, rcLbl.left, rcLbl.top, fontLblW, rcLbl.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-        pEditWnd->SetWindowPos(nullptr, editX, rcEdit.top, editW, rcEdit.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-        pSizeLbl->SetWindowPos(nullptr, sizeLblX, rcSizeLbl.top, sizeLblW, rcSizeLbl.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-        pSizeEdit->SetWindowPos(nullptr, sizeEditX, rcSizeEdit.top, sizeEditW, rcSizeEdit.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-        pSetBtn->SetWindowPos(nullptr, btnX, rcBtn.top, btnW, rcBtn.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-
-        CEdit* pEdit = static_cast<CEdit*>(pEditWnd);
-        pEdit->SetSel(0, 0);
-        pEdit->SendMessage(EM_SCROLLCARET, 0, 0);
-    }
-    // Enforce exact color swatch size (44x21 at 96 DPI, matching Widget tab) and flush aligned columns without clipping
-    {
-        int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
-        if (dpi <= 0) dpi = 96;
-        auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
-        CWnd* pTxtLbl = GetDlgItem(IDC_TXT_COLOR_STATIC);
-        CWnd* pSw1 = GetDlgItem(IDC_TEXT_COLOR_STATIC1);
-        CWnd* pEachChk = GetDlgItem(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK);
-        CWnd* pBgLbl = GetDlgItem(IDC_BACK_COLOR_STATIC);
-        CWnd* pSw2 = GetDlgItem(IDC_TEXT_COLOR_STATIC2);
-        CWnd* pTransChk = GetDlgItem(IDC_BACKGROUND_TRANSPARENT_CHECK);
-        CWnd* pSw3 = GetDlgItem(IDC_TEXT_COLOR_STATIC3);
-        int swW = S(44);
-        int swH = S(21);
-        if (pTxtLbl && pSw1 && pBgLbl && pSw2)
+        // Left column: Aparência e Layout
+        int ly = grpTop + grpTopPad;
+        HWND hOrdBtn = hwndOf(IDC_SET_ORDER_BUTTON);
+        if (hOrdBtn)
         {
-            CRect rcT{}, rcS1{}, rcB{}, rcS2{};
-            pTxtLbl->GetWindowRect(&rcT); pBgLbl->GetWindowRect(&rcB);
-            pSw1->GetWindowRect(&rcS1);   pSw2->GetWindowRect(&rcS2);
-            ScreenToClient(&rcT); ScreenToClient(&rcB);
-            ScreenToClient(&rcS1); ScreenToClient(&rcS2);
-            int txtLblW = DarkMode::MeasureControlTextWidth(pTxtLbl->GetSafeHwnd()) + S(4);
-            int bgLblW = DarkMode::MeasureControlTextWidth(pBgLbl->GetSafeHwnd()) + S(4);
-            int swX = (std::max)(rcT.left + txtLblW, rcB.left + bgLblW) + S(8);
-            pTxtLbl->SetWindowPos(nullptr, rcT.left, rcT.top, txtLblW, rcT.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-            pBgLbl->SetWindowPos(nullptr, rcB.left, rcB.top, bgLblW, rcB.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-            pSw1->SetWindowPos(nullptr, swX, rcS1.top, swW, swH, SWP_NOZORDER | SWP_NOACTIVATE);
-            pSw2->SetWindowPos(nullptr, swX, rcS2.top, swW, swH, SWP_NOZORDER | SWP_NOACTIVATE);
-            if (pEachChk)
-            {
-                CRect rcChk{};
-                pEachChk->GetWindowRect(&rcChk); ScreenToClient(&rcChk);
-                int chkW = DarkMode::MeasureControlTextWidth(pEachChk->GetSafeHwnd()) + S(24);
-                pEachChk->SetWindowPos(nullptr, swX + swW + S(10), rcChk.top, chkW, rcChk.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-            }
-            if (pTransChk)
-            {
-                CRect rcChk{};
-                pTransChk->GetWindowRect(&rcChk); ScreenToClient(&rcChk);
-                int chkW = DarkMode::MeasureControlTextWidth(pTransChk->GetSafeHwnd()) + S(24);
-                pTransChk->SetWindowPos(nullptr, swX + swW + S(10), rcChk.top, chkW, rcChk.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-            }
-            // Stack both Taskbar opacity sliders cleanly below "Cor de fundo:" inside "Cor e Fonte" (matching Widget tab)
-            if (m_sep_tb_bg_opacity.GetSafeHwnd())
-                m_sep_tb_bg_opacity.ShowWindow(SW_HIDE);
-            if (m_lbl_tb_bg_opacity.GetSafeHwnd() && m_slider_tb_bg_opacity.GetSafeHwnd() && m_lbl_tb_bg_opacity_val.GetSafeHwnd()
-                && m_lbl_tb_tip_opacity.GetSafeHwnd() && m_slider_tb_tip_opacity.GetSafeHwnd() && m_lbl_tb_tip_opacity_val.GetSafeHwnd())
-            {
-                HWND hColorGrp = nullptr;
-                for (HWND h = ::GetWindow(m_hWnd, GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
-                {
-                    if ((::GetWindowLongW(h, GWL_STYLE) & WS_VISIBLE) == 0) continue;
-                    wchar_t cls[32]{}; ::GetClassNameW(h, cls, 32);
-                    if (_wcsicmp(cls, L"Button") != 0) continue;
-                    if ((::GetWindowLongW(h, GWL_STYLE) & BS_TYPEMASK) != BS_GROUPBOX) continue;
-                    CRect rcG{}; ::GetWindowRect(h, &rcG); ScreenToClient(&rcG);
-                    if (rcG.left <= rcB.left && rcG.right >= rcB.left && rcG.top <= rcB.top && rcG.bottom >= rcB.top)
-                    {
-                        hColorGrp = h;
-                        break;
-                    }
-                }
-                int leftX = rcB.left;
-                int rightEdge = rcS2.right + S(320);
-                if (CWnd* pDefBtn = GetDlgItem(IDC_DEFAULT_STYLE_BUTTON))
-                {
-                    CRect rcDef{};
-                    pDefBtn->GetWindowRect(&rcDef); ScreenToClient(&rcDef);
-                    rightEdge = rcDef.right;
-                }
-                else if (hColorGrp)
-                {
-                    CRect rcCG{}; ::GetWindowRect(hColorGrp, &rcCG); ScreenToClient(&rcCG);
-                    rightEdge = rcCG.right - S(12);
-                }
-                int bgRowBot = rcS2.top + swH;
-                if (pTransChk)
-                {
-                    CRect rcChk{}; pTransChk->GetWindowRect(&rcChk); ScreenToClient(&rcChk);
-                    bgRowBot = (std::max)(bgRowBot, static_cast<int>(rcChk.bottom));
-                }
-                int row1Y = bgRowBot + S(10);
-                int row2Y = row1Y + S(26);
-                int rowH = S(22);
-                int valW = S(42);
-                int availW = (std::max)(S(160), rightEdge - leftX);
-                int bgLblW = DarkMode::MeasureControlTextWidth(m_lbl_tb_bg_opacity.GetSafeHwnd()) + S(8);
-                int tipLblW = DarkMode::MeasureControlTextWidth(m_lbl_tb_tip_opacity.GetSafeHwnd()) + S(8);
-                int sharedLblW = (std::max)(bgLblW, tipLblW);
-                int maxLblW = (std::max)(S(120), availW - S(100) - valW - S(12));
-                if (sharedLblW > maxLblW) sharedLblW = maxLblW;
-                int sldrX = leftX + sharedLblW + S(8);
-                int sldrW = (std::max)(S(80), rightEdge - sldrX - valW - S(6));
-
-                m_lbl_tb_bg_opacity.SetWindowPos(nullptr, leftX, row1Y, sharedLblW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
-                m_slider_tb_bg_opacity.SetWindowPos(nullptr, sldrX, row1Y, sldrW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
-                m_lbl_tb_bg_opacity_val.SetWindowPos(nullptr, sldrX + sldrW + S(6), row1Y, valW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
-                m_lbl_tb_tip_opacity.SetWindowPos(nullptr, leftX, row2Y, sharedLblW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
-                m_slider_tb_tip_opacity.SetWindowPos(nullptr, sldrX, row2Y, sldrW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
-                m_lbl_tb_tip_opacity_val.SetWindowPos(nullptr, sldrX + sldrW + S(6), row2Y, valW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
-
-                if (hColorGrp)
-                {
-                    CRect rcCG{}; ::GetWindowRect(hColorGrp, &rcCG); ScreenToClient(&rcCG);
-                    int needBottom = row2Y + rowH + S(12);
-                    if (needBottom > rcCG.bottom)
-                    {
-                        int dy = needBottom - rcCG.bottom;
-                        int oldBottom = rcCG.bottom;
-                        ::SetWindowPos(hColorGrp, nullptr, 0, 0, rcCG.Width(), rcCG.Height() + dy, SWP_NOZORDER | SWP_NOMOVE | SWP_NOACTIVATE);
-                        HWND hBgLbl = m_lbl_tb_bg_opacity.GetSafeHwnd();
-                        HWND hBgSld = m_slider_tb_bg_opacity.GetSafeHwnd();
-                        HWND hBgVal = m_lbl_tb_bg_opacity_val.GetSafeHwnd();
-                        HWND hTipLbl = m_lbl_tb_tip_opacity.GetSafeHwnd();
-                        HWND hTipSld = m_slider_tb_tip_opacity.GetSafeHwnd();
-                        HWND hTipVal = m_lbl_tb_tip_opacity_val.GetSafeHwnd();
-                        HWND hSep = m_sep_tb_bg_opacity.GetSafeHwnd();
-                        for (HWND h = ::GetWindow(m_hWnd, GW_CHILD); h != nullptr; h = ::GetWindow(h, GW_HWNDNEXT))
-                        {
-                            if (h == hColorGrp || h == hBgLbl || h == hBgSld || h == hBgVal
-                                || h == hTipLbl || h == hTipSld || h == hTipVal || h == hSep)
-                                continue;
-                            CRect rc{}; ::GetWindowRect(h, &rc); ScreenToClient(&rc);
-                            if (rc.top >= oldBottom - S(2))
-                                ::SetWindowPos(h, nullptr, rc.left, rc.top + dy, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
-                        }
-                    }
-                }
-            }
+            CString targetLbl = LocalizedExtras::StripQuotedScope(LocalizedExtras::GetMetricOptionsMenuLabel(false)) + L"...";
+            CString curLbl;
+            CWnd::FromHandle(hOrdBtn)->GetWindowTextW(curLbl);
+            if (curLbl != targetLbl)
+                CWnd::FromHandle(hOrdBtn)->SetWindowTextW(targetLbl);
+            placeBtn(hOrdBtn, lInL, ly, 120, lInW, 42);
+            ly += btnH + rowGap;
         }
-        if (pSw3)
+
+        placeChk(hwndOf(IDC_SPEED_SHORT_MODE_CHECK), lInL, ly, lInW); ly += chkH + S(2);
+        placeChk(hwndOf(IDC_VALUE_RIGHT_ALIGN_CHECK), lInL, ly, lInW); ly += chkH + rowGap;
+
+        // Largura dos dados de velocidade: [combo] caracteres
         {
-            CRect rcS3{};
-            pSw3->GetWindowRect(&rcS3); ScreenToClient(&rcS3);
-            pSw3->SetWindowPos(nullptr, rcS3.left, rcS3.top, swW, swH, SWP_NOZORDER | SWP_NOACTIVATE);
+            HWND hWLbl = hwndOf(IDC_NET_SPEED_WIDTH_STATIC);
+            HWND hWCmb = hwndOf(IDC_DIGIT_NUMBER_COMBO);
+            HWND hCLbl = hwndOf(IDC_CHARACTOR_STATIC);
+            int cmbW = S(48);
+            int charW = measW(hCLbl) + S(4);
+            int wLblW = (std::min)(lInW - cmbW - charW - S(12), measW(hWLbl) + S(4));
+            if (wLblW < S(60)) wLblW = S(60);
+            int cx = lInL;
+            place(hWLbl, cx, ly + (ctrlH - lblH) / 2, wLblW, lblH); cx += wLblW + S(6);
+            place(hWCmb, cx, ly, cmbW, ctrlH); cx += cmbW + S(6);
+            place(hCLbl, cx, ly + (ctrlH - lblH) / 2, (std::max)(S(30), lInR - cx), lblH);
+            ly += ctrlH + rowGap;
         }
+
+        placeChk(hwndOf(IDC_HORIZONTAL_ARRANGE_CHECK), lInL, ly, lInW); ly += chkH + S(2);
+        placeChk(hwndOf(IDC_SEPARATE_VALUE_UNIT_CHECK), lInL, ly, lInW); ly += chkH + S(2);
+        placeChk(hwndOf(IDC_SHOW_TOOL_TIP_CHK), lInL, ly, lInW); ly += chkH + rowGap;
+
+        // Modo de exibição de memória: [combo]
+        {
+            HWND hMemLbl = hwndOf(TXT_MEMORY_DISPLAY_MODE);
+            HWND hMemCmb = hwndOf(IDC_MEMORY_DISPLAY_COMBO);
+            int lblW = measW(hMemLbl) + S(6);
+            int maxLbl = lInW * 55 / 100;
+            if (lblW > maxLbl) lblW = maxLbl;
+            int cmbX = lInL + lblW + S(6);
+            int cmbW = (std::max)(S(88), lInR - cmbX);
+            place(hMemLbl, lInL, ly + (ctrlH - lblH) / 2, lblW, lblH);
+            place(hMemCmb, cmbX, ly, cmbW, ctrlH);
+            ly += ctrlH + rowGap;
+        }
+
+        // Espaçamento entre itens & Margem vertical (shared label width)
+        {
+            HWND hSpLbl = hwndOf(IDC_ITEM_SPACING_STATIC);
+            HWND hSpEdit = hwndOf(IDC_ITEM_SPACE_EDIT);
+            HWND hPx0 = hwndOf(IDC_PIXELS_STATIC);
+            HWND hVmLbl = hwndOf(IDC_VERTICAL_MARGIN_STATIC);
+            HWND hVmEdit = hwndOf(IDC_VERTICAL_MARGIN_EDIT);
+            HWND hPx1 = hwndOf(IDC_PIXELS_STATIC1);
+            int editW = S(48);
+            int pxW = (std::max)(measW(hPx0), measW(hPx1)) + S(6);
+            int maxLblW = (std::max)(S(60), lInW - editW - pxW - S(12));
+            int sharedW = (std::min)(maxLblW, (std::max)(measW(hSpLbl), measW(hVmLbl)) + S(6));
+            int eX = lInL + sharedW + S(6);
+            int pX = eX + editW + S(6);
+
+            place(hSpLbl, lInL, ly + (ctrlH - lblH) / 2, sharedW, lblH);
+            place(hSpEdit, eX, ly, editW, ctrlH);
+            place(hPx0, pX, ly + (ctrlH - lblH) / 2, (std::max)(S(28), lInR - pX), lblH);
+            ly += ctrlH + rowGap;
+
+            place(hVmLbl, lInL, ly + (ctrlH - lblH) / 2, sharedW, lblH);
+            place(hVmEdit, eX, ly, editW, ctrlH);
+            place(hPx1, pX, ly + (ctrlH - lblH) / 2, (std::max)(S(28), lInR - pX), lblH);
+            ly += ctrlH + grpBotPad;
+        }
+
+        // Right column: Configurações de Unidade
+        int ry = grpTop + grpTopPad;
+        if (m_lbl_netspeed_unit)
+        {
+            place(m_lbl_netspeed_unit, rInL, ry, rInW, lblH);
+            ry += lblH + S(4);
+        }
+        placeChk(hwndOf(IDC_UNIT_BYTE_RADIO), rInL + S(2), ry, rInW - S(2)); ry += chkH + S(2);
+        placeChk(hwndOf(IDC_UNIT_BIT_RADIO), rInL + S(2), ry, rInW - S(2)); ry += chkH + rowGap;
+
+        if (m_lbl_unit_selection)
+        {
+            place(m_lbl_unit_selection, rInL, ry, rInW, lblH);
+            ry += lblH + S(4);
+        }
+        place(hwndOf(IDC_UNIT_COMBO), rInL, ry, rInW, ctrlH); ry += ctrlH + rowGap;
+
+        placeChk(hwndOf(IDC_HIDE_UNIT_CHECK), rInL, ry, rInW); ry += chkH + S(4);
+        placeChk(hwndOf(IDC_HIDE_PERCENTAGE_CHECK), rInL, ry, rInW); ry += chkH + grpBotPad;
+
+        int sharedBottom = (std::max)(ly, ry);
+        place(m_grp_display, leftX, grpTop, leftW, sharedBottom - grpTop);
+        place(m_grp_unit, rightX, grpTop, rightW, sharedBottom - grpTop);
+        y = sharedBottom + grpGap;
     }
 
-    // Keep single unified "Opções de Métricas..." button with IDI_ITEM icon (legacy second button is hidden above)
+    // ------------------------------------------------------------------
+    // 4. Gráfico de Uso de Recursos (strictly below Aparência e Layout — zero overlap!)
+    // ------------------------------------------------------------------
+    {
+        int grpTop = y;
+        int cy = grpTop + grpTopPad;
+
+        HWND hShowG = hwndOf(IDC_SHOW_STATUS_BAR_CHECK);
+        HWND hDash = hwndOf(IDC_SHOW_DASHED_BOX);
+        int wShowG = (std::min)(grpInnerW, measW(hShowG) + S(26));
+        int wDash = (std::min)(grpInnerW, measW(hDash) + S(26));
+        place(hShowG, grpInnerL, cy, wShowG, chkH);
+        if (wShowG + S(16) + wDash <= grpInnerW)
+        {
+            place(hDash, grpInnerL + wShowG + S(16), cy, wDash, chkH);
+            cy += chkH + S(2);
+        }
+        else
+        {
+            cy += chkH + S(2);
+            place(hDash, grpInnerL, cy, wDash, chkH);
+            cy += chkH + S(2);
+        }
+
+        placeChk(hwndOf(IDC_SHOW_NET_SPEED_FIGURE_CHECK), grpInnerL, cy, grpInnerW);
+        cy += chkH + rowGap;
+
+        // Valor máximo do gráfico de velocidade: [edit] [combo MB]
+        {
+            HWND hMaxLbl = hwndOf(IDC_NET_SPEED_MAX_VALUE_STATIC);
+            HWND hMaxEdit = hwndOf(IDC_NET_SPEED_FIGURE_MAX_VALUE_EDIT);
+            HWND hMaxUnit = hwndOf(IDC_NET_SPEED_FIGURE_MAX_VALUE_UNIT_COMBO);
+            int editW = S(56);
+            int unitW = S(62);
+            int maxLblW = (std::min)(grpInnerW - editW - unitW - S(16), measW(hMaxLbl) + S(6));
+            if (maxLblW < S(80)) maxLblW = S(80);
+            int cx = grpInnerL;
+            place(hMaxLbl, cx, cy + (ctrlH - lblH) / 2, maxLblW, lblH); cx += maxLblW + S(6);
+            place(hMaxEdit, cx, cy, editW, ctrlH); cx += editW + S(6);
+            place(hMaxUnit, cx, cy, unitW, ctrlH);
+            cy += ctrlH + rowGap;
+        }
+
+        // Cor do gráfico: [swatch] [x] Seguir cor do tema do Windows
+        {
+            HWND hClrLbl = hwndOf(IDC_USAGE_GRAPH_COLOR_STATIC);
+            HWND hSw3 = hwndOf(IDC_TEXT_COLOR_STATIC3);
+            HWND hFollow = hwndOf(IDC_USAGE_GRAPH_FOLLOW_SYSTEM_CHECK);
+            int lblW = (std::min)(grpInnerW / 2, measW(hClrLbl) + S(6));
+            int cx = grpInnerL;
+            place(hClrLbl, cx, cy + (swH - lblH) / 2, lblW, lblH); cx += lblW + S(6);
+            place(hSw3, cx, cy, swW, swH); cx += swW + S(12);
+            placeChk(hFollow, cx, cy + (swH - chkH) / 2, (std::max)(S(80), grpInnerR - cx));
+            cy += (std::max)(swH, chkH) + rowGap;
+        }
+
+        // Modo de exibição de gráfico: (o) Barras  ( ) Contínuo
+        {
+            HWND hModeLbl = hwndOf(IDC_GRAPH_DISPLAY_MODE_STATIC);
+            HWND hBar = hwndOf(IDC_CM_GRAPH_BAR_RADIO);
+            HWND hPlot = hwndOf(IDC_CM_GRAPH_PLOT_RADIO);
+            int lblW = measW(hModeLbl) + S(6);
+            int wBar = measW(hBar) + S(26);
+            int wPlot = measW(hPlot) + S(26);
+            int cx = grpInnerL;
+            place(hModeLbl, cx, cy + (chkH - lblH) / 2, lblW, lblH); cx += lblW + S(10);
+            if (cx + wBar + S(12) + wPlot <= grpInnerR)
+            {
+                place(hBar, cx, cy, wBar, chkH); cx += wBar + S(12);
+                place(hPlot, cx, cy, wPlot, chkH);
+            }
+            else
+            {
+                place(hBar, cx, cy, (std::min)(wBar, grpInnerR - cx), chkH);
+                cy += chkH + S(2);
+                place(hPlot, cx, cy, (std::min)(wPlot, grpInnerR - cx), chkH);
+            }
+            cy += chkH + grpBotPad;
+        }
+
+        place(m_grp_graph, leftX, grpTop, totalW, cy - grpTop);
+        y = cy + grpGap;
+    }
+
+    // ------------------------------------------------------------------
+    // 5. Configurações de Renderização (wrapped note + color emoji)
+    // ------------------------------------------------------------------
+    {
+        int grpTop = y;
+        int cy = grpTop + grpTopPad;
+
+        HWND hGdi = hwndOf(IDC_GDI_RADIO);
+        HWND hD2d = hwndOf(IDC_D2D_RADIO);
+        int wGdi = (std::max)(S(58), measW(hGdi) + S(26));
+        int wD2d = (std::max)(S(82), measW(hD2d) + S(26));
+        place(hGdi, grpInnerL, cy, wGdi, chkH);
+        place(hD2d, grpInnerL + wGdi + S(16), cy, wD2d, chkH);
+        cy += chkH + S(4);
+
+        if (m_lbl_render_note && ::IsWindow(m_lbl_render_note))
+        {
+            CString noteTxt;
+            CWnd::FromHandle(m_lbl_render_note)->GetWindowTextW(noteTxt);
+            int noteH = S(36);
+            if (HDC hdc = ::GetDC(m_hWnd))
+            {
+                HFONT hF = reinterpret_cast<HFONT>(::SendMessageW(m_lbl_render_note, WM_GETFONT, 0, 0));
+                HGDIOBJ oldF = hF ? ::SelectObject(hdc, hF) : nullptr;
+                RECT rcM{ 0, 0, grpInnerW, 0 };
+                ::DrawTextW(hdc, noteTxt, noteTxt.GetLength(), &rcM, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+                if (oldF) ::SelectObject(hdc, oldF);
+                ::ReleaseDC(m_hWnd, hdc);
+                noteH = (std::max)(S(20), static_cast<int>(rcM.bottom - rcM.top) + S(4));
+            }
+            place(m_lbl_render_note, grpInnerL, cy, grpInnerW, noteH);
+            cy += noteH + rowGap;
+        }
+
+        placeChk(hwndOf(IDC_ENABLE_COLOR_EMOJI_CHECK), grpInnerL, cy, grpInnerW);
+        cy += chkH + grpBotPad;
+
+        place(m_grp_render, leftX, grpTop, totalW, cy - grpTop);
+        y = cy;
+    }
+
+    m_desired_height = y + m_last_pos + S(12);
+    Invalidate(FALSE);
 }
 
 bool CTaskBarSettingsDlg::InitializeControls()
@@ -909,7 +1126,6 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
     CheckDlgButton(IDC_ENABLE_COLOR_EMOJI_CHECK, m_data.enable_colorful_emoji);
 
     EnableControl();
-    AlignTaskbarCombos(this);
     PostResizeLayout();
 
     return TRUE;  // return TRUE unless you set the focus to a control
@@ -1374,6 +1590,13 @@ void CTaskBarSettingsDlg::OnBnClickedBackgroundTransparentCheck()
     // TODO: Add control notification handler code here
     bool checked = (m_background_transparent_chk.GetCheck() != 0);
     m_data.SetTaskabrTransparent(checked);
+    // Avoid click-through GDI LWA_COLORKEY when enabling transparency: auto-select Direct2D when supported
+    if (checked && m_data.disable_d2d && CTaskBarDlgDrawCommonSupport::CheckSupport())
+    {
+        m_data.disable_d2d = false;
+        CheckRadioButton(IDC_GDI_RADIO, IDC_D2D_RADIO, IDC_D2D_RADIO);
+        EnableDlgCtrl(IDC_ENABLE_COLOR_EMOJI_CHECK, TRUE);
+    }
     m_style_modified = true;
     EnableControl();
 }
@@ -1686,7 +1909,6 @@ void CTaskBarSettingsDlg::RefreshComboTexts()
     }
     if (CWnd* pOrdBtn = GetDlgItem(IDC_SET_ORDER_BUTTON))
         pOrdBtn->SetWindowTextW(LocalizedExtras::StripQuotedScope(LocalizedExtras::GetMetricOptionsMenuLabel(false)) + L"...");
-    AlignTaskbarCombos(this);
     PostResizeLayout();
 }
 
@@ -1746,6 +1968,7 @@ void CTaskBarSettingsDlg::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScroll
         wchar_t b[16]{};
         swprintf_s(b, L"%d%%", pct);
         m_lbl_tb_tip_opacity_val.SetWindowTextW(b);
+        m_lbl_tb_tip_opacity_val.RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
         theApp.m_taskbar_data.tooltip_opacity = pct;
         m_data.tooltip_opacity = pct;
         if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
@@ -1762,6 +1985,7 @@ void CTaskBarSettingsDlg::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScroll
         wchar_t b[16]{};
         swprintf_s(b, L"%d%%", bgPct);
         m_lbl_tb_bg_opacity_val.SetWindowTextW(b);
+        m_lbl_tb_bg_opacity_val.RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
         // Auto-turn off Transparent (for >0%) and auto-enable Direct2D (for <100%) so the slider always works visibly for any color
         if (m_data.IsTaskbarTransparent() && bgPct > 0)
         {

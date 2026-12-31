@@ -261,42 +261,7 @@ BOOL CHistoryTrafficListDlg::OnInitDialog()
     //Show list data
     ShowListData();
 
-    // Auto-size toolbar labels so "Tipo de visualização:" never clips across the 21 languages
-    {
-        auto S = [&](int v) { return theApp.DPI(v); };
-        HWND hTypeLbl = ::GetWindow(m_view_type_combo.GetSafeHwnd(), GW_HWNDPREV);
-        HWND hScaleLbl = ::GetWindow(m_view_scale_combo.GetSafeHwnd(), GW_HWNDPREV);
-        if (hTypeLbl && hScaleLbl)
-        {
-            CRect rcT{}, rcTC{}, rcS{}, rcSC{}, rcList{};
-            ::GetWindowRect(hTypeLbl, &rcT); ScreenToClient(&rcT);
-            m_view_type_combo.GetWindowRect(&rcTC); ScreenToClient(&rcTC);
-            ::GetWindowRect(hScaleLbl, &rcS); ScreenToClient(&rcS);
-            m_view_scale_combo.GetWindowRect(&rcSC); ScreenToClient(&rcSC);
-            m_history_list.GetWindowRect(&rcList); ScreenToClient(&rcList);
-
-            int wTypeLbl = DarkMode::MeasureControlTextWidth(hTypeLbl) + S(6);
-            int wScaleLbl = DarkMode::MeasureControlTextWidth(hScaleLbl) + S(6);
-            int typeComboW = rcTC.Width();
-            int scaleComboW = rcSC.Width();
-            int gap = S(6);
-            int groupGap = S(14);
-            int x = rcT.left;
-            ::SetWindowPos(hTypeLbl, nullptr, x, rcT.top, wTypeLbl, rcT.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-            x += wTypeLbl + gap;
-            int maxLeftComboX = rcList.right - (wScaleLbl + gap + scaleComboW + groupGap);
-            if (x + typeComboW > maxLeftComboX && maxLeftComboX - x >= S(76))
-                typeComboW = maxLeftComboX - x;
-            m_view_type_combo.SetWindowPos(nullptr, x, rcTC.top, typeComboW, rcTC.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-            x += typeComboW + groupGap;
-            ::SetWindowPos(hScaleLbl, nullptr, x, rcS.top, wScaleLbl, rcS.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-            x += wScaleLbl + gap;
-            int availScaleW = rcList.right - x;
-            if (availScaleW >= S(80))
-                scaleComboW = (std::min)(scaleComboW, availScaleW);
-            m_view_scale_combo.SetWindowPos(nullptr, x, rcSC.top, scaleComboW, rcSC.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-        }
-    }
+    LayoutToolbar();
 
     CCommon::LoadMenuResource(m_menu, IDR_HISTORY_TRAFFIC_MENU);
 
@@ -362,6 +327,48 @@ void CHistoryTrafficListDlg::OnUseLogScale()
 }
 
 
+void CHistoryTrafficListDlg::LayoutToolbar()
+{
+    if (!::IsWindow(m_hWnd) || !::IsWindow(m_view_type_combo.GetSafeHwnd()) || !::IsWindow(m_view_scale_combo.GetSafeHwnd())
+        || !::IsWindow(m_history_list.GetSafeHwnd()))
+        return;
+    HWND hTypeLbl = ::GetWindow(m_view_type_combo.GetSafeHwnd(), GW_HWNDPREV);
+    HWND hScaleLbl = ::GetWindow(m_view_scale_combo.GetSafeHwnd(), GW_HWNDPREV);
+    if (!hTypeLbl || !hScaleLbl)
+        return;
+
+    auto S = [&](int v) { return theApp.DPI(v); };
+    CRect rcT{}, rcTC{}, rcS{}, rcSC{}, rcList{};
+    ::GetWindowRect(hTypeLbl, &rcT); ScreenToClient(&rcT);
+    m_view_type_combo.GetWindowRect(&rcTC); ScreenToClient(&rcTC);
+    ::GetWindowRect(hScaleLbl, &rcS); ScreenToClient(&rcS);
+    m_view_scale_combo.GetWindowRect(&rcSC); ScreenToClient(&rcSC);
+    m_history_list.GetWindowRect(&rcList); ScreenToClient(&rcList);
+
+    int wTypeLbl = DarkMode::MeasureControlTextWidth(hTypeLbl) + S(8);
+    int wScaleLbl = DarkMode::MeasureControlTextWidth(hScaleLbl) + S(8);
+    int gap = S(6);
+    int groupGap = S(14);
+    int availCombos = rcList.right - rcList.left - wTypeLbl - wScaleLbl - 2 * gap - groupGap;
+    int typeComboW = (std::max)(S(80), (std::min)(S(120), availCombos * 40 / 100));
+    int scaleComboW = (std::max)(S(90), availCombos - typeComboW);
+    if (scaleComboW > S(170)) scaleComboW = S(170);
+
+    int x = rcList.left;
+    ::SetWindowPos(hTypeLbl, nullptr, x, rcT.top, wTypeLbl, rcT.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+    x += wTypeLbl + gap;
+    m_view_type_combo.SetWindowPos(nullptr, x, rcTC.top, typeComboW, rcTC.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+    x += typeComboW + groupGap;
+    ::SetWindowPos(hScaleLbl, nullptr, x, rcS.top, wScaleLbl, rcS.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+    x += wScaleLbl + gap;
+    int remain = rcList.right - x;
+    if (remain >= S(80))
+        scaleComboW = (std::min)(scaleComboW, remain);
+    m_view_scale_combo.SetWindowPos(nullptr, x, rcSC.top, scaleComboW, rcSC.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+    ::InvalidateRect(hTypeLbl, nullptr, TRUE);
+    ::InvalidateRect(hScaleLbl, nullptr, TRUE);
+}
+
 void CHistoryTrafficListDlg::OnSize(UINT nType, int cx, int cy)
 {
     CTabDlg::OnSize(nType, cx, cy);
@@ -369,6 +376,7 @@ void CHistoryTrafficListDlg::OnSize(UINT nType, int cx, int cy)
     // TODO: Add message handler code here
     if (nType != SIZE_MINIMIZED)
     {
+        LayoutToolbar();
         std::vector<int> widths;
         if(CalculateColumeWidth(widths))
         {

@@ -1870,6 +1870,7 @@ void CMainWndSettingsDlg::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScroll
         wchar_t pctBuf[16]{};
         swprintf_s(pctBuf, L"%d%%", pct);
         m_lbl_opacity_val.SetWindowTextW(pctBuf);
+        m_lbl_opacity_val.RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
         if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
             pMain->SetOpacityLive(pct, nSBCode != TB_THUMBTRACK);
     }
@@ -1879,6 +1880,7 @@ void CMainWndSettingsDlg::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScroll
         wchar_t tipPctBuf[16]{};
         swprintf_s(tipPctBuf, L"%d%%", tipPct);
         m_lbl_tip_opacity_val.SetWindowTextW(tipPctBuf);
+        m_lbl_tip_opacity_val.RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
         if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
             pMain->SetWidgetTooltipOpacityLive(tipPct, nSBCode != TB_THUMBTRACK);
     }

@@ -341,8 +341,8 @@ void CMetricsMonitorApp::LoadConfig()
     if (CTaskBarDlgDrawCommonSupport::CheckSupport())
     {
         m_taskbar_data.disable_d2d = ini.GetBool(L"task_bar", L"disable_d2d", true);
-        // Ensure saved background translucency (< 100%) renders via Direct2D alpha immediately on startup
-        if (m_taskbar_data.back_opacity < 100 && !m_taskbar_data.auto_set_background_color)
+        // Ensure transparent taskbar and background translucency (< 100%) use Direct2D alpha so the entire rect captures clicks (never click-through LWA_COLORKEY)
+        if ((m_taskbar_data.back_opacity < 100 || m_taskbar_data.IsTaskbarTransparent()) && !m_taskbar_data.auto_set_background_color)
             m_taskbar_data.disable_d2d = false;
     }
     else

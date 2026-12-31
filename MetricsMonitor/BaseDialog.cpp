@@ -791,7 +791,8 @@ HBRUSH CBaseDialog::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
 
 BOOL CBaseDialog::PreTranslateMessage(MSG* pMsg)
 {
-    if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN)
+    if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN
+        && (pMsg->hwnd == m_hWnd || ::IsChild(m_hWnd, pMsg->hwnd)))
     {
         // Pressing Enter on any focused checkbox or radio toggles it instead of dismissing the dialog
         if (HWND hFocus = ::GetFocus())

@@ -2034,7 +2034,10 @@ namespace UnifiedMetricsDlg
         DarkMode::AllowDarkModeForWnd(st.hWnd);
         DarkMode::ApplyDarkTitleBar(st.hWnd);
         if (HICON hIcon = theApp.GetMenuIcon(isDesktop ? IDI_MAIN_WINDOW : IDI_TASKBAR_WINDOW))
+        {
             ::SendMessageW(st.hWnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(hIcon));
+            ::SendMessageW(st.hWnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(hIcon));
+        }
 
         // Measure exact client width & tips height in active language (zero clipping across all 21 languages)
         int reqClientW = MeasureRequiredClientWidth(st, dpi);

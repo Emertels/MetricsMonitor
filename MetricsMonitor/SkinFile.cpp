@@ -745,6 +745,7 @@ namespace
                 return;
             lf.lfHeight = newH;
             lf.lfWidth = 0;
+            lf.lfQuality = CLEARTYPE_QUALITY;
             if (fitFont.CreateFontIndirectW(&lf))
             {
                 origFont = cur;

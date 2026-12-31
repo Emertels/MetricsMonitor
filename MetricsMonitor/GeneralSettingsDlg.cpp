@@ -202,6 +202,30 @@ namespace
         DarkMode::AlignLabelAndCombo(pDlg, IDC_SELECT_HDD_STATIC, IDC_SELECT_HARD_DISK_COMBO, dpi, 70);
         DarkMode::AlignLabelAndCombo(pDlg, IDC_SELECT_CPU_STATIC, IDC_SELECT_CPU_COMBO, dpi, 90);
         DarkMode::AutoSizeTogglesSafe(pDlg, dpi);
+        // Mathematically uniform horizontal spacing across CPU / GPU / Disk / Motherboard checkboxes
+        {
+            auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+            const UINT hwIds[4] = { IDC_CPU_CHECK, IDC_GPU_CHECK, IDC_HDD_CHECK, IDC_MBD_CHECK };
+            CWnd* pFirst = pDlg->GetDlgItem(hwIds[0]);
+            if (pFirst && ::IsWindow(pFirst->GetSafeHwnd()))
+            {
+                CRect rc0{};
+                pFirst->GetWindowRect(&rc0); pDlg->ScreenToClient(&rc0);
+                int x = rc0.left;
+                int y = rc0.top;
+                int h = rc0.Height();
+                int gap = S(18);
+                for (UINT id : hwIds)
+                {
+                    if (CWnd* pW = pDlg->GetDlgItem(id))
+                    {
+                        int w = DarkMode::MeasureControlTextWidth(pW->GetSafeHwnd()) + S(24);
+                        pW->SetWindowPos(nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+                        x += w + gap;
+                    }
+                }
+            }
+        }
     }
 }
 

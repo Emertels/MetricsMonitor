@@ -1628,7 +1628,7 @@ void CTaskBarDlgDrawCommon::DrawWindowText(CRect rect, LPCTSTR lpszString, COLOR
     }
 
     m_p_d2d1_device_context_support->SetForeColor(color, alpha);
-    D2D1_DRAW_TEXT_OPTIONS options = D2D1_DRAW_TEXT_OPTIONS_NO_SNAP | D2D1_DRAW_TEXT_OPTIONS_CLIP; // Do not allow text to overflow boundaries
+    D2D1_DRAW_TEXT_OPTIONS options = D2D1_DRAW_TEXT_OPTIONS_CLIP; // Snap text to pixel grid for crisp bold stems; clip to bounds
     if (theApp.m_taskbar_data.enable_colorful_emoji)
         options |= D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT;
     m_p_device_context->DrawTextLayout(

@@ -22,6 +22,94 @@ namespace
     constexpr int kTbTipOpacitySteps[10] = { 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
     constexpr UINT ID_TB_BACK_OPACITY_BASE = 0x7760; // 11 steps: 0, 10, ..., 100
     constexpr int kTbBackOpacitySteps[11] = { 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
+
+    static CString TrimRightSpaces(CString s)
+    {
+        s.TrimRight(L" \t");
+        return s;
+    }
+
+    static bool SplitValueAndUnit(const CString& fullText, CString& outNum, CString& outUnit)
+    {
+        if (!theApp.m_taskbar_data.separate_value_unit_with_space)
+            return false;
+        int idx = fullText.ReverseFind(L' ');
+        if (idx <= 0 || idx + 1 >= fullText.GetLength())
+            return false;
+        outNum = fullText.Left(idx);
+        outUnit = fullText.Mid(idx + 1);
+        return true;
+    }
+
+    static int GetUnitGapPx(const CString& unit, int dpi)
+    {
+        auto S = [dpi](int v) { return ::MulDiv(v, dpi > 0 ? dpi : 96, 96); };
+        if (unit == L"%")
+            return S(2); // Keep '%' slightly closer to the number
+        if (!unit.IsEmpty() && unit[0] == L'\x00B0')
+            return S(1); // Compensate degree glyph left bearing so '°C' matches '%' and 'K/s'
+        return S(3);     // Uniform balanced gap for K/s, M/s, MB/s, GHz, MB
+    }
+
+    static int MeasureValueWidthPx(CDC* pDC, CFont* pFont, const CString& fullText, int dpi)
+    {
+        if (!pDC)
+            return 0;
+        CFont* pOld = pFont ? pDC->SelectObject(pFont) : nullptr;
+        CString numStr, unitStr;
+        int w = 0;
+        if (SplitValueAndUnit(fullText, numStr, unitStr))
+            w = pDC->GetTextExtent(numStr).cx + GetUnitGapPx(unitStr, dpi) + pDC->GetTextExtent(unitStr).cx + ::MulDiv(1, dpi > 0 ? dpi : 96, 96);
+        else
+            w = pDC->GetTextExtent(fullText).cx;
+        if (pOld)
+            pDC->SelectObject(pOld);
+        return w;
+    }
+
+    static void DrawValueFormatted(IDrawCommon& drawer, CDC* pMeasureDC, CFont* pFont, const CRect& rect_value,
+        const CString& fullText, COLORREF text_color, IDrawCommon::Alignment align, bool vertical, int dpi)
+    {
+        CString numStr, unitStr;
+        if (!pMeasureDC || !SplitValueAndUnit(fullText, numStr, unitStr))
+        {
+            drawer.DrawWindowText(rect_value, fullText, text_color, align);
+            return;
+        }
+        auto S = [dpi](int v) { return ::MulDiv(v, dpi > 0 ? dpi : 96, 96); };
+        CFont* pOld = pFont ? pMeasureDC->SelectObject(pFont) : nullptr;
+        int numW = pMeasureDC->GetTextExtent(numStr).cx;
+        int unitW = pMeasureDC->GetTextExtent(unitStr).cx;
+        if (pOld)
+            pMeasureDC->SelectObject(pOld);
+        int gap = GetUnitGapPx(unitStr, dpi);
+        if (vertical)
+        {
+            int totalW = numW + gap + unitW;
+            int startX = rect_value.left + (rect_value.Width() - totalW) / 2;
+            CRect rcNum(startX, rect_value.top, (std::min)(static_cast<int>(rect_value.right), startX + numW + S(1)), rect_value.bottom);
+            CRect rcUnit(startX + numW + gap, rect_value.top, (std::min)(static_cast<int>(rect_value.right), startX + totalW + S(2)), rect_value.bottom);
+            drawer.DrawWindowText(rcNum, numStr, text_color, IDrawCommon::Alignment::LEFT);
+            drawer.DrawWindowText(rcUnit, unitStr, text_color, IDrawCommon::Alignment::LEFT);
+        }
+        else if (align == IDrawCommon::Alignment::RIGHT)
+        {
+            CRect rcUnit((std::max)(static_cast<int>(rect_value.left), static_cast<int>(rect_value.right) - unitW - S(2)),
+                rect_value.top, rect_value.right, rect_value.bottom);
+            int numRight = (std::max)(static_cast<int>(rect_value.left), static_cast<int>(rect_value.right) - unitW - gap);
+            CRect rcNum(rect_value.left, rect_value.top, numRight, rect_value.bottom);
+            drawer.DrawWindowText(rcNum, numStr, text_color, IDrawCommon::Alignment::RIGHT);
+            drawer.DrawWindowText(rcUnit, unitStr, text_color, IDrawCommon::Alignment::RIGHT);
+        }
+        else
+        {
+            CRect rcNum(rect_value.left, rect_value.top, (std::min)(static_cast<int>(rect_value.right), static_cast<int>(rect_value.left) + numW + S(1)), rect_value.bottom);
+            CRect rcUnit((std::min)(static_cast<int>(rect_value.right), static_cast<int>(rect_value.left) + numW + gap),
+                rect_value.top, rect_value.right, rect_value.bottom);
+            drawer.DrawWindowText(rcNum, numStr, text_color, IDrawCommon::Alignment::LEFT);
+            drawer.DrawWindowText(rcUnit, unitStr, text_color, IDrawCommon::Alignment::LEFT);
+        }
+    }
 }
 
 #ifdef DEBUG
@@ -53,7 +141,10 @@ void CTaskBarDlg::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CTaskBarDlg, CDialogEx)
+    ON_WM_RBUTTONDOWN()
     ON_WM_RBUTTONUP()
+    ON_WM_CONTEXTMENU()
+    ON_WM_NCHITTEST()
     ON_WM_INITMENU()
     ON_WM_MOUSEMOVE()
     ON_WM_LBUTTONDBLCLK()
@@ -270,7 +361,7 @@ void CTaskBarDlg::DrawDisplayItem(IDrawCommon& drawer, DisplayItem type, CRect r
     CRect rect_value{ rect };
     if (!vertical)
     {
-        int gap = (label_width > 0) ? DPI(4) : 0;
+        int gap = (label_width > 0) ? DPI(3) : 0;
         rect_label.right = rect_label.left + label_width;
         rect_value.left = min(rect_value.right, rect_label.right + gap);
     }
@@ -343,19 +434,19 @@ void CTaskBarDlg::DrawDisplayItem(IDrawCommon& drawer, DisplayItem type, CRect r
         }
     }
 
-    //Draw label
+    //Draw label (trimmed so trailing spaces never double-up with label_value_gap)
     if (label_width > 0)
     {
-        wstring str_label = theApp.m_taskbar_data.disp_str.GetConst(type);
-        drawer.DrawWindowText(rect_label, str_label.c_str(), label_color, (vertical ? IDrawCommon::Alignment::CENTER : IDrawCommon::Alignment::LEFT));
+        CString str_label = TrimRightSpaces(theApp.m_taskbar_data.disp_str.GetConst(type).c_str());
+        drawer.DrawWindowText(rect_label, str_label, label_color, (vertical ? IDrawCommon::Alignment::CENTER : IDrawCommon::Alignment::LEFT));
     }
 
-    //Draw value
+    //Draw value with standardized tight unit spacing
     IDrawCommon::Alignment value_alignment{ theApp.m_taskbar_data.value_right_align ? IDrawCommon::Alignment::RIGHT : IDrawCommon::Alignment::LEFT };      //Value alignment
     if (vertical)
         value_alignment = IDrawCommon::Alignment::CENTER;
     CString str_value = CommonDisplayItem(type).GetItemValueText(false);
-    drawer.DrawWindowText(rect_value, str_value, text_color, value_alignment);
+    DrawValueFormatted(drawer, m_pDC, &m_font, rect_value, str_value, text_color, value_alignment, vertical, GetDPI());
 }
 
 void CTaskBarDlg::DrawPluginItem(IDrawCommon& drawer, IPluginItem* item, CRect rect, int label_width, bool vertical)
@@ -444,7 +535,7 @@ void CTaskBarDlg::DrawPluginItem(IDrawCommon& drawer, IPluginItem* item, CRect r
         {
             if (!vertical)
             {
-                int gap = DPI(4);
+                int gap = DPI(3);
                 rect_label = rect_value = rect;
                 rect_label.right = rect_label.left + label_width;
                 rect_value.left = min(rect_value.right, rect_label.right + gap);
@@ -456,13 +547,13 @@ void CTaskBarDlg::DrawPluginItem(IDrawCommon& drawer, IPluginItem* item, CRect r
             }
         }
         //Draw labels
-        CString lable_text = theApp.m_taskbar_data.disp_str.GetConst(item).c_str();
+        CString lable_text = TrimRightSpaces(theApp.m_taskbar_data.disp_str.GetConst(item).c_str());
         drawer.DrawWindowText(rect_label, lable_text, label_text_color, (vertical ? IDrawCommon::Alignment::CENTER : IDrawCommon::Alignment::LEFT));
         //Draw values
         IDrawCommon::Alignment value_alignment{ theApp.m_taskbar_data.value_right_align ? IDrawCommon::Alignment::RIGHT : IDrawCommon::Alignment::LEFT };      //Value alignment
         if (vertical)
             value_alignment = IDrawCommon::Alignment::CENTER;
-        drawer.DrawWindowText(rect_value, item->GetItemValueText(), value_text_color, value_alignment);
+        DrawValueFormatted(drawer, m_pDC, &m_font, rect_value, item->GetItemValueText(), value_text_color, value_alignment, vertical, GetDPI());
     }
 }
 
@@ -562,6 +653,7 @@ void CTaskBarDlg::ApplyWindowTransparentColor()
     bool is_transparent = theApp.m_taskbar_data.IsTaskbarTransparent();
     bool needs_alpha = (is_transparent && theApp.m_taksbar_transparent_color_enable)
         || (theApp.m_taskbar_data.back_opacity < 100 && !theApp.m_taskbar_data.auto_set_background_color);
+    LONG oldExStyle = GetWindowLong(m_hWnd, GWL_EXSTYLE);
     if (needs_alpha)
     {
         auto render_type = m_supported_render_enums.GetAutoFitEnum();
@@ -573,7 +665,7 @@ void CTaskBarDlg::ApplyWindowTransparentColor()
             break;
         case RenderType::D2D1:
             // D2D rendering directly with alpha blending, only setting WS_EX_LAYERED
-            SetWindowLong(m_hWnd, GWL_EXSTYLE, GetWindowLong(m_hWnd, GWL_EXSTYLE) | WS_EX_LAYERED);
+            SetWindowLong(m_hWnd, GWL_EXSTYLE, oldExStyle | WS_EX_LAYERED);
             break;
         case RenderType::DEFAULT:
             if (is_transparent)
@@ -582,20 +674,22 @@ void CTaskBarDlg::ApplyWindowTransparentColor()
                 COLORREF txtClr = theApp.m_taskbar_data.text_colors.empty() ? RGB(255, 255, 255) : theApp.m_taskbar_data.text_colors.begin()->second.label;
                 int txtLum = (GetRValue(txtClr) + GetGValue(txtClr) + GetBValue(txtClr)) / 3;
                 COLORREF keyClr = (txtLum < 24) ? RGB(254, 254, 254) : RGB(1, 1, 1);
-                SetWindowLong(m_hWnd, GWL_EXSTYLE, GetWindowLong(m_hWnd, GWL_EXSTYLE) | WS_EX_LAYERED);
+                SetWindowLong(m_hWnd, GWL_EXSTYLE, oldExStyle | WS_EX_LAYERED);
                 SetLayeredWindowAttributes(keyClr, 0, LWA_COLORKEY);
             }
             else
             {
-                SetWindowLong(m_hWnd, GWL_EXSTYLE, GetWindowLong(m_hWnd, GWL_EXSTYLE) & ~WS_EX_LAYERED);
+                SetWindowLong(m_hWnd, GWL_EXSTYLE, oldExStyle & ~WS_EX_LAYERED);
             }
             break;
         }
     }
     else
     {
-        SetWindowLong(m_hWnd, GWL_EXSTYLE, GetWindowLong(m_hWnd, GWL_EXSTYLE) & ~WS_EX_LAYERED);
+        SetWindowLong(m_hWnd, GWL_EXSTYLE, oldExStyle & ~WS_EX_LAYERED);
     }
+    if (GetWindowLong(m_hWnd, GWL_EXSTYLE) != oldExStyle)
+        ::SetWindowPos(m_hWnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
 #endif // !COMPILE_FOR_WINXP
 }
 
@@ -844,19 +938,19 @@ void CTaskBarDlg::CalculateWindowSize()
                 }
                 else
                 {
-                    CString lable_text = theApp.m_taskbar_data.disp_str.GetConst(plugin).c_str();
+                    CString lable_text = TrimRightSpaces(theApp.m_taskbar_data.disp_str.GetConst(plugin).c_str());
                     label_width = m_pDC->GetTextExtent(lable_text).cx;
-                    value_width = m_pDC->GetTextExtent(plugin->GetItemValueSampleText()).cx;
+                    value_width = MeasureValueWidthPx(m_pDC, &m_font, plugin->GetItemValueSampleText(), GetDPI());
                 }
             }
         }
         else
         {
-            //Label width
-            item_widths[*iter].label_width = m_pDC->GetTextExtent(theApp.m_taskbar_data.disp_str.GetConst(*iter).c_str()).cx;
-            //Value width
+            //Label width (trimmed so trailing spaces never double-up with label_value_gap)
+            item_widths[*iter].label_width = m_pDC->GetTextExtent(TrimRightSpaces(theApp.m_taskbar_data.disp_str.GetConst(*iter).c_str())).cx;
+            //Value width (exact tight unit spacing)
             CString sample_str = iter->GetItemValueSampleText(false);
-            item_widths[*iter].value_width = m_pDC->GetTextExtent(sample_str).cx;
+            item_widths[*iter].value_width = MeasureValueWidthPx(m_pDC, &m_font, sample_str, GetDPI());
         }
     }
 
@@ -877,7 +971,7 @@ void CTaskBarDlg::CalculateWindowSize()
     auto last_window_height{ m_window_height };
 
     //Calculate total window width/height and rectangle area with uniform mathematical column alignment
-    const int label_value_gap = DPI(4);
+    const int label_value_gap = DPI(3);
     if (IsTasksbarOnTopOrBottom())  //When the taskbar is at the top or bottom of the desktop
     {
         if (!horizontal_arrange)
@@ -1219,6 +1313,30 @@ void CTaskBarDlg::OnCancel()
     //CDialogEx::OnCancel();
 }
 
+void CTaskBarDlg::OnRButtonDown(UINT nFlags, CPoint point)
+{
+    if (::IsWindow(m_tool_tips.GetSafeHwnd()))
+    {
+        m_tool_tips.Pop();
+        ::ShowWindow(m_tool_tips.GetSafeHwnd(), SW_HIDE);
+        m_tool_tips.Activate(FALSE);
+    }
+    // Consume cleanly so WM_RBUTTONDOWN / WM_CONTEXTMENU never leak to Shell_TrayWnd (Windows taskbar)
+}
+
+void CTaskBarDlg::OnContextMenu(CWnd* /*pWnd*/, CPoint point)
+{
+    // Keyboard context menu (Shift+F10 / Menu key) opens our menu; mouse right-clicks are handled in OnRButtonUp
+    if (point.x == -1 && point.y == -1)
+        OnRButtonUp(0, CPoint(0, 0));
+    // Never forward to base/DefWindowProc, otherwise Shell_TrayWnd opens the Windows taskbar menu
+}
+
+LRESULT CTaskBarDlg::OnNcHitTest(CPoint /*point*/)
+{
+    return HTCLIENT;
+}
+
 void CTaskBarDlg::OnRButtonUp(UINT nFlags, CPoint point)
 {
     // TODO: Add message handler code here and/or call default
@@ -1322,17 +1440,21 @@ void CTaskBarDlg::OnRButtonUp(UINT nFlags, CPoint point)
                     flags |= TPM_BOTTOMALIGN;
                 }
             }
+            ::SetForegroundWindow(m_hWnd);
             pMenu->TrackPopupMenu(flags, x, y, this);
+            ::PostMessage(m_hWnd, WM_NULL, 0, 0);
         }
         else
         {
+            ::SetForegroundWindow(m_hWnd);
             pMenu->TrackPopupMenu(TPM_LEFTALIGN | TPM_BOTTOMALIGN | TPM_RIGHTBUTTON, rcTbWnd.left, rcTbWnd.top, this);
+            ::PostMessage(m_hWnd, WM_NULL, 0, 0);
         }
     }
     m_menu_popuped = false;
     if (::IsWindow(m_tool_tips.GetSafeHwnd()))
         m_tool_tips.Activate(TRUE);
-    CDialogEx::OnRButtonUp(nFlags, point1);
+    // Do NOT call CDialogEx::OnRButtonUp (point1 is screen coords and DefWindowProc can emit WM_CONTEXTMENU to Shell_TrayWnd)
 }
 
 void CTaskBarDlg::OnInitMenu(CMenu* pMenu)
@@ -1580,9 +1702,10 @@ void CTaskBarDlg::OnInitMenu(CMenu* pMenu)
 BOOL CTaskBarDlg::PreTranslateMessage(MSG* pMsg)
 {
     // TODO: Add specialized code here and/or call the base class
-    //Block exiting with Enter and ESC keys
-    if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_ESCAPE) return TRUE;
-    if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN) return TRUE;
+    //Block exiting with Enter and ESC keys (only for messages targeting this dialog)
+    if (pMsg->message == WM_KEYDOWN && (pMsg->wParam == VK_ESCAPE || pMsg->wParam == VK_RETURN)
+        && (pMsg->hwnd == m_hWnd || ::IsChild(m_hWnd, pMsg->hwnd)))
+        return TRUE;
 
     if (theApp.m_taskbar_data.show_tool_tip && !m_menu_popuped && IsWindow(m_tool_tips.GetSafeHwnd()))
     {

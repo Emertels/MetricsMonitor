@@ -923,6 +923,8 @@ BOOL COptionsDlg::OnInitDialog()
     }
     if (m_tab_height.size() >= 1)
         m_tab_height[0] = m_tab3_dlg.GetDesiredHeight();
+    if (m_tab_height.size() >= 2)
+        m_tab_height[1] = m_tab2_dlg.GetDesiredHeight();
     if (m_tab_height.size() >= 3)
         m_tab_height[2] = m_tab1_dlg.GetDesiredHeight();
     if (m_tab_height.size() >= 4)
@@ -1087,6 +1089,8 @@ void COptionsDlg::UpdateTabLayout(size_t i)
         return;
     if (i == 0 && !m_tab_height.empty())
         m_tab_height[0] = m_tab3_dlg.GetDesiredHeight();
+    if (i == 1 && m_tab_height.size() >= 2)
+        m_tab_height[1] = m_tab2_dlg.GetDesiredHeight();
     if (i == 2 && m_tab_height.size() >= 3)
         m_tab_height[2] = m_tab1_dlg.GetDesiredHeight();
     if (i == 3 && m_tab_height.size() >= 4)
@@ -1232,6 +1236,11 @@ void COptionsDlg::RefreshAllLanguages()
     {
         m_tab_height[0] = m_tab3_dlg.GetDesiredHeight();
         m_tab_vect[0]->SetScrollbarInfo(m_tab.m_tab_rect.Height(), m_tab_height[0]);
+        if (m_tab_height.size() >= 2 && m_tab_vect.size() >= 2)
+        {
+            m_tab_height[1] = m_tab2_dlg.GetDesiredHeight();
+            m_tab_vect[1]->SetScrollbarInfo(m_tab.m_tab_rect.Height(), m_tab_height[1]);
+        }
         if (m_tab_height.size() >= 3 && m_tab_vect.size() >= 3)
         {
             m_tab_height[2] = m_tab1_dlg.GetDesiredHeight();
@@ -1257,7 +1266,8 @@ LRESULT COptionsDlg::OnRefreshLangLive(WPARAM, LPARAM)
 
 BOOL COptionsDlg::PreTranslateMessage(MSG* pMsg)
 {
-    if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN)
+    if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN
+        && (pMsg->hwnd == m_hWnd || ::IsChild(m_hWnd, pMsg->hwnd)))
     {
         // Only Esc and Alt+F4 close Options; Enter toggles checkboxes/radios or clicks focused non-OK/Cancel buttons.
         if (HWND hFocus = ::GetFocus())

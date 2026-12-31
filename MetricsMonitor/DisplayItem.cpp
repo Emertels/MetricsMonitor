@@ -389,9 +389,9 @@ CString CommonDisplayItem::GetItemValueSampleText(bool is_main_window) const
         case TDI_MAIN_BOARD_TEMP:
         {
             if (theApp.m_taskbar_data.separate_value_unit_with_space)
-                sample_str = _T("99 °C");
+                sample_str = _T("100 °C");
             else
-                sample_str = _T("99°C");
+                sample_str = _T("100°C");
         }
             break;
         //CPU frequency

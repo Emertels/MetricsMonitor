@@ -98,6 +98,12 @@ public:
         map[key] = st;
         DarkMode::AllowDarkModeForWnd(st->hWnd);
         DarkMode::ApplyDarkTitleBar(st->hWnd);
+        bool isDesktop = (key.find(L"Taskbar") == std::wstring::npos);
+        if (HICON hIcon = theApp.GetMenuIcon(isDesktop ? IDI_MAIN_WINDOW : IDI_TASKBAR_WINDOW))
+        {
+            ::SendMessageW(st->hWnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(hIcon));
+            ::SendMessageW(st->hWnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(hIcon));
+        }
         ::SetWindowTheme(st->hWnd, L"DarkMode_Explorer", nullptr);
         ::ShowWindow(st->hWnd, SW_SHOW);
         ::UpdateWindow(st->hWnd);

@@ -221,7 +221,10 @@ public:
 public:
     virtual BOOL OnInitDialog();
     virtual void OnCancel();
+    afx_msg void OnRButtonDown(UINT nFlags, CPoint point);
     afx_msg void OnRButtonUp(UINT nFlags, CPoint point);
+    afx_msg void OnContextMenu(CWnd* pWnd, CPoint point);
+    afx_msg LRESULT OnNcHitTest(CPoint point);
     //afx_msg void OnSetBackgroundColor();
     //afx_msg void OnSetTextColor();
     afx_msg void OnInitMenu(CMenu* pMenu);
