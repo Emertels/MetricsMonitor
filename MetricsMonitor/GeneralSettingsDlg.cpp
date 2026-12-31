@@ -385,13 +385,13 @@ void CGeneralSettingsDlg::LayoutOtherOptionsSection()
     int btnH = S(28);
 
     // Single compact horizontal row:
-    // Backup | Reset to Factory Defaults | Traffic History | Manage Plugins | Change Icon
+    // Backup | Reset to Factory Defaults | Traffic History | Change Icon | Manage Plugins
     CButton* btns[5] = {
         &m_backup_btn,
         &m_reset_factory_btn,
         &m_quick_history_btn,
-        &m_quick_plugins_btn,
-        &m_quick_icon_btn
+        &m_quick_icon_btn,
+        &m_quick_plugins_btn
     };
     int btnW[5]{};
     int sumNeed = 0;
