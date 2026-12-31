@@ -55,13 +55,24 @@ Monitor portátil de rede e hardware para Windows (**versão completa x64**, sem
   </tr>
 </table>
 
-<p align="center">
-  <a href="./docs/screenshots/widget-tooltip-showcase.jpg">
-    <img src="./docs/screenshots/widget-tooltip-showcase.jpg" alt="MetricsMonitor — Widget Skin 00 e métricas em tempo real na barra de tarefas" width="75%" />
-  </a>
-  <br /><strong>Widget flutuante e barra de tarefas</strong>
-  <br /><sub>Skin 00 (Default) no canto inferior direito com métricas em tempo real na barra de tarefas (CPU, GPU, rede e temperaturas).</sub>
-</p>
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="./docs/screenshots/widget-tooltip-showcase.jpg">
+        <img src="./docs/screenshots/widget-tooltip-showcase.jpg" alt="MetricsMonitor — Widget Skin 00 e métricas em tempo real na barra de tarefas" width="100%" />
+      </a>
+      <br /><strong>Widget flutuante e barra de tarefas</strong>
+      <br /><sub>Skin 00 (Default) no canto inferior direito com métricas em tempo real na barra de tarefas.</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="./docs/screenshots/tooltip-hover-showcase.jpg">
+        <img src="./docs/screenshots/tooltip-hover-showcase.jpg" alt="MetricsMonitor — Tooltip escuro ao passar o mouse sobre o widget ou a barra de tarefas" width="100%" />
+      </a>
+      <br /><strong>Tooltip escuro (widget e barra de tarefas)</strong>
+      <br /><sub>Resumo completo ao passar o mouse com bolinhas azuis <code>#60CDFF</code> em tempo real.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 

@@ -55,13 +55,24 @@ Portable Windows network and hardware monitor (**complete standard x64 edition**
   </tr>
 </table>
 
-<p align="center">
-  <a href="./docs/screenshots/widget-tooltip-showcase.jpg">
-    <img src="./docs/screenshots/widget-tooltip-showcase.jpg" alt="MetricsMonitor — Skin 00 widget and real-time taskbar metrics" width="75%" />
-  </a>
-  <br /><strong>Floating widget and taskbar metrics</strong>
-  <br /><sub>Skin 00 (Default) in the bottom-right corner with real-time taskbar metrics (CPU, GPU, network, and temperatures).</sub>
-</p>
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="./docs/screenshots/widget-tooltip-showcase.jpg">
+        <img src="./docs/screenshots/widget-tooltip-showcase.jpg" alt="MetricsMonitor — Skin 00 widget and real-time taskbar metrics" width="100%" />
+      </a>
+      <br /><strong>Floating widget and taskbar metrics</strong>
+      <br /><sub>Skin 00 (Default) in the bottom-right corner with real-time taskbar metrics.</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="./docs/screenshots/tooltip-hover-showcase.jpg">
+        <img src="./docs/screenshots/tooltip-hover-showcase.jpg" alt="MetricsMonitor — Dark hover tooltip over the widget or taskbar metrics" width="100%" />
+      </a>
+      <br /><strong>Dark hover tooltip (widget &amp; taskbar)</strong>
+      <br /><sub>Full live summary on mouse hover with <code>#60CDFF</code> blue dot indicators.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
