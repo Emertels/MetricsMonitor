@@ -597,7 +597,9 @@ namespace BackupManager
                     bool shouldCopy = !IsBuiltinSkinFolder(sName)
                         || sName == theApp.m_cfg_data.m_skin_name
                         || sName == theApp.m_cfg_data.skin_name_dark_mode
-                        || sName == theApp.m_cfg_data.skin_name_light_mode;
+                        || sName == theApp.m_cfg_data.skin_name_light_mode
+                        || sName == theApp.m_cfg_data.skin_schedule_dark_skin
+                        || sName == theApp.m_cfg_data.skin_schedule_light_skin;
                     if (!shouldCopy) continue;
                     if (skinsBakDir.empty())
                     {
@@ -903,7 +905,9 @@ namespace BackupManager
             theApp.m_cfg_data.m_widget_default_corner = 0;
         if (theApp.m_cfg_data.m_widget_corner_margin_mm < 5 || theApp.m_cfg_data.m_widget_corner_margin_mm > 25)
             theApp.m_cfg_data.m_widget_corner_margin_mm = 15;
-        // Clamp skin schedule bounds, fallback empty skin names, and enforce mutual exclusivity with Windows light/dark auto-adapt
+        // Clamp skin schedule bounds, trim whitespace, fallback empty skin names, and enforce mutual exclusivity with Windows light/dark auto-adapt
+        CCommon::StringNormalize(theApp.m_cfg_data.skin_schedule_dark_skin);
+        CCommon::StringNormalize(theApp.m_cfg_data.skin_schedule_light_skin);
         if (theApp.m_cfg_data.skin_schedule_dark_skin.empty())
             theApp.m_cfg_data.skin_schedule_dark_skin = theApp.m_cfg_data.skin_name_dark_mode.empty() ? L"Skin 00 (Default)" : theApp.m_cfg_data.skin_name_dark_mode;
         if (theApp.m_cfg_data.skin_schedule_light_skin.empty())

@@ -339,25 +339,53 @@ int CAboutTabDlg::GetDesiredHeight(int width) const
     if (!m_tips_body.GetSafeHwnd())
         return theApp.DPI(440);
     int padX = theApp.DPI(20);
-    int contentW = (std::max)(theApp.DPI(200), width - padX * 2 - theApp.DPI(8));
+    int contentW = (std::max)(theApp.DPI(200), width - padX * 2);
+    int bodyW = (std::max)(theApp.DPI(120), contentW - theApp.DPI(4));
     CString body;
     m_tips_body.GetWindowTextW(body);
     int bodyH = theApp.DPI(150);
     if (HDC hdc = ::GetDC(m_hWnd))
     {
         HGDIOBJ oldF = ::SelectObject(hdc, m_font_normal.GetSafeHandle());
-        RECT rcM{ 0, 0, contentW, 0 };
+        RECT rcM{ 0, 0, bodyW, 0 };
         ::DrawTextW(hdc, body, -1, &rcM, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
-        bodyH = (rcM.bottom - rcM.top) + theApp.DPI(8);
+        bodyH = (rcM.bottom - rcM.top) + theApp.DPI(10);
         if (oldF) ::SelectObject(hdc, oldF);
         ::ReleaseDC(m_hWnd, hdc);
     }
     int lineH = theApp.DPI(20);
-    return CalcBannerRect(width).bottom + theApp.DPI(14)
-        + lineH * 3 + theApp.DPI(8) + theApp.DPI(22)
-        + lineH * 2 + theApp.DPI(26)
-        + lineH + theApp.DPI(6) + bodyH + theApp.DPI(24)
-        + theApp.DPI(28) + theApp.DPI(18);
+    int pillH = theApp.DPI(28);
+    int pillGap = theApp.DPI(10);
+    int pillRows = 1;
+    {
+        int simX = padX;
+        for (int i = 0; i < 4; ++i)
+        {
+            int textW = 0;
+            if (HDC hdc = ::GetDC(m_hWnd))
+            {
+                HGDIOBJ oldF = ::SelectObject(hdc, m_font_normal.GetSafeHandle());
+                RECT rcM{};
+                ::DrawTextW(hdc, kSocialPills[i].label, -1, &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+                textW = rcM.right - rcM.left;
+                if (oldF) ::SelectObject(hdc, oldF);
+                ::ReleaseDC(m_hWnd, hdc);
+            }
+            int pw = textW + theApp.DPI(42);
+            if (simX + pw > width - padX && i > 0)
+            {
+                simX = padX;
+                ++pillRows;
+            }
+            simX += pw + pillGap;
+        }
+    }
+    int pillsBlockH = pillRows * pillH + (pillRows - 1) * theApp.DPI(8);
+    int y = CalcBannerRect(width).bottom + theApp.DPI(14);
+    y += lineH + theApp.DPI(3) + lineH + theApp.DPI(4) + lineH + theApp.DPI(12) + theApp.DPI(12);
+    y += lineH + theApp.DPI(6) + lineH + theApp.DPI(12) + theApp.DPI(12);
+    y += lineH + theApp.DPI(5) + bodyH + theApp.DPI(14);
+    return y + theApp.DPI(10) + pillsBlockH + theApp.DPI(14);
 }
 
 void CAboutTabDlg::LayoutControls(int cx, int cy)
@@ -435,14 +463,15 @@ void CAboutTabDlg::LayoutControls(int cx, int cy)
         HGDIOBJ oldF = ::SelectObject(hdc, m_font_normal.GetSafeHandle());
         RECT rcM{ 0, 0, bodyW, 0 };
         ::DrawTextW(hdc, body, -1, &rcM, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
-        bodyH = (rcM.bottom - rcM.top) + theApp.DPI(8);
+        bodyH = (rcM.bottom - rcM.top) + theApp.DPI(10);
         if (oldF) ::SelectObject(hdc, oldF);
         ::ReleaseDC(m_hWnd, hdc);
     }
     m_tips_body.SetWindowPos(nullptr, padX + theApp.DPI(2), y, bodyW, bodyH, SWP_NOZORDER | SWP_NOACTIVATE);
-    int afterTipsY = y + bodyH + theApp.DPI(12);
+    int afterTipsY = y + bodyH + theApp.DPI(14);
 
-    // Block 4: Measure social pill buttons and pin divider + pills cleanly at the bottom of the About tab
+    // Block 4: Measure social pill buttons; pin to bottom when viewport fits all tips,
+    // otherwise place cleanly below the full last tip so ThinScroll reaches everything with zero clipping.
     int pillH = theApp.DPI(28);
     int pillGap = theApp.DPI(10);
     int pillWidths[4]{};
@@ -472,31 +501,6 @@ void CAboutTabDlg::LayoutControls(int cx, int cy)
     }
     int pillsBlockH = pillRows * pillH + (pillRows - 1) * theApp.DPI(8);
     int targetPillsY = cy - pillsBlockH - theApp.DPI(14);
-    int availBottom = targetPillsY - theApp.DPI(10);
-    // Keep all 30 tips and suggestions inside the existing window height (never pushing pills off-screen)
-    if (y + bodyH > availBottom && availBottom > y + theApp.DPI(120))
-    {
-        int overflow = (y + bodyH) - availBottom;
-        int pull = (std::min)(overflow, theApp.DPI(16));
-        int half = pull / 2;
-        if (half > 0)
-        {
-            m_div_y[0] -= half;
-            auto shiftUp = [half](CWnd& w) {
-                CRect r{}; w.GetWindowRect(&r);
-                w.GetParent()->ScreenToClient(&r);
-                w.SetWindowPos(nullptr, r.left, r.top - half, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
-            };
-            shiftUp(m_third_party_header);
-            for (int i = 0; i < 4; ++i) shiftUp(*links[i]);
-            m_div_y[1] -= pull;
-            CRect rHdr{}; m_tips_header.GetWindowRect(&rHdr); ScreenToClient(&rHdr);
-            m_tips_header.SetWindowPos(nullptr, rHdr.left, rHdr.top - pull, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
-            y -= pull;
-            m_tips_body.SetWindowPos(nullptr, padX + theApp.DPI(2), y, bodyW, (std::min)(bodyH, availBottom - y), SWP_NOZORDER | SWP_NOACTIVATE);
-            afterTipsY = y + (std::min)(bodyH, availBottom - y) + theApp.DPI(10);
-        }
-    }
     int pillsY = (std::max)(afterTipsY + theApp.DPI(10), targetPillsY);
     m_tips_div_y = pillsY - theApp.DPI(10);
     ShowScrollBar(SB_VERT, FALSE);
@@ -516,13 +520,22 @@ void CAboutTabDlg::LayoutControls(int cx, int cy)
     m_total_content_h = curY + pillH + theApp.DPI(14);
 }
 
+void CAboutTabDlg::PostResizeLayout()
+{
+    CRect rc{};
+    GetClientRect(&rc);
+    if (rc.Width() > 0 && rc.Height() > 0)
+        LayoutControls(rc.Width(), rc.Height());
+}
+
 void CAboutTabDlg::OnSize(UINT nType, int cx, int cy)
 {
     CTabDlg::OnSize(nType, cx, cy);
     if (nType != SIZE_MINIMIZED)
     {
-        LayoutControls(cx, cy);
-        Invalidate(TRUE);
+        if (m_last_pos == 0)
+            LayoutControls(cx, cy);
+        Invalidate(FALSE);
     }
 }
 
@@ -918,14 +931,21 @@ BOOL COptionsDlg::OnInitDialog()
     if (m_tab_height.size() >= 3)
         m_tab_height[2] = m_tab1_dlg.GetDesiredHeight();
     if (m_tab_height.size() >= 4)
-        m_tab_height[3] = 0; // About tab fits cleanly without a scrollbar (prevents banner ghosting)
-    m_tab4_dlg.SetScrollEnable(false);
+        m_tab_height[3] = m_tab4_dlg.GetDesiredHeight(m_tab.m_tab_rect.Width());
+    m_tab4_dlg.SetScrollEnable(true);
 
     //Add dialog
     m_tab.AddWindow(&m_tab3_dlg, CCommon::LoadText(IDS_GENERAL_SETTINGS));
     m_tab.AddWindow(&m_tab2_dlg, CCommon::LoadText(IDS_TASKBAR_WINDOW_SETTINGS));
     m_tab.AddWindow(&m_tab1_dlg, CCommon::LoadText(IDS_MAIN_WINDOW_SETTINGS));
     m_tab.AddWindow(&m_tab4_dlg, GetAboutTabTitle());
+    m_tab.SetOnTabChanged([this](int idx) {
+        if (idx >= 0 && idx < 4 && m_tab_dirty[idx])
+        {
+            m_tab_dirty[idx] = false;
+            UpdateTabLayout(static_cast<size_t>(idx));
+        }
+    });
 
     //Add an icon for each tab
     CImageList ImageList;
@@ -1009,8 +1029,8 @@ void COptionsDlg::EnsureAdequateWindowSize(bool force_expand_to_min)
     // Measure minimum width needed for General -> Other Options single 5-button row
     int otherOptsMinW = m_tab3_dlg.GetMinOtherOptionsWidth() + S(52) + frameW;
 
-    int minW = (std::max)({ S(790), tabOuterMinW, otherOptsMinW });
-    int minH = S(680);
+    int minW = (std::max)({ S(840), tabOuterMinW, otherOptsMinW });
+    int minH = S(800);
 
     // Clamp minimum size to 95% of current monitor work area
     MONITORINFO mi{};
@@ -1050,15 +1070,23 @@ void COptionsDlg::EnsureAdequateWindowSize(bool force_expand_to_min)
         PositionFooterControls(rcNewClient.Width(), rcNewClient.Height());
         for (size_t i = 0; i < m_tab_vect.size(); i++)
         {
-            if (i == 0 && !m_tab_height.empty())
-                m_tab_height[0] = m_tab3_dlg.GetDesiredHeight();
-            if (i == 2 && m_tab_height.size() >= 3)
-                m_tab_height[2] = m_tab1_dlg.GetDesiredHeight();
-            if (i == 3 && m_tab_height.size() >= 4)
-                m_tab_height[3] = 0;
-            m_tab_vect[i]->SetScrollbarInfo(m_tab.m_tab_rect.Height(), m_tab_height[i]);
+            UpdateTabLayout(i);
+            if (i < 4) m_tab_dirty[i] = false;
         }
     }
+}
+
+void COptionsDlg::UpdateTabLayout(size_t i)
+{
+    if (i >= m_tab_vect.size())
+        return;
+    if (i == 0 && !m_tab_height.empty())
+        m_tab_height[0] = m_tab3_dlg.GetDesiredHeight();
+    if (i == 2 && m_tab_height.size() >= 3)
+        m_tab_height[2] = m_tab1_dlg.GetDesiredHeight();
+    if (i == 3 && m_tab_height.size() >= 4)
+        m_tab_height[3] = m_tab4_dlg.GetDesiredHeight(m_tab.m_tab_rect.Width());
+    m_tab_vect[i]->SetScrollbarInfo(m_tab.m_tab_rect.Height(), m_tab_height[i]);
 }
 
 void COptionsDlg::PositionFooterControls(int cx, int cy)
@@ -1254,6 +1282,15 @@ void COptionsDlg::OnExitSizeMove()
     CBaseDialog::OnExitSizeMove();
     if (!IsZoomed() && !IsIconic())
     {
+        for (size_t i = 0; i < m_tab_vect.size() && i < 4; ++i)
+        {
+            if (m_tab_dirty[i])
+            {
+                m_tab_dirty[i] = false;
+                m_tab_vect[i]->SetWindowPos(nullptr, m_tab.m_tab_rect.left, m_tab.m_tab_rect.top, m_tab.m_tab_rect.Width(), m_tab.m_tab_rect.Height(), SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW);
+                UpdateTabLayout(i);
+            }
+        }
         CRect rect;
         GetWindowRect(&rect);
         if (rect.Width() > 0 && rect.Height() > 0)
@@ -1278,17 +1315,20 @@ void COptionsDlg::OnSize(UINT nType, int cx, int cy)
 
     if (nType != SIZE_MINIMIZED)
     {
+        PositionFooterControls(cx, cy);
+        int cur = m_tab.GetCurSel();
         for (size_t i = 0; i < m_tab_vect.size(); i++)
         {
-            if (i == 0 && !m_tab_height.empty())
-                m_tab_height[0] = m_tab3_dlg.GetDesiredHeight();
-            if (i == 2 && m_tab_height.size() >= 3)
-                m_tab_height[2] = m_tab1_dlg.GetDesiredHeight();
-            if (i == 3 && m_tab_height.size() >= 4)
-                m_tab_height[3] = 0;
-            m_tab_vect[i]->SetScrollbarInfo(m_tab.m_tab_rect.Height(), m_tab_height[i]);
+            if (static_cast<int>(i) == cur)
+            {
+                UpdateTabLayout(i);
+                if (i < 4) m_tab_dirty[i] = false;
+            }
+            else if (i < 4)
+            {
+                m_tab_dirty[i] = true;
+            }
         }
-        PositionFooterControls(cx, cy);
     }
 }
 

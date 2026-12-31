@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 
 
 // CTabCtrlEx
@@ -13,6 +14,7 @@ public:
 
 	void AddWindow(CWnd* pWnd, LPCTSTR lable_text);		//Add a child window to the current tab control
 	void SetCurTab(int index);
+	void SetOnTabChanged(std::function<void(int)> cb) { m_on_tab_changed = std::move(cb); }
     CWnd* GetCurrentTab();
     void AdjustTabWindowSize();
 
@@ -23,6 +25,7 @@ protected:
 
 protected:
 	vector<CWnd*> m_tab_list;		//Store pointers to each child window of the tab control
+	std::function<void(int)> m_on_tab_changed;
 public:
 	afx_msg void OnTcnSelchange(NMHDR *pNMHDR, LRESULT *pResult);
 	virtual void PreSubclassWindow();

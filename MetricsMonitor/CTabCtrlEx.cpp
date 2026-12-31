@@ -42,6 +42,9 @@ void CTabCtrlEx::SetCurTab(int index)
 	{
 		if (i == index)
 		{
+			m_tab_list[i]->SetWindowPos(nullptr, m_tab_rect.left, m_tab_rect.top, m_tab_rect.Width(), m_tab_rect.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+			if (m_on_tab_changed)
+				m_on_tab_changed(index);
 			m_tab_list[i]->ShowWindow(SW_SHOW);
 			m_tab_list[i]->SetFocus();
 			m_tab_list[i]->RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN | RDW_ERASE);
@@ -66,9 +69,17 @@ CWnd* CTabCtrlEx::GetCurrentTab()
 void CTabCtrlEx::AdjustTabWindowSize()
 {
     CalSubWindowSize();
+    int cur = GetCurSel();
     for (size_t i{}; i < m_tab_list.size(); i++)
     {
-        m_tab_list[i]->MoveWindow(m_tab_rect);
+        if (static_cast<int>(i) == cur || cur < 0)
+        {
+            CRect rcCur{};
+            m_tab_list[i]->GetWindowRect(&rcCur);
+            ScreenToClient(&rcCur);
+            if (rcCur != m_tab_rect)
+                m_tab_list[i]->SetWindowPos(nullptr, m_tab_rect.left, m_tab_rect.top, m_tab_rect.Width(), m_tab_rect.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+        }
     }
 }
 

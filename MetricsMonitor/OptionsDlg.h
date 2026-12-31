@@ -41,6 +41,7 @@ protected:
     int m_total_content_h{ 420 };
 
     virtual CString GetDialogName() const override;
+    virtual void PostResizeLayout() override;
     void LayoutControls(int cx, int cy);
     void UpdateTexts();
     CRect CalcBannerRect(int cx) const;
@@ -106,7 +107,9 @@ protected:
 
     void PositionFooterControls(int cx, int cy);
     void EnsureAdequateWindowSize(bool force_expand_to_min = true);
+    void UpdateTabLayout(size_t index);
     bool HasSettingsChanged() const;
+    bool m_tab_dirty[4]{};
 
     virtual CString GetDialogName() const override;
     virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
