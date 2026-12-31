@@ -18,6 +18,72 @@ namespace
 {
     constexpr UINT IDC_HIST_SORT_LBL = 0x771A;
     constexpr UINT IDC_HIST_SORT_CMB = 0x771B;
+    constexpr UINT IDC_HIST_SORT_DIR = 0x771C;
+    constexpr UINT IDC_HIST_TIPS_CRD = 0x771D;
+
+    LRESULT CALLBACK HistoryTipsCardProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR)
+    {
+        if (uMsg == WM_NCDESTROY)
+        {
+            ::RemoveWindowSubclass(hWnd, HistoryTipsCardProc, uIdSubclass);
+            return ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        }
+        if (uMsg == WM_ERASEBKGND)
+            return 1;
+        if (uMsg == WM_PAINT)
+        {
+            PAINTSTRUCT ps{};
+            HDC hdc = ::BeginPaint(hWnd, &ps);
+            RECT rc{};
+            ::GetClientRect(hWnd, &rc);
+            int w = rc.right - rc.left;
+            int h = rc.bottom - rc.top;
+            if (hdc && w > 0 && h > 0)
+            {
+                HDC memDC = ::CreateCompatibleDC(hdc);
+                HBITMAP memBmp = ::CreateCompatibleBitmap(hdc, w, h);
+                HGDIOBJ oldBmp = ::SelectObject(memDC, memBmp);
+
+                HBRUSH bgBr = ::CreateSolidBrush(RGB(28, 30, 34));
+                ::FillRect(memDC, &rc, bgBr);
+                ::DeleteObject(bgBr);
+                HBRUSH brdBr = ::CreateSolidBrush(RGB(64, 68, 74));
+                ::FrameRect(memDC, &rc, brdBr);
+                ::DeleteObject(brdBr);
+
+                int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
+                if (dpi <= 0) dpi = 96;
+                auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+                int padX = S(10);
+                int padY = S(7);
+                int lineGap = S(4);
+
+                HFONT hFont = reinterpret_cast<HFONT>(::SendMessageW(hWnd, WM_GETFONT, 0, 0));
+                HGDIOBJ oldF = hFont ? ::SelectObject(memDC, hFont) : nullptr;
+                ::SetBkMode(memDC, TRANSPARENT);
+                ::SetTextColor(memDC, RGB(96, 205, 255)); // Matches UnifiedMetricsDlg blue tips accent
+
+                auto uiTx = LocalizedExtras::GetHistorySortUiTexts();
+                const wchar_t* tips[3] = { uiTx.card_tip1, uiTx.card_tip2, uiTx.card_tip3 };
+                int y = padY;
+                for (int i = 0; i < 3; ++i)
+                {
+                    RECT rcTxt{ padX, y, w - padX, h - padY };
+                    int drawnH = ::DrawTextW(memDC, tips[i], -1, &rcTxt, DT_LEFT | DT_TOP | DT_WORDBREAK | DT_NOPREFIX);
+                    y += drawnH + lineGap;
+                }
+                if (oldF) ::SelectObject(memDC, oldF);
+
+                ::BitBlt(hdc, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
+                ::SelectObject(memDC, oldBmp);
+                ::DeleteObject(memBmp);
+                ::DeleteDC(memDC);
+            }
+            ::EndPaint(hWnd, &ps);
+            return 0;
+        }
+        return ::DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    }
 
     constexpr UINT ID_HIST_ROW_DETAILS = 0x7780;
     constexpr UINT ID_HIST_ROW_COPY    = 0x7781;
@@ -152,18 +218,67 @@ void CHistoryTrafficListDlg::UpdateHeaderSortArrows()
     CHeaderCtrl* pHdr = m_history_list.GetHeaderCtrl();
     if (!pHdr || !::IsWindow(pHdr->GetSafeHwnd()))
         return;
-    int count = pHdr->GetItemCount();
+    int count = (std::min)(5, pHdr->GetItemCount());
     for (int col = 0; col < count; ++col)
     {
         HDITEMW hdi{};
         hdi.mask = HDI_FORMAT;
         if (!pHdr->GetItem(col, &hdi))
             continue;
-        hdi.fmt &= ~(HDF_SORTUP | HDF_SORTDOWN);
+        CString label = m_col_base_names[col];
         if (col == m_sort_col && col >= 0 && col <= 3)
-            hdi.fmt |= (m_sort_asc ? HDF_SORTUP : HDF_SORTDOWN);
+            label += (m_sort_asc ? L"  \u25B2" : L"  \u25BC");
+        hdi.mask = HDI_FORMAT | HDI_TEXT;
+        hdi.fmt &= ~(HDF_SORTUP | HDF_SORTDOWN);
+        hdi.pszText = const_cast<LPWSTR>(label.GetString());
         pHdr->SetItem(col, &hdi);
     }
+}
+
+void CHistoryTrafficListDlg::UpdateSortDirButton()
+{
+    if (!::IsWindow(m_sort_dir_btn.GetSafeHwnd()))
+        return;
+    auto uiTx = LocalizedExtras::GetHistorySortUiTexts();
+    const wchar_t* lbl = (m_sort_col == 0)
+        ? (m_sort_asc ? uiTx.dir_oldest : uiTx.dir_newest)
+        : (m_sort_asc ? uiTx.dir_smallest : uiTx.dir_largest);
+    m_sort_dir_btn.SetWindowTextW(lbl);
+}
+
+int CHistoryTrafficListDlg::MeasureTipsCardHeight(int cardW) const
+{
+    if (cardW <= 40 || !::IsWindow(m_hWnd))
+        return theApp.DPI(76);
+    int dpi = static_cast<int>(::GetDpiForWindow(m_hWnd));
+    if (dpi <= 0) dpi = 96;
+    auto S = [dpi](int v) { return ::MulDiv(v, dpi, 96); };
+    int padX = S(10);
+    int padY = S(7);
+    int lineGap = S(4);
+    int innerW = (std::max)(S(80), cardW - 2 * padX);
+    int totalH = 2 * padY;
+    auto uiTx = LocalizedExtras::GetHistorySortUiTexts();
+    const wchar_t* tips[3] = { uiTx.card_tip1, uiTx.card_tip2, uiTx.card_tip3 };
+    if (HDC hdc = ::GetDC(m_hWnd))
+    {
+        CFont* pF = GetFont();
+        HGDIOBJ oldF = (pF && pF->GetSafeHandle()) ? ::SelectObject(hdc, pF->GetSafeHandle()) : nullptr;
+        for (int i = 0; i < 3; ++i)
+        {
+            RECT rcM{ 0, 0, innerW, 0 };
+            ::DrawTextW(hdc, tips[i], -1, &rcM, DT_CALCRECT | DT_LEFT | DT_TOP | DT_WORDBREAK | DT_NOPREFIX);
+            totalH += (rcM.bottom - rcM.top);
+            if (i < 2) totalH += lineGap;
+        }
+        if (oldF) ::SelectObject(hdc, oldF);
+        ::ReleaseDC(m_hWnd, hdc);
+    }
+    else
+    {
+        totalH += S(62);
+    }
+    return totalH;
 }
 
 void CHistoryTrafficListDlg::ShowListData()
@@ -311,6 +426,7 @@ void CHistoryTrafficListDlg::ShowListData()
         AddListRow(data, max_traffic);
 
     UpdateHeaderSortArrows();
+    UpdateSortDirButton();
     if (::IsWindow(m_sort_by_combo.GetSafeHwnd()) && m_sort_by_combo.GetCurSel() != m_sort_col)
         m_sort_by_combo.SetCurSel(m_sort_col);
 
@@ -562,6 +678,7 @@ BEGIN_MESSAGE_MAP(CHistoryTrafficListDlg, CTabDlg)
     ON_CBN_SELCHANGE(IDC_VIEW_TYPE_COMBO, &CHistoryTrafficListDlg::OnCbnSelchangeViewTypeCombo)
     ON_CBN_SELCHANGE(IDC_VIEW_SCALE_COMBO, &CHistoryTrafficListDlg::OnCbnSelchangeViewScaleCombo)
     ON_CBN_SELCHANGE(IDC_HIST_SORT_CMB, &CHistoryTrafficListDlg::OnCbnSelchangeSortByCombo)
+    ON_BN_CLICKED(IDC_HIST_SORT_DIR, &CHistoryTrafficListDlg::OnBnClickedSortDirBtn)
     ON_NOTIFY(LVN_COLUMNCLICK, IDC_HISTORY_INFO_LIST, &CHistoryTrafficListDlg::OnLvnColumnclickHistoryList)
     ON_NOTIFY(NM_DBLCLK, IDC_HISTORY_INFO_LIST, &CHistoryTrafficListDlg::OnNMDblclkHistoryList)
 END_MESSAGE_MAP()
@@ -574,11 +691,16 @@ BOOL CHistoryTrafficListDlg::OnInitDialog()
 	m_history_list.SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_LABELTIP | LVS_EX_DOUBLEBUFFER);
     std::vector<int> widths;
     CalculateColumeWidth(widths);
-    m_history_list.InsertColumn(0, CCommon::LoadText(IDS_DATE), LVCFMT_LEFT, widths[0]);
-	m_history_list.InsertColumn(1, CCommon::LoadText(IDS_UPLOAD), LVCFMT_RIGHT, widths[1]);
-	m_history_list.InsertColumn(2, CCommon::LoadText(IDS_DOWNLOAD), LVCFMT_RIGHT, widths[2]);
-	m_history_list.InsertColumn(3, CCommon::LoadText(IDS_TRAFFIC_USED), LVCFMT_RIGHT, widths[3]);
-	m_history_list.InsertColumn(4, CCommon::LoadText(IDS_FIGURE), LVCFMT_LEFT, widths[4]);
+    m_col_base_names[0] = CCommon::LoadText(IDS_DATE);
+    m_col_base_names[1] = CCommon::LoadText(IDS_UPLOAD);
+    m_col_base_names[2] = CCommon::LoadText(IDS_DOWNLOAD);
+    m_col_base_names[3] = CCommon::LoadText(IDS_TRAFFIC_USED);
+    m_col_base_names[4] = CCommon::LoadText(IDS_FIGURE);
+    m_history_list.InsertColumn(0, m_col_base_names[0], LVCFMT_LEFT, widths[0]);
+	m_history_list.InsertColumn(1, m_col_base_names[1], LVCFMT_RIGHT, widths[1]);
+	m_history_list.InsertColumn(2, m_col_base_names[2], LVCFMT_RIGHT, widths[2]);
+	m_history_list.InsertColumn(3, m_col_base_names[3], LVCFMT_RIGHT, widths[3]);
+	m_history_list.InsertColumn(4, m_col_base_names[4], LVCFMT_LEFT, widths[4]);
 
     m_history_list.EnableDrawItemRange();
     m_history_list.SetDrawItemRangeRow(4);
@@ -597,28 +719,37 @@ BOOL CHistoryTrafficListDlg::OnInitDialog()
     m_view_scale_combo.AddString(CCommon::LoadText(IDS_LOG_SCALE));
     m_view_scale_combo.SetCurSel(theApp.m_cfg_data.m_use_log_scale ? 1 : 0);
 
-    // Create organized "Sort by:" label + combo paired with View type & Chart scale
+    // Create organized "Sort by:" label + combo + clear direction button paired with View type & Chart scale
     auto tx = LocalizedExtras::GetHistorySortMenuTexts();
+    auto uiTx = LocalizedExtras::GetHistorySortUiTexts();
     m_sort_by_label.Create(tx.lbl_sort, WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE,
         CRect(0, 0, 80, 20), this, IDC_HIST_SORT_LBL);
     m_sort_by_combo.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
         CRect(0, 0, 120, 160), this, IDC_HIST_SORT_CMB);
+    m_sort_dir_btn.Create(uiTx.dir_newest, WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+        CRect(0, 0, 88, 22), this, IDC_HIST_SORT_DIR);
+    m_tips_card.Create(L"", WS_CHILD | WS_VISIBLE, CRect(0, 0, 100, 60), this, IDC_HIST_TIPS_CRD);
     if (CFont* pF = GetFont())
     {
         m_sort_by_label.SetFont(pF);
         m_sort_by_combo.SetFont(pF);
+        m_sort_dir_btn.SetFont(pF);
+        m_tips_card.SetFont(pF);
     }
     m_sort_by_combo.AddString(CCommon::LoadText(IDS_DATE));
     m_sort_by_combo.AddString(CCommon::LoadText(IDS_UPLOAD));
     m_sort_by_combo.AddString(CCommon::LoadText(IDS_DOWNLOAD));
     m_sort_by_combo.AddString(CCommon::LoadText(IDS_TRAFFIC_USED));
     DarkMode::ApplyToControl(m_sort_by_combo.GetSafeHwnd());
+    DarkMode::ApplyToControl(m_sort_dir_btn.GetSafeHwnd());
+    ::SetWindowSubclass(m_tips_card.GetSafeHwnd(), HistoryTipsCardProc, 0x77E1, 0);
 
     m_toolTip.Create(this);
     DarkMode::ApplyToTooltip(m_toolTip.GetSafeHwnd());
     m_toolTip.SetMaxTipWidth(theApp.DPI(420));
     m_toolTip.AddTool(&m_sort_by_label, tx.tip_sort);
     m_toolTip.AddTool(&m_sort_by_combo, tx.tip_sort);
+    m_toolTip.AddTool(&m_sort_dir_btn, uiTx.tip_dir);
 
     m_oldest_first = theApp.m_cfg_data.m_history_oldest_first;
     m_sort_col = (theApp.m_cfg_data.m_history_sort_col >= 0 && theApp.m_cfg_data.m_history_sort_col <= 3)
@@ -736,15 +867,35 @@ int CHistoryTrafficListDlg::GetDesiredToolbarWidth() const
     if (!hTypeLbl || !hScaleLbl)
         return 0;
     auto S = [](int v) { return theApp.DPI(v); };
+    auto uiTx = LocalizedExtras::GetHistorySortUiTexts();
     int wTypeLbl = DarkMode::MeasureControlTextWidth(hTypeLbl) + S(6);
-    int needTypeCmb = (std::max)(S(88), MeasureMaxComboTextW(m_view_type_combo) + S(34));
+    int needTypeCmb = (std::max)(S(84), MeasureMaxComboTextW(m_view_type_combo) + S(32));
     int wSortLbl = m_sort_by_label.GetSafeHwnd() ? (DarkMode::MeasureControlTextWidth(m_sort_by_label.GetSafeHwnd()) + S(6)) : 0;
-    int needSortCmb = m_sort_by_combo.GetSafeHwnd() ? (std::max)(S(102), MeasureMaxComboTextW(m_sort_by_combo) + S(34)) : 0;
+    int needSortCmb = m_sort_by_combo.GetSafeHwnd() ? (std::max)(S(102), MeasureMaxComboTextW(m_sort_by_combo) + S(32)) : 0;
+    int needDirBtn = 0;
+    if (m_sort_dir_btn.GetSafeHwnd() && ::IsWindow(m_sort_dir_btn.GetSafeHwnd()))
+    {
+        if (HDC hdc = ::GetDC(m_sort_dir_btn.GetSafeHwnd()))
+        {
+            HFONT hF = reinterpret_cast<HFONT>(m_sort_dir_btn.SendMessage(WM_GETFONT, 0, 0));
+            HGDIOBJ oldF = hF ? ::SelectObject(hdc, hF) : nullptr;
+            const wchar_t* samples[4] = { uiTx.dir_newest, uiTx.dir_oldest, uiTx.dir_largest, uiTx.dir_smallest };
+            for (const wchar_t* sp : samples)
+            {
+                RECT rcM{};
+                ::DrawTextW(hdc, sp, -1, &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+                needDirBtn = (std::max)(needDirBtn, static_cast<int>(rcM.right - rcM.left) + S(18));
+            }
+            if (oldF) ::SelectObject(hdc, oldF);
+            ::ReleaseDC(m_sort_dir_btn.GetSafeHwnd(), hdc);
+        }
+        needDirBtn = (std::max)(S(78), needDirBtn);
+    }
     int wScaleLbl = DarkMode::MeasureControlTextWidth(hScaleLbl) + S(6);
-    int needScaleCmb = (std::max)(S(136), MeasureMaxComboTextW(m_view_scale_combo) + S(40));
+    int needScaleCmb = (std::max)(S(136), MeasureMaxComboTextW(m_view_scale_combo) + S(38));
     int total = S(24) + wTypeLbl + S(5) + needTypeCmb + S(12) + wScaleLbl + S(5) + needScaleCmb;
     if (wSortLbl > 0 && needSortCmb > 0)
-        total += S(12) + wSortLbl + S(5) + needSortCmb;
+        total += S(12) + wSortLbl + S(5) + needSortCmb + S(5) + needDirBtn;
     return total;
 }
 
@@ -777,6 +928,11 @@ void CHistoryTrafficListDlg::OnCbnSelchangeSortByCombo()
     }
 }
 
+void CHistoryTrafficListDlg::OnBnClickedSortDirBtn()
+{
+    ApplySort(m_sort_col, !m_sort_asc);
+}
+
 void CHistoryTrafficListDlg::LayoutToolbar()
 {
     if (!::IsWindow(m_hWnd) || !::IsWindow(m_view_type_combo.GetSafeHwnd()) || !::IsWindow(m_view_scale_combo.GetSafeHwnd())
@@ -788,7 +944,8 @@ void CHistoryTrafficListDlg::LayoutToolbar()
         return;
 
     auto S = [&](int v) { return theApp.DPI(v); };
-    CRect rcT{}, rcTC{}, rcS{}, rcSC{}, rcList{};
+    CRect rcClient{}, rcT{}, rcTC{}, rcS{}, rcSC{}, rcList{};
+    GetClientRect(&rcClient);
     ::GetWindowRect(hTypeLbl, &rcT); ScreenToClient(&rcT);
     m_view_type_combo.GetWindowRect(&rcTC); ScreenToClient(&rcTC);
     ::GetWindowRect(hScaleLbl, &rcS); ScreenToClient(&rcS);
@@ -796,20 +953,44 @@ void CHistoryTrafficListDlg::LayoutToolbar()
     m_history_list.GetWindowRect(&rcList); ScreenToClient(&rcList);
 
     bool hasSort = (m_sort_by_label.GetSafeHwnd() != nullptr && m_sort_by_combo.GetSafeHwnd() != nullptr);
+    bool hasDir = (hasSort && m_sort_dir_btn.GetSafeHwnd() != nullptr);
     int gap = S(5);
-    int groupGap = S(12);
-    int listW = rcList.right - rcList.left;
+    int groupGap = S(10);
+    int listL = S(8);
+    int listW = (std::max)(S(220), static_cast<int>(rcClient.right) - 2 * listL);
+    int listR = listL + listW;
 
     int wTypeLbl = DarkMode::MeasureControlTextWidth(hTypeLbl) + S(6);
     int wSortLbl = hasSort ? (DarkMode::MeasureControlTextWidth(m_sort_by_label.GetSafeHwnd()) + S(6)) : 0;
     int wScaleLbl = DarkMode::MeasureControlTextWidth(hScaleLbl) + S(6);
 
-    int needTypeCmb = (std::max)(S(84), MeasureMaxComboTextW(m_view_type_combo) + S(32));
-    int needSortCmb = hasSort ? (std::max)(S(98), MeasureMaxComboTextW(m_sort_by_combo) + S(32)) : 0;
-    int needScaleCmb = (std::max)(S(130), MeasureMaxComboTextW(m_view_scale_combo) + S(36));
+    int needTypeCmb = (std::max)(S(80), MeasureMaxComboTextW(m_view_type_combo) + S(30));
+    int needSortCmb = hasSort ? (std::max)(S(96), MeasureMaxComboTextW(m_sort_by_combo) + S(30)) : 0;
+    int needScaleCmb = (std::max)(S(128), MeasureMaxComboTextW(m_view_scale_combo) + S(36));
+    int dirBtnW = 0;
+    if (hasDir)
+    {
+        auto uiTx = LocalizedExtras::GetHistorySortUiTexts();
+        if (HDC hdc = ::GetDC(m_sort_dir_btn.GetSafeHwnd()))
+        {
+            HFONT hF = reinterpret_cast<HFONT>(m_sort_dir_btn.SendMessage(WM_GETFONT, 0, 0));
+            HGDIOBJ oldF = hF ? ::SelectObject(hdc, hF) : nullptr;
+            const wchar_t* samples[4] = { uiTx.dir_newest, uiTx.dir_oldest, uiTx.dir_largest, uiTx.dir_smallest };
+            for (const wchar_t* sp : samples)
+            {
+                RECT rcM{};
+                ::DrawTextW(hdc, sp, -1, &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+                dirBtnW = (std::max)(dirBtnW, static_cast<int>(rcM.right - rcM.left) + S(16));
+            }
+            if (oldF) ::SelectObject(hdc, oldF);
+            ::ReleaseDC(m_sort_dir_btn.GetSafeHwnd(), hdc);
+        }
+        dirBtnW = (std::max)(S(74), dirBtnW);
+    }
 
-    int fixedOverhead = wTypeLbl + gap + wScaleLbl + gap + groupGap + (hasSort ? (wSortLbl + gap + groupGap) : 0);
-    int availCombos = (std::max)(S(180), listW - fixedOverhead);
+    int fixedOverhead = wTypeLbl + gap + wScaleLbl + gap + groupGap
+        + (hasSort ? (wSortLbl + gap + groupGap + (hasDir ? (gap + dirBtnW) : 0)) : 0);
+    int availCombos = (std::max)(S(170), listW - fixedOverhead);
     int sumNeed = needTypeCmb + needSortCmb + needScaleCmb;
     int typeW = needTypeCmb;
     int sortW = needSortCmb;
@@ -817,12 +998,12 @@ void CHistoryTrafficListDlg::LayoutToolbar()
     if (sumNeed > availCombos)
     {
         double factor = static_cast<double>(availCombos) / static_cast<double>(sumNeed);
-        typeW = (std::max)(S(62), static_cast<int>(std::floor(needTypeCmb * factor)));
-        sortW = hasSort ? (std::max)(S(68), static_cast<int>(std::floor(needSortCmb * factor))) : 0;
-        scaleW = (std::max)(S(82), availCombos - typeW - sortW);
+        typeW = (std::max)(S(58), static_cast<int>(std::floor(needTypeCmb * factor)));
+        sortW = hasSort ? (std::max)(S(64), static_cast<int>(std::floor(needSortCmb * factor))) : 0;
+        scaleW = (std::max)(S(80), availCombos - typeW - sortW);
     }
 
-    int x = rcList.left;
+    int x = listL;
     ::SetWindowPos(hTypeLbl, nullptr, x, rcT.top, wTypeLbl, rcT.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
     x += wTypeLbl + gap;
     m_view_type_combo.SetWindowPos(nullptr, x, rcTC.top, typeW, rcTC.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
@@ -833,15 +1014,34 @@ void CHistoryTrafficListDlg::LayoutToolbar()
         m_sort_by_label.SetWindowPos(nullptr, x, rcT.top, wSortLbl, rcT.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
         x += wSortLbl + gap;
         m_sort_by_combo.SetWindowPos(nullptr, x, rcTC.top, sortW, rcTC.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-        x += sortW + groupGap;
+        x += sortW;
+        if (hasDir)
+        {
+            x += gap;
+            m_sort_dir_btn.SetWindowPos(nullptr, x, rcTC.top, dirBtnW, rcTC.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+            x += dirBtnW;
+        }
+        x += groupGap;
     }
 
     ::SetWindowPos(hScaleLbl, nullptr, x, rcS.top, wScaleLbl, rcS.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
     x += wScaleLbl + gap;
-    int remain = rcList.right - x;
+    int remain = listR - x;
     if (remain >= S(70))
         scaleW = (std::min)(scaleW, remain);
     m_view_scale_combo.SetWindowPos(nullptr, x, rcSC.top, scaleW, rcSC.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+
+    // Position ListView cleanly above the 3 blue tips card at the bottom
+    int tipsH = MeasureTipsCardHeight(listW);
+    int listTop = rcList.top;
+    int bottomPad = S(8);
+    int listBot = (std::max)(listTop + S(100), static_cast<int>(rcClient.bottom) - bottomPad - tipsH - S(8));
+    m_history_list.SetWindowPos(nullptr, listL, listTop, listW, listBot - listTop, SWP_NOZORDER | SWP_NOACTIVATE);
+    if (m_tips_card.GetSafeHwnd())
+    {
+        m_tips_card.SetWindowPos(nullptr, listL, listBot + S(8), listW, tipsH, SWP_NOZORDER | SWP_NOACTIVATE);
+        m_tips_card.Invalidate(FALSE);
+    }
 
     ::InvalidateRect(hTypeLbl, nullptr, TRUE);
     if (hasSort) ::InvalidateRect(m_sort_by_label.GetSafeHwnd(), nullptr, TRUE);

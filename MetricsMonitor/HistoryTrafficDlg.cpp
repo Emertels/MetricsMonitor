@@ -131,31 +131,35 @@ BOOL CHistoryTrafficDlg::OnInitDialog()
         m_toolTip.AddTool(&m_chk_oldest_first, tx.tip);
     }
 
-    // Auto-size initial width across all 21 languages so "Logarithmic scale" never clips
+    // Auto-size initial width & height across all 21 languages so controls and 3 blue tips fit with zero clipping
     {
         int desiredTbW = m_tab1_dlg.GetDesiredToolbarWidth();
-        if (desiredTbW > 0)
+        CRect rcWnd{}, rcTab{};
+        GetWindowRect(&rcWnd);
+        m_tab.GetClientRect(&rcTab);
+        int chromeW = rcWnd.Width() - rcTab.Width() + theApp.DPI(24);
+        int targetW = (desiredTbW > 0) ? (std::max)(static_cast<int>(rcWnd.Width()), desiredTbW + chromeW) : static_cast<int>(rcWnd.Width());
+        int targetH = (std::max)(static_cast<int>(rcWnd.Height()), theApp.DPI(475));
+        MONITORINFO mi{ sizeof(mi) };
+        if (HMONITOR hMon = ::MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST))
         {
-            CRect rcWnd{}, rcTab{};
-            GetWindowRect(&rcWnd);
-            m_tab.GetClientRect(&rcTab);
-            int chromeW = rcWnd.Width() - rcTab.Width() + theApp.DPI(24);
-            int targetW = (std::max)(static_cast<int>(rcWnd.Width()), desiredTbW + chromeW);
-            MONITORINFO mi{ sizeof(mi) };
-            if (HMONITOR hMon = ::MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST))
+            if (::GetMonitorInfoW(hMon, &mi))
             {
-                if (::GetMonitorInfoW(hMon, &mi))
-                    targetW = (std::min)(targetW, static_cast<int>(mi.rcWork.right - mi.rcWork.left - theApp.DPI(24)));
+                targetW = (std::min)(targetW, static_cast<int>(mi.rcWork.right - mi.rcWork.left - theApp.DPI(24)));
+                targetH = (std::min)(targetH, static_cast<int>(mi.rcWork.bottom - mi.rcWork.top - theApp.DPI(24)));
             }
-            if (targetW > rcWnd.Width())
-            {
-                int newX = rcWnd.left - (targetW - rcWnd.Width()) / 2;
-                if (mi.rcWork.right > mi.rcWork.left)
-                    newX = (std::max)(static_cast<int>(mi.rcWork.left), (std::min)(static_cast<int>(mi.rcWork.right - targetW), newX));
-                SetWindowPos(nullptr, newX, rcWnd.top, targetW, rcWnd.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-                SetTabWndSize();
-                m_tab1_dlg.LayoutToolbar();
-            }
+        }
+        if (targetW > rcWnd.Width() || targetH > rcWnd.Height())
+        {
+            int newX = rcWnd.left - (targetW - rcWnd.Width()) / 2;
+            int newY = rcWnd.top - (targetH - rcWnd.Height()) / 2;
+            if (mi.rcWork.right > mi.rcWork.left)
+                newX = (std::max)(static_cast<int>(mi.rcWork.left), (std::min)(static_cast<int>(mi.rcWork.right - targetW), newX));
+            if (mi.rcWork.bottom > mi.rcWork.top)
+                newY = (std::max)(static_cast<int>(mi.rcWork.top), (std::min)(static_cast<int>(mi.rcWork.bottom - targetH), newY));
+            SetWindowPos(nullptr, newX, newY, targetW, targetH, SWP_NOZORDER | SWP_NOACTIVATE);
+            SetTabWndSize();
+            m_tab1_dlg.LayoutToolbar();
         }
     }
     LayoutFooterControls();

@@ -4558,4 +4558,161 @@ namespace LocalizedExtras
             L"Traffic Details", L"Share of peak", L"Share of total", L"Upload / Download split", L"(Note: today resets to zero)"
         };
     }
+
+    struct HistorySortUiTexts
+    {
+        const wchar_t* dir_newest;
+        const wchar_t* dir_oldest;
+        const wchar_t* dir_largest;
+        const wchar_t* dir_smallest;
+        const wchar_t* tip_dir;
+        const wchar_t* card_tip1;
+        const wchar_t* card_tip2;
+        const wchar_t* card_tip3;
+    };
+
+    inline HistorySortUiTexts GetHistorySortUiTexts()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return {
+            L"\u2193 Recente", L"\u2191 Antiga", L"\u2193 Maior", L"\u2191 Menor",
+            L"Alterna a direção da ordenação ativa (\u25BC maior/mais recente, \u25B2 menor/mais antiga).",
+            L"\u2022 Dica: \"Ordenar por:\" e os títulos Data, Upload, Download e Tráfego Total controlam a mesma ordenação — clique novamente no mesmo título ou no botão de direção para inverter (\u25BC maior/recente, \u25B2 menor/antiga).",
+            L"\u2022 Dica: A opção \"Mais antigas primeiro\" define a ordem inicial ao abrir o Histórico por data (desmarcada = mais recentes no topo).",
+            L"\u2022 Dica: Clique com o direito em uma linha (ou use Enter / Ctrl+C / Delete) para ver detalhes, copiar ou excluir registros; a coluna Gráfico não é ordenável."
+        };
+        if (bcp == L"pt-PT") return {
+            L"\u2193 Recente", L"\u2191 Antiga", L"\u2193 Maior", L"\u2191 Menor",
+            L"Alterna a direção da ordenação ativa (\u25BC maior/mais recente, \u25B2 menor/mais antiga).",
+            L"\u2022 Dica: \"Ordenar por:\" e os títulos Data, Upload, Download e Tráfego Total controlam a mesma ordenação — clique novamente no mesmo título ou no botão de direção para inverter (\u25BC maior/recente, \u25B2 menor/antiga).",
+            L"\u2022 Dica: A opção \"Mais antigas primeiro\" define a ordem inicial ao abrir o Histórico por data (desmarcada = mais recentes no topo).",
+            L"\u2022 Dica: Clique com o botão direito numa linha (ou use Enter / Ctrl+C / Delete) para ver detalhes, copiar ou eliminar registos; a coluna Gráfico não é ordenável."
+        };
+        if (bcp.rfind(L"es", 0) == 0) return {
+            L"\u2193 Reciente", L"\u2191 Antigua", L"\u2193 Mayor", L"\u2191 Menor",
+            L"Invierte la dirección de ordenación activa (\u25BC mayor/más reciente, \u25B2 menor/más antigua).",
+            L"\u2022 Consejo: \"Ordenar por:\" y los encabezados Fecha, Subida, Descarga y Tráfico total controlan el mismo orden; pulsa de nuevo o usa el botón para invertir (\u25BC mayor/reciente, \u25B2 menor/antigua).",
+            L"\u2022 Consejo: \"Más antiguas primero\" define el orden inicial al abrir el Historial por fecha (desmarcada = más recientes arriba).",
+            L"\u2022 Consejo: Haz clic derecho en una fila (o usa Enter / Ctrl+C / Delete) para ver detalles, copiar o eliminar; Gráfico no se ordena."
+        };
+        if (bcp.rfind(L"fr", 0) == 0) return {
+            L"\u2193 Récent", L"\u2191 Ancien", L"\u2193 Grand", L"\u2191 Petit",
+            L"Inverse le sens du tri actif (\u25BC plus grand/récent, \u25B2 plus petit/ancien).",
+            L"\u2022 Astuce : « Trier par : » et les en-têtes Date, Envoi, Téléchargement et Trafic total pilotent le même tri ; recliquez ou utilisez le bouton pour inverser (\u25BC grand/récent, \u25B2 petit/ancien).",
+            L"\u2022 Astuce : « Plus anciennes d'abord » définit l'ordre initial par date à l'ouverture (décochée = plus récentes en haut).",
+            L"\u2022 Astuce : Clic droit sur une ligne (ou Entrée / Ctrl+C / Suppr) pour les détails, copier ou supprimer ; Graphique n'est pas triable."
+        };
+        if (bcp.rfind(L"de", 0) == 0) return {
+            L"\u2193 Neueste", L"\u2191 Älteste", L"\u2193 Größte", L"\u2191 Kleinste",
+            L"Kehrt die aktive Sortierrichtung um (\u25BC größte/neueste, \u25B2 kleinste/älteste).",
+            L"\u2022 Tipp: „Sortieren nach:“ und die Spaltenköpfe Datum, Upload, Download und Gesamtverkehr steuern dieselbe Sortierung — erneut klicken oder Richtungstaste nutzen (\u25BC größte/neueste, \u25B2 kleinste/älteste).",
+            L"\u2022 Tipp: „Älteste zuerst“ legt die Startreihenfolge beim Öffnen nach Datum fest (aus = neueste oben).",
+            L"\u2022 Tipp: Rechtsklick auf eine Zeile (oder Enter / Strg+C / Entf) für Details, Kopieren oder Löschen; Diagramm ist nicht sortierbar."
+        };
+        if (bcp.rfind(L"it", 0) == 0) return {
+            L"\u2193 Recente", L"\u2191 Vecchia", L"\u2193 Maggiore", L"\u2191 Minore",
+            L"Inverte la direzione dell'ordinamento attivo (\u25BC maggiore/più recente, \u25B2 minore/più vecchia).",
+            L"\u2022 Suggerimento: \"Ordina per:\" e le intestazioni Data, Upload, Download e Traffico totale condividono lo stesso ordinamento; riclicca o usa il pulsante per invertire (\u25BC maggiore/recente, \u25B2 minore/vecchia).",
+            L"\u2022 Suggerimento: \"Più vecchie prima\" imposta l'ordine iniziale per data all'apertura (deselezionata = più recenti in alto).",
+            L"\u2022 Suggerimento: Clic destro su una riga (o Invio / Ctrl+C / Canc) per dettagli, copia o eliminazione; Grafico non è ordinabile."
+        };
+        if (bcp.rfind(L"nl", 0) == 0) return {
+            L"\u2193 Nieuwste", L"\u2191 Oudste", L"\u2193 Grootste", L"\u2191 Kleinste",
+            L"Keert de actieve sorteerrichting om (\u25BC grootste/nieuwste, \u25B2 kleinste/oudste).",
+            L"\u2022 Tip: \"Sorteren op:\" en de koppen Datum, Upload, Download en Totaal verkeer sturen dezelfde sortering aan; klik nogmaals of gebruik de richtingsknop (\u25BC grootste/nieuwste, \u25B2 kleinste/oudste).",
+            L"\u2022 Tip: \"Oudste eerst\" bepaalt de beginvolgorde op datum bij het openen (uit = nieuwste bovenaan).",
+            L"\u2022 Tip: Rechtsklik op een rij (of Enter / Ctrl+C / Delete) voor details, kopiëren of verwijderen; Grafiek is niet sorteerbaar."
+        };
+        if (bcp.rfind(L"ru", 0) == 0) return {
+            L"\u2193 Новые", L"\u2191 Старые", L"\u2193 Больше", L"\u2191 Меньше",
+            L"Меняет направление сортировки (\u25BC больше/новее, \u25B2 меньше/старее).",
+            L"\u2022 Совет: «Сортировка:» и заголовки Дата, Отправка, Загрузка и Всего управляют одной сортировкой — нажмите повторно или кнопку направления для разворота (\u25BC больше/новее, \u25B2 меньше/старее).",
+            L"\u2022 Совет: «Сначала старые» задаёт только начальный порядок дат при открытии (снято = сначала новые).",
+            L"\u2022 Совет: ПКМ по строке (или Enter / Ctrl+C / Delete) — подробности, копирование и удаление; График не сортируется."
+        };
+        if (bcp.rfind(L"uk", 0) == 0) return {
+            L"\u2193 Новіші", L"\u2191 Старіші", L"\u2193 Більше", L"\u2191 Менше",
+            L"Змінює напрямок сортування (\u25BC більше/новіші, \u25B2 менше/старіші).",
+            L"\u2022 Порада: «Сортування:» і заголовки Дата, Відправлення, Завантаження й Всього керують одним сортуванням — натисніть ще раз або кнопку напрямку (\u25BC більше/новіші, \u25B2 менше/старіші).",
+            L"\u2022 Порада: «Спочатку старі» визначає початковий порядок дат під час відкриття (знято = спочатку нові).",
+            L"\u2022 Порада: ПКМ по рядку (або Enter / Ctrl+C / Delete) — деталі, копіювання та видалення; Графік не сортується."
+        };
+        if (bcp.rfind(L"pl", 0) == 0) return {
+            L"\u2193 Najnowsze", L"\u2191 Najstarsze", L"\u2193 Największe", L"\u2191 Najmniejsze",
+            L"Odwraca aktywny kierunek sortowania (\u25BC największe/najnowsze, \u25B2 najmniejsze/najstarsze).",
+            L"\u2022 Wskazówka: „Sortuj według:” i nagłówki Data, Wysyłanie, Pobieranie oraz Łącznie sterują tym samym sortowaniem — kliknij ponownie lub użyj przycisku kierunku (\u25BC największe/najnowsze, \u25B2 najmniejsze/najstarsze).",
+            L"\u2022 Wskazówka: „Najstarsze najpierw” ustawia domyślną kolejność dat przy otwarciu (odznaczone = najnowsze u góry).",
+            L"\u2022 Wskazówka: PPM na wierszu (lub Enter / Ctrl+C / Delete) — szczegóły, kopiowanie i usuwanie; Wykres nie jest sortowalny."
+        };
+        if (bcp.rfind(L"tr", 0) == 0) return {
+            L"\u2193 Yeni", L"\u2191 Eski", L"\u2193 Büyük", L"\u2191 Küçük",
+            L"Etkin sıralama yönünü tersine çevirir (\u25BC büyük/yeni, \u25B2 küçük/eski).",
+            L"\u2022 İpucu: \"Sırala:\" ile Tarih, Yükleme, İndirme ve Toplam başlıkları aynı sıralamayı kontrol eder; ters çevirmek için tekrar tıklayın veya yön düğmesini kullanın (\u25BC büyük/yeni, \u25B2 küçük/eski).",
+            L"\u2022 İpucu: \"Önce en eskiler\" yalnızca açılıştaki tarih sırasını belirler (işaretsiz = en yeniler üstte).",
+            L"\u2022 İpucu: Ayrıntılar, kopyalama veya silme için satıra sağ tıklayın (veya Enter / Ctrl+C / Delete); Grafik sıralanmaz."
+        };
+        if (bcp.rfind(L"hu", 0) == 0) return {
+            L"\u2193 Újabb", L"\u2191 Régebbi", L"\u2193 Nagyobb", L"\u2191 Kisebb",
+            L"Megfordítja az aktív rendezési irányt (\u25BC nagyobb/újabb, \u25B2 kisebb/régebbi).",
+            L"\u2022 Tipp: A „Rendezés:” és a Dátum, Feltöltés, Letöltés, Összes fejlécek ugyanazt a rendezést vezérlik — kattintson újra vagy használja az iránygombot (\u25BC nagyobb/újabb, \u25B2 kisebb/régebbi).",
+            L"\u2022 Tipp: A „Legrégebbiek elöl” csak a megnyitáskori dátumsorrendet adja meg (nincs jelölve = legújabbak felül).",
+            L"\u2022 Tipp: Jobb klikk egy soron (vagy Enter / Ctrl+C / Delete) — részletek, másolás vagy törlés; a Grafikon nem rendezhető."
+        };
+        if (bcp.rfind(L"sl", 0) == 0) return {
+            L"\u2193 Novejše", L"\u2191 Starejše", L"\u2193 Večje", L"\u2191 Manjše",
+            L"Obrne aktivno smer razvrščanja (\u25BC večje/novejše, \u25B2 manjše/starejše).",
+            L"\u2022 Namig: »Razvrsti po:« in glave Datum, Prenos navzgor, Prenos navzdol ter Skupno nadzorujejo isto razvrščanje — kliknite znova ali uporabite gumb smeri (\u25BC večje/novejše, \u25B2 manjše/starejše).",
+            L"\u2022 Namig: »Najstarejše najprej« določa le začetni vrstni red datumov ob odprtju (neoznačeno = najnovejše na vrhu).",
+            L"\u2022 Namig: Desni klik na vrstico (ali Enter / Ctrl+C / Delete) za podrobnosti, kopiranje ali brisanje; Graf ni razvrstljiv."
+        };
+        if (bcp.rfind(L"he", 0) == 0) return {
+            L"\u2193 חדש", L"\u2191 ישן", L"\u2193 גדול", L"\u2191 קטן",
+            L"הופך את כיוון המיון הפעיל (\u25BC גדול/חדש, \u25B2 קטן/ישן).",
+            L"\u2022 טיפ: \"מיין לפי:\" והכותרות תאריך, העלאה, הורדה וסה״כ שולטים באותו מיון — לחצו שוב או על כפתור הכיוון להיפוך (\u25BC גדול/חדש, \u25B2 קטן/ישן).",
+            L"\u2022 טיפ: \"הישנות קודם\" קובע את הסדר ההתחלתי לפי תאריך בפתיחה (לא מסומן = החדשים למעלה).",
+            L"\u2022 טיפ: קליק ימני על שורה (או Enter / Ctrl+C / Delete) לפרטים, העתקה או מחיקה; עמודת תרשים אינה ממוינת."
+        };
+        if (bcp.rfind(L"vi", 0) == 0) return {
+            L"\u2193 Mới", L"\u2191 Cũ", L"\u2193 Lớn", L"\u2191 Nhỏ",
+            L"Đảo chiều sắp xếp hiện tại (\u25BC lớn/mới, \u25B2 nhỏ/cũ).",
+            L"\u2022 Mẹo: \"Sắp xếp theo:\" và các tiêu đề Ngày, Tải lên, Tải xuống, Tổng cùng điều khiển một kiểu sắp xếp — nhấp lại hoặc dùng nút hướng để đảo (\u25BC lớn/mới, \u25B2 nhỏ/cũ).",
+            L"\u2022 Mẹo: \"Cũ nhất trước\" chỉ đặt thứ tự ngày mặc định khi mở (bỏ chọn = mới nhất ở trên).",
+            L"\u2022 Mẹo: Nhấp chuột phải vào dòng (hoặc Enter / Ctrl+C / Delete) để xem chi tiết, sao chép hoặc xóa; Biểu đồ không sắp xếp."
+        };
+        if (bcp.rfind(L"ja", 0) == 0) return {
+            L"\u2193 新しい", L"\u2191 古い", L"\u2193 大きい", L"\u2191 小さい",
+            L"現在の並べ替え方向を切り替えます（\u25BC 大きい/新しい、\u25B2 小さい/古い）。",
+            L"\u2022 ヒント:「並べ替え:」と日付・送信・受信・合計の見出しは同じ並べ替えを連動制御します。再クリックまたは方向ボタンで反転（\u25BC 大/新、\u25B2 小/古）。",
+            L"\u2022 ヒント:「古い順に表示」は起動時の日付順のみを指定します（未チェック = 新しい順）。",
+            L"\u2022 ヒント: 行を右クリック（または Enter / Ctrl+C / Delete）で詳細・コピー・削除が可能。グラフ列は並べ替え対象外です。"
+        };
+        if (bcp.rfind(L"ko", 0) == 0) return {
+            L"\u2193 최신", L"\u2191 오래된", L"\u2193 큰값", L"\u2191 작은값",
+            L"현재 정렬 방향을 전환합니다(\u25BC 큰 값/최신, \u25B2 작은 값/오래된 순).",
+            L"\u2022 팁: \"정렬 기준:\"과 날짜·업로드·다운로드·총 트래픽 머리글은 동일한 정렬을 함께 제어합니다. 다시 클릭하거나 방향 버튼으로 반전(\u25BC 큼/최신, \u25B2 작음/오래됨).",
+            L"\u2022 팁: \"오래된 순으로\"는 창을 열 때의 초기 날짜 순서만 설정합니다(해제 = 최신이 위).",
+            L"\u2022 팁: 행을 우클릭(또는 Enter / Ctrl+C / Delete)하여 상세 정보·복사·삭제할 수 있으며, 그래프 열은 정렬되지 않습니다."
+        };
+        if (bcp == L"zh-CN") return {
+            L"\u2193 较新", L"\u2191 较旧", L"\u2193 较大", L"\u2191 较小",
+            L"切换当前排序方向（\u25BC 较大/较新，\u25B2 较小/较旧）。",
+            L"\u2022 提示：“排序方式：”与日期、上传、下载、总流量列标题联动控制同一排序；再次点击或点方向按钮即可反转（\u25BC 大/新，\u25B2 小/旧）。",
+            L"\u2022 提示：“最旧优先”仅设定打开历史记录时的默认日期顺序（不勾选 = 最新在顶部）。",
+            L"\u2022 提示：右键单击行（或按 Enter / Ctrl+C / Delete）可查看详情、复制或删除记录；图表列不支持排序。"
+        };
+        if (bcp == L"zh-TW") return {
+            L"\u2193 較新", L"\u2191 較舊", L"\u2193 較大", L"\u2191 較小",
+            L"切換目前排序方向（\u25BC 較大/較新，\u25B2 較小/較舊）。",
+            L"\u2022 提示：「排序方式：」與日期、上傳、下載、總流量欄標題連動控制同一排序；再點一次或按方向鈕即可反轉（\u25BC 大/新，\u25B2 小/舊）。",
+            L"\u2022 提示：「最舊優先」僅設定開啟歷史記錄時的預設日期順序（未勾選 = 最新在頂部）。",
+            L"\u2022 提示：右鍵點選資料列（或按 Enter / Ctrl+C / Delete）可檢視詳情、複製或刪除記錄；圖表欄不支援排序。"
+        };
+        return {
+            L"\u2193 Newest", L"\u2191 Oldest", L"\u2193 Largest", L"\u2191 Smallest",
+            L"Toggles the active sort direction (\u25BC largest/newest, \u25B2 smallest/oldest).",
+            L"\u2022 Tip: \"Sort by:\" and the Date, Upload, Download, and Total Traffic headers control the same sort — click again or use the direction button to reverse (\u25BC largest/newest, \u25B2 smallest/oldest).",
+            L"\u2022 Tip: \"Oldest first\" sets only the initial date order when opening History (unchecked = newest at top).",
+            L"\u2022 Tip: Right-click any row (or press Enter / Ctrl+C / Delete) for details, copy, or delete; the Chart column is not sortable."
+        };
+    }
 }
