@@ -125,10 +125,7 @@ std::vector<int> CTaskbarItemOrderHelper::GetDefaultItemOrder()
 DisplayItemSet CTaskbarItemOrderHelper::GetDefaultDisplayItems()
 {
     return DisplayItemSet{
-        TDI_UP, TDI_DOWN, TDI_CPU, TDI_GPU_USAGE
-#ifndef WITHOUT_TEMPERATURE
-        , TDI_CPU_TEMP, TDI_GPU_TEMP
-#endif
+        TDI_UP, TDI_DOWN, TDI_CPU, TDI_MEMORY, TDI_GPU_USAGE
     };
 }
 

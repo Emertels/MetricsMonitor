@@ -560,10 +560,12 @@ namespace BackupManager
             std::wstring srcHist = GetHistoryDataPath();
             if (::GetFileAttributesW(srcHist.c_str()) != INVALID_FILE_ATTRIBUTES)
             {
-                historyName = L"history_traffic.dat";
-                ::CopyFileW(srcHist.c_str(), (stage + L"\\" + historyName).c_str(), FALSE);
-                zipItems.push_back(historyName);
-                addScope(L"history");
+                if (::CopyFileW(srcHist.c_str(), (stage + L"\\history_traffic.dat").c_str(), FALSE) != FALSE)
+                {
+                    historyName = L"history_traffic.dat";
+                    zipItems.push_back(historyName);
+                    addScope(L"history");
+                }
             }
         }
         // Archive global_cfg.ini and recursive plugin configuration files inside the single zip
@@ -577,9 +579,11 @@ namespace BackupManager
             srcGlobal += L"global_cfg.ini";
             if (::GetFileAttributesW(srcGlobal.c_str()) != INVALID_FILE_ATTRIBUTES)
             {
-                globalCfgName = L"global_cfg.ini";
-                ::CopyFileW(srcGlobal.c_str(), (stage + L"\\" + globalCfgName).c_str(), FALSE);
-                zipItems.push_back(globalCfgName);
+                if (::CopyFileW(srcGlobal.c_str(), (stage + L"\\global_cfg.ini").c_str(), FALSE) != FALSE)
+                {
+                    globalCfgName = L"global_cfg.ini";
+                    zipItems.push_back(globalCfgName);
+                }
             }
             std::wstring pluginsSrc = theApp.m_module_dir;
             if (!pluginsSrc.empty() && pluginsSrc.back() != L'\\' && pluginsSrc.back() != L'/')
@@ -942,6 +946,10 @@ namespace BackupManager
         // Taskbar dark-only mode: never reactivate removed light-theme or taskbar-color auto-adapt flags
         theApp.m_taskbar_data.auto_adapt_light_theme = false;
         theApp.m_taskbar_data.auto_set_background_color = false;
+        // Keep Direct2D active on transparent or translucent taskbar so right-clicks are never click-through
+        if (CTaskBarDlgDrawCommonSupport::CheckSupport()
+            && (theApp.m_taskbar_data.back_opacity < 100 || theApp.m_taskbar_data.IsTaskbarTransparent()))
+            theApp.m_taskbar_data.disable_d2d = false;
         if (theApp.m_cfg_data.m_widget_default_corner < 0 || theApp.m_cfg_data.m_widget_default_corner > 3)
             theApp.m_cfg_data.m_widget_default_corner = 0;
         if (theApp.m_cfg_data.m_widget_corner_margin_mm < 5 || theApp.m_cfg_data.m_widget_corner_margin_mm > 25)

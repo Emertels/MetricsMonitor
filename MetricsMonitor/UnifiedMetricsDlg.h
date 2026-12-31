@@ -856,7 +856,7 @@ namespace UnifiedMetricsDlg
         constexpr COLORREF kWhite = RGB(255, 255, 255);
         if (st.isDesktop)
         {
-            if (theApp.m_cfg_data.m_widget_hidden_items.ToInt() != 0) return false;
+            if (theApp.m_cfg_data.m_widget_hidden_items.ToInt() != MainConfigData::GetDefaultWidgetHiddenItems().ToInt()) return false;
             if (!theApp.m_cfg_data.m_widget_item_order.empty()) return false;
             if (!theApp.m_general_data.abbreviate_metric_names) return false;
             if (theApp.m_main_wnd_data.font.bold) return false;
@@ -992,7 +992,7 @@ namespace UnifiedMetricsDlg
         constexpr COLORREF kWhite = RGB(255, 255, 255);
         if (st.isDesktop)
         {
-            theApp.m_cfg_data.m_widget_hidden_items.FromInt(0);
+            theApp.m_cfg_data.m_widget_hidden_items = MainConfigData::GetDefaultWidgetHiddenItems();
             theApp.m_cfg_data.m_widget_item_order.clear();
             theApp.m_general_data.abbreviate_metric_names = true;
             theApp.m_main_wnd_data.font.bold = false;

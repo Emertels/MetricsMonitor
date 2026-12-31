@@ -135,7 +135,7 @@ void CMetricsMonitorApp::LoadConfig()
         else
             m_cfg_data.m_widget_corner_margin_mm = 15; // Default 1.5 cm
     }
-    m_cfg_data.m_widget_hidden_items.FromInt(ini.GetInt(_T("config"), _T("widget_hidden_items"), 0));
+    m_cfg_data.m_widget_hidden_items.FromInt(ini.GetInt(_T("config"), _T("widget_hidden_items"), MainConfigData::GetDefaultWidgetHiddenItems().ToInt()));
     m_cfg_data.m_widget_item_order.clear();
     {
         std::wstring orderStr = ini.GetString(_T("config"), _T("widget_item_order"), _T(""));

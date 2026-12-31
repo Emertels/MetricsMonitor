@@ -1610,10 +1610,19 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     theApp.m_cfg_data.skin_schedule_light_min = 0;
     theApp.m_general_data.abbreviate_metric_names = true;
     theApp.m_general_data.abbreviate_taskbar_metric_names = true;
-    theApp.m_cfg_data.m_widget_default_corner = 0;
-    theApp.m_cfg_data.m_widget_corner_margin_mm = 15;
-    theApp.m_cfg_data.m_widget_hidden_items.FromInt(0);
+    theApp.m_cfg_data.m_position_x = -1;
+    theApp.m_cfg_data.m_position_y = -1;
+    theApp.m_cfg_data.m_widget_default_corner = 0; // Bottom-right corner
+    theApp.m_cfg_data.m_widget_corner_margin_mm = 15; // 1.5 cm margin
+    theApp.m_cfg_data.m_widget_hidden_items = MainConfigData::GetDefaultWidgetHiddenItems();
     theApp.m_cfg_data.m_widget_item_order.clear();
+    theApp.m_taskbar_data.display_item = CTaskbarItemOrderHelper::GetDefaultDisplayItems();
+    theApp.m_taskbar_data.item_order.SetOrder(CTaskbarItemOrderHelper::GetDefaultItemOrder());
+    theApp.m_taskbar_data.plugin_display_item = StringSet();
+    theApp.m_taskbar_data.SetTaskabrTransparent(true);
+    theApp.m_taskbar_data.disable_d2d = !CTaskBarDlgDrawCommonSupport::CheckSupport();
+    theApp.m_main_wnd_data.font.size = 10;
+    theApp.m_taskbar_data.font.size = 10;
     theApp.m_cfg_data.m_widget_tooltip_opacity = 90;
     theApp.m_taskbar_data.tooltip_opacity = 90;
     theApp.m_taskbar_data.back_opacity = 100;
