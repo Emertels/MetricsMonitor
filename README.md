@@ -23,44 +23,44 @@ Monitor portátil de rede e hardware para Windows (**versão completa x64**, sem
 <table>
   <tr>
     <td align="center" width="50%">
-      <a href="./docs/screenshots/options-main-window.png">
-        <img src="./docs/screenshots/options-main-window.png" alt="MetricsMonitor — Aba Widget Área de Trabalho" width="100%" />
+      <a href="./docs/screenshots/options-general.png">
+        <img src="./docs/screenshots/options-general.png" alt="MetricsMonitor — Aba Configurações Gerais" width="100%" />
       </a>
-      <br /><strong>Widget Área de Trabalho</strong>
-      <br /><sub>Fonte, cores individuais, unidades, comportamento e ação de clique duplo.</sub>
+      <br /><strong>Configurações Gerais</strong>
+      <br /><sub>Idiomas, atualizações via GitHub, inicialização pelo Agendador de Tarefas, alertas e hardware.</sub>
     </td>
     <td align="center" width="50%">
       <a href="./docs/screenshots/options-taskbar.png">
         <img src="./docs/screenshots/options-taskbar.png" alt="MetricsMonitor — Aba Métricas Barra de Tarefas" width="100%" />
       </a>
       <br /><strong>Métricas Barra de Tarefas</strong>
-      <br /><sub>Estilos, adaptação automática claro/escuro, espaçamento, exibição e gráfico de recursos.</sub>
+      <br /><sub>Fonte, cores, Opções de Métricas, adaptação claro/escuro, espaçamento e gráfico de recursos.</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <a href="./docs/screenshots/options-general.png">
-        <img src="./docs/screenshots/options-general.png" alt="MetricsMonitor — Aba Configurações Gerais" width="100%" />
+      <a href="./docs/screenshots/options-main-window.png">
+        <img src="./docs/screenshots/options-main-window.png" alt="MetricsMonitor — Aba Widget Área de Trabalho" width="100%" />
       </a>
-      <br /><strong>Configurações Gerais</strong>
-      <br /><sub>Idiomas, atualizações via GitHub, armazenamento portátil, alertas e monitoramento de hardware.</sub>
+      <br /><strong>Widget Área de Trabalho</strong>
+      <br /><sub>Fonte, cores por skin, Opções de Métricas, skins, opacidade, canto padrão e margem.</sub>
     </td>
     <td align="center" width="50%">
       <a href="./docs/screenshots/options-about.png">
         <img src="./docs/screenshots/options-about.png" alt="MetricsMonitor — Aba Sobre" width="100%" />
       </a>
       <br /><strong>Sobre</strong>
-      <br /><sub>Banner escuro unificado, curadoria, bibliotecas agregadas, dicas rápidas e links oficiais.</sub>
+      <br /><sub>Banner escuro unificado, curadoria, bibliotecas agregadas, 30 dicas rápidas e links oficiais.</sub>
     </td>
   </tr>
 </table>
 
 <p align="center">
   <a href="./docs/screenshots/widget-tooltip-showcase.jpg">
-    <img src="./docs/screenshots/widget-tooltip-showcase.jpg" alt="MetricsMonitor — Widget Skin 00, tooltip escuro com indicadores azuis e métricas na barra de tarefas" width="75%" />
+    <img src="./docs/screenshots/widget-tooltip-showcase.jpg" alt="MetricsMonitor — Widget Skin 00 e métricas em tempo real na barra de tarefas" width="75%" />
   </a>
-  <br /><strong>Widget flutuante, tooltip escuro e barra de tarefas</strong>
-  <br /><sub>Skin 00 (Default) no canto inferior direito com tooltip organizado (bolinhas azuis <code>#60CDFF</code>) e métricas em tempo real na barra de tarefas.</sub>
+  <br /><strong>Widget flutuante e barra de tarefas</strong>
+  <br /><sub>Skin 00 (Default) no canto inferior direito com métricas em tempo real na barra de tarefas (CPU, GPU, rede e temperaturas).</sub>
 </p>
 
 ---
