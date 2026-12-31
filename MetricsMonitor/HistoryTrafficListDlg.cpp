@@ -7,6 +7,7 @@
 #include "HistoryTrafficListDlg.h"
 #include "afxdialogex.h"
 #include "CalendarHelper.h"
+#include "DarkModeHelper.h"
 
 
 // CHistoryTrafficListDlgDlg dialog
@@ -231,7 +232,7 @@ BOOL CHistoryTrafficListDlg::OnInitDialog()
 	// TODO:  Add extra initialization here
 
 	//Initialize list control
-	m_history_list.SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_LABELTIP);
+	m_history_list.SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_LABELTIP | LVS_EX_DOUBLEBUFFER);
     std::vector<int> widths;
     CalculateColumeWidth(widths);
     m_history_list.InsertColumn(0, CCommon::LoadText(IDS_DATE), LVCFMT_LEFT, widths[0]);
@@ -259,6 +260,43 @@ BOOL CHistoryTrafficListDlg::OnInitDialog()
 
     //Show list data
     ShowListData();
+
+    // Auto-size toolbar labels so "Tipo de visualização:" never clips across the 21 languages
+    {
+        auto S = [&](int v) { return theApp.DPI(v); };
+        HWND hTypeLbl = ::GetWindow(m_view_type_combo.GetSafeHwnd(), GW_HWNDPREV);
+        HWND hScaleLbl = ::GetWindow(m_view_scale_combo.GetSafeHwnd(), GW_HWNDPREV);
+        if (hTypeLbl && hScaleLbl)
+        {
+            CRect rcT{}, rcTC{}, rcS{}, rcSC{}, rcList{};
+            ::GetWindowRect(hTypeLbl, &rcT); ScreenToClient(&rcT);
+            m_view_type_combo.GetWindowRect(&rcTC); ScreenToClient(&rcTC);
+            ::GetWindowRect(hScaleLbl, &rcS); ScreenToClient(&rcS);
+            m_view_scale_combo.GetWindowRect(&rcSC); ScreenToClient(&rcSC);
+            m_history_list.GetWindowRect(&rcList); ScreenToClient(&rcList);
+
+            int wTypeLbl = DarkMode::MeasureControlTextWidth(hTypeLbl) + S(6);
+            int wScaleLbl = DarkMode::MeasureControlTextWidth(hScaleLbl) + S(6);
+            int typeComboW = rcTC.Width();
+            int scaleComboW = rcSC.Width();
+            int gap = S(6);
+            int groupGap = S(14);
+            int x = rcT.left;
+            ::SetWindowPos(hTypeLbl, nullptr, x, rcT.top, wTypeLbl, rcT.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+            x += wTypeLbl + gap;
+            int maxLeftComboX = rcList.right - (wScaleLbl + gap + scaleComboW + groupGap);
+            if (x + typeComboW > maxLeftComboX && maxLeftComboX - x >= S(76))
+                typeComboW = maxLeftComboX - x;
+            m_view_type_combo.SetWindowPos(nullptr, x, rcTC.top, typeComboW, rcTC.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+            x += typeComboW + groupGap;
+            ::SetWindowPos(hScaleLbl, nullptr, x, rcS.top, wScaleLbl, rcS.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+            x += wScaleLbl + gap;
+            int availScaleW = rcList.right - x;
+            if (availScaleW >= S(80))
+                scaleComboW = (std::min)(scaleComboW, availScaleW);
+            m_view_scale_combo.SetWindowPos(nullptr, x, rcSC.top, scaleComboW, rcSC.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
 
     CCommon::LoadMenuResource(m_menu, IDR_HISTORY_TRAFFIC_MENU);
 

@@ -2308,33 +2308,28 @@ namespace DarkMode
             ::MapWindowPoints(nullptr, hParent, reinterpret_cast<LPPOINT>(&rcList), 2);
             int dpi = static_cast<int>(::GetDpiForWindow(ls->hList));
             if (dpi <= 0) dpi = 96;
-            int vW = ::GetSystemMetrics(SM_CXVSCROLL);
-            int hH = ::GetSystemMetrics(SM_CYHSCROLL);
+            int vW = ::GetSystemMetricsForDpi(SM_CXVSCROLL, static_cast<UINT>(dpi));
+            if (vW <= 0) vW = ::GetSystemMetrics(SM_CXVSCROLL);
+            int hH = ::GetSystemMetricsForDpi(SM_CYHSCROLL, static_cast<UINT>(dpi));
+            if (hH <= 0) hH = ::GetSystemMetrics(SM_CYHSCROLL);
             int border = ((style & WS_BORDER) || (::GetWindowLongPtrW(ls->hList, GWL_EXSTYLE) & WS_EX_CLIENTEDGE)) ? 1 : 0;
-
-            int headerH = 0;
-            if (HWND hHdr = ListView_GetHeader(ls->hList))
-            {
-                if (::IsWindowVisible(hHdr))
-                {
-                    RECT rcH{};
-                    ::GetWindowRect(hHdr, &rcH);
-                    headerH = rcH.bottom - rcH.top;
-                }
-            }
 
             if (ls->hVBar && ::IsWindow(ls->hVBar))
             {
                 if (hasV)
                 {
-                    RECT rcV{ rcList.right - border - vW, rcList.top + border + headerH, rcList.right - border, rcList.bottom - border };
+                    // Cover full native vertical scrollbar height including top ^ and bottom v arrows
+                    RECT rcV{ rcList.right - border - vW, rcList.top + border, rcList.right - border, rcList.bottom - border };
                     if (rcV.bottom > rcV.top && rcV.right > rcV.left)
                     {
-                        if (!::EqualRect(&rcV, &ls->lastVRect) || !ls->lastVVis)
+                        const bool needZ = (::GetWindow(ls->hVBar, GW_HWNDPREV) != nullptr);
+                        const bool rectChanged = !::EqualRect(&rcV, &ls->lastVRect);
+                        if (rectChanged || !ls->lastVVis || needZ)
                         {
                             ls->lastVRect = rcV;
                             ls->lastVVis = true;
                             ::SetWindowPos(ls->hVBar, HWND_TOP, rcV.left, rcV.top, rcV.right - rcV.left, rcV.bottom - rcV.top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                            ::UpdateWindow(ls->hVBar);
                         }
                         UpdateState(ls->hVBar, siv.nMin, siv.nMax + 1, static_cast<int>(siv.nPage), siv.nPos, hasH ? hH : 0);
                     }
@@ -2354,11 +2349,14 @@ namespace DarkMode
                     RECT rcH{ rcList.left + border, rcList.bottom - border - hH, rcList.right - border - rightCut, rcList.bottom - border };
                     if (rcH.bottom > rcH.top && rcH.right > rcH.left)
                     {
-                        if (!::EqualRect(&rcH, &ls->lastHRect) || !ls->lastHVis)
+                        const bool needZ = (::GetWindow(ls->hHBar, GW_HWNDPREV) != nullptr && ::GetWindow(ls->hHBar, GW_HWNDPREV) != ls->hVBar);
+                        const bool rectChanged = !::EqualRect(&rcH, &ls->lastHRect);
+                        if (rectChanged || !ls->lastHVis || needZ)
                         {
                             ls->lastHRect = rcH;
                             ls->lastHVis = true;
                             ::SetWindowPos(ls->hHBar, HWND_TOP, rcH.left, rcH.top, rcH.right - rcH.left, rcH.bottom - rcH.top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                            ::UpdateWindow(ls->hHBar);
                         }
                         UpdateState(ls->hHBar, sih.nMin, sih.nMax + 1, static_cast<int>(sih.nPage), sih.nPos, 0);
                     }
@@ -2397,6 +2395,8 @@ namespace DarkMode
             case WM_WINDOWPOSCHANGED:
             case WM_SHOWWINDOW:
             case WM_PAINT:
+            case WM_NCPAINT:
+            case WM_NCMOUSEMOVE:
             case LVM_INSERTITEMW:
             case LVM_DELETEITEM:
             case LVM_DELETEALLITEMS:
@@ -2415,6 +2415,10 @@ namespace DarkMode
             DWORD_PTR existing = 0;
             if (::GetWindowSubclass(hList, ListHostSubclassProc, 0x77B2, &existing))
                 return;
+            // Ensure ListView clips its ThinScroll sibling overlay so native scrollbars never bleed through on hover
+            LONG_PTR curStyle = ::GetWindowLongPtrW(hList, GWL_STYLE);
+            if (!(curStyle & WS_CLIPSIBLINGS))
+                ::SetWindowLongPtrW(hList, GWL_STYLE, curStyle | WS_CLIPSIBLINGS);
             auto* ls = new ListScrollState();
             ls->hList = hList;
             ls->hVBar = CreateOverlay(hParent, false, [hList](int newPos) {
