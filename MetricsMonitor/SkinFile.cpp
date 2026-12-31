@@ -50,23 +50,78 @@ namespace
         return di == TDI_CPU_TEMP || di == TDI_GPU_TEMP || di == TDI_HDD_TEMP || di == TDI_MAIN_BOARD_TEMP;
     }
 
-    inline DisplayItem LogicalItemForSlot(DisplayItem slot, bool swappedUpDown)
+    inline std::map<DisplayItem, DisplayItem> BuildWidgetSlotMap(const CSkinFile::Layout& layout, bool noLabel)
     {
-        if (!swappedUpDown) return slot;
-        if (slot == TDI_UP) return TDI_DOWN;
-        if (slot == TDI_DOWN) return TDI_UP;
-        return slot;
+        static const DisplayItem kWidgetOrder[] = {
+            TDI_UP, TDI_DOWN, TDI_TOTAL_SPEED, TDI_TODAY_TRAFFIC,
+            TDI_CPU, TDI_GPU_USAGE, TDI_MEMORY, TDI_HDD_USAGE,
+            TDI_CPU_TEMP, TDI_GPU_TEMP, TDI_MAIN_BOARD_TEMP, TDI_HDD_TEMP, TDI_CPU_FREQ
+        };
+
+        std::vector<DisplayItem> slots;
+        for (DisplayItem di : kWidgetOrder)
+        {
+            auto it = layout.layout_items.find(di);
+            if (it != layout.layout_items.end() && it->second.show)
+                slots.push_back(di);
+        }
+
+        std::vector<DisplayItem> ordered;
+        ordered.reserve(slots.size());
+        const auto& customOrder = theApp.m_cfg_data.m_widget_item_order;
+        if (!customOrder.empty())
+        {
+            for (int rawDi : customOrder)
+            {
+                DisplayItem di = static_cast<DisplayItem>(rawDi);
+                if (std::find(slots.begin(), slots.end(), di) != slots.end()
+                    && std::find(ordered.begin(), ordered.end(), di) == ordered.end())
+                {
+                    ordered.push_back(di);
+                }
+            }
+        }
+        for (DisplayItem di : slots)
+        {
+            if (std::find(ordered.begin(), ordered.end(), di) == ordered.end())
+                ordered.push_back(di);
+        }
+
+        std::map<DisplayItem, DisplayItem> slotToLogical;
+        for (size_t i = 0; i < slots.size(); ++i)
+            slotToLogical[slots[i]] = ordered[i];
+
+        // Apply "Swap upload and download positions" on top of custom order so it never double-swaps
+        if (!noLabel && theApp.m_main_wnd_data.swap_up_down)
+        {
+            DisplayItem slotUp = TDI_UP, slotDown = TDI_DOWN;
+            bool foundUp = false, foundDown = false;
+            for (const auto& kv : slotToLogical)
+            {
+                if (kv.second == TDI_UP) { slotUp = kv.first; foundUp = true; }
+                else if (kv.second == TDI_DOWN) { slotDown = kv.first; foundDown = true; }
+            }
+            if (foundUp && foundDown)
+                std::swap(slotToLogical[slotUp], slotToLogical[slotDown]);
+        }
+
+        return slotToLogical;
     }
 
-    inline bool IsSlotVisible(DisplayItem slot, bool swappedUpDown)
+    inline DisplayItem LogicalForSlot(const std::map<DisplayItem, DisplayItem>& slotToLogical, DisplayItem slot)
     {
-        return !theApp.m_cfg_data.m_widget_hidden_items.Contains(LogicalItemForSlot(slot, swappedUpDown));
+        auto it = slotToLogical.find(slot);
+        return (it != slotToLogical.end()) ? it->second : slot;
     }
 
-    inline int MeasureRenderedTextWidth(HDC refDC, CFont& font, DisplayItem slot, bool noLabel, bool swappedUpDown)
+    inline bool IsSlotVisible(DisplayItem slot, const std::map<DisplayItem, DisplayItem>& slotToLogical)
+    {
+        return !theApp.m_cfg_data.m_widget_hidden_items.Contains(LogicalForSlot(slotToLogical, slot));
+    }
+
+    inline int MeasureRenderedTextWidth(HDC refDC, CFont& font, DisplayItem logical, bool noLabel)
     {
         if (!refDC) return theApp.DPI(56);
-        DisplayItem logical = LogicalItemForSlot(slot, swappedUpDown);
         CString text;
         if (!noLabel)
             text += theApp.m_main_wnd_data.disp_str.GetConst(logical).c_str();
@@ -120,10 +175,10 @@ namespace
     {
         ReflowPlan plan;
         const auto& hidden = theApp.m_cfg_data.m_widget_hidden_items;
-        if (hidden.ToInt() == 0)
+        if (hidden.ToInt() == 0 && theApp.m_cfg_data.m_widget_item_order.empty())
             return plan;
 
-        const bool swapped = (!noLabel && theApp.m_main_wnd_data.swap_up_down);
+        const auto slotToLogical = BuildWidgetSlotMap(effLayout, noLabel);
         const int baseW = (useCompactPng && baseLayout.compact_width > 0) ? baseLayout.compact_width : baseLayout.width;
         const int baseH = baseLayout.height;
         auto ToPngX = [&](double effX) { return (baseW > 0 && imgW > 0) ? static_cast<int>(std::lround((effX / (fontScale > 0.0f ? fontScale : 1.0f)) * imgW / baseW)) : 0; };
@@ -173,7 +228,7 @@ namespace
             {
                 if (di == TDI_UP) rowHasUp = true;
                 if (di == TDI_DOWN) rowHasDown = true;
-                if (IsSlotVisible(di, swapped))
+                if (IsSlotVisible(di, slotToLogical))
                     vis.push_back(di);
             }
 
@@ -236,13 +291,16 @@ namespace
             plan.tempSlots = tempSlots;
 
             std::vector<DisplayItem> visTemp;
-            for (DisplayItem di : tempSlots)
+            bool anyTempReordered = false;
+            for (DisplayItem slot : tempSlots)
             {
-                if (IsSlotVisible(di, swapped))
-                    visTemp.push_back(di);
+                if (LogicalForSlot(slotToLogical, slot) != slot)
+                    anyTempReordered = true;
+                if (IsSlotVisible(slot, slotToLogical))
+                    visTemp.push_back(slot);
             }
 
-            if (visTemp.size() < tempSlots.size())
+            if (visTemp.size() < tempSlots.size() || anyTempReordered)
             {
                 plan.hasAnyChange = true;
                 plan.tempChanged = true;
@@ -255,37 +313,50 @@ namespace
                     return ToPngY((rawY + theApp.DPI(10)) * (fontScale > 0.0f ? fontScale : 1.0f));
                 };
 
-                auto placeTempCentered = [&](DisplayItem srcDi, int targetRowY) {
-                    int iconW = static_cast<int>(std::lround(theApp.DPI(18) * fontScale));
-                    int iconGap = static_cast<int>(std::lround(theApp.DPI(5) * fontScale));
-                    int textW = MeasureRenderedTextWidth(refDC, font, srcDi, noLabel, swapped);
+                auto placeTempCentered = [&](DisplayItem srcSlot, int targetRowY) {
+                    DisplayItem logical = LogicalForSlot(slotToLogical, srcSlot);
+                    bool hasIcon = IsTempIconItem(logical);
+                    int iconW = hasIcon ? static_cast<int>(std::lround(theApp.DPI(18) * fontScale)) : 0;
+                    int iconGap = hasIcon ? static_cast<int>(std::lround(theApp.DPI(5) * fontScale)) : 0;
+                    int textW = MeasureRenderedTextWidth(refDC, font, logical, noLabel);
                     int totalW = iconW + iconGap + textW;
                     int startX = (std::max)(theApp.DPI(4), (effLayout.width - totalW) / 2);
-                    auto& dst = effLayout.layout_items[srcDi];
+                    auto& dst = effLayout.layout_items[srcSlot];
                     dst.x = startX + iconW + iconGap;
                     dst.y = targetRowY;
                     dst.width = (std::max)(theApp.DPI(20), effLayout.width - dst.x - theApp.DPI(2));
                     dst.align = CSkinFile::Alignment::LEFT;
-                    if (imgW > 0 && imgH > 0)
+                    if (hasIcon && imgW > 0 && imgH > 0)
                     {
                         double iconCenterEffX = startX + iconW * 0.5;
                         double iconCenterEffY = targetRowY + static_cast<double>(theApp.DPI(10)) * fontScale;
-                        plan.iconMoves.push_back({ srcDi, ToPngX(iconCenterEffX), ToPngY(iconCenterEffY) });
+                        plan.iconMoves.push_back({ logical, ToPngX(iconCenterEffX), ToPngY(iconCenterEffY) });
                     }
                 };
 
-                auto placeTempInSlot = [&](DisplayItem srcDi, DisplayItem dstSlotDi) {
-                    const auto& slotRef = origEff[dstSlotDi];
-                    auto& dst = effLayout.layout_items[srcDi];
+                auto placeTempInSlot = [&](DisplayItem srcSlot, DisplayItem dstSlot) {
+                    DisplayItem logical = LogicalForSlot(slotToLogical, srcSlot);
+                    const auto& slotRef = origEff[dstSlot];
+                    auto& dst = effLayout.layout_items[srcSlot];
                     dst.x = slotRef.x;
                     dst.y = slotRef.y;
                     dst.width = slotRef.width;
                     dst.align = CSkinFile::Alignment::LEFT;
-                    if (imgW > 0 && imgH > 0)
-                        plan.iconMoves.push_back({ srcDi, slotIconCenterPngX(dstSlotDi), slotIconCenterPngY(dstSlotDi) });
+                    if (IsTempIconItem(logical) && imgW > 0 && imgH > 0)
+                        plan.iconMoves.push_back({ logical, slotIconCenterPngX(dstSlot), slotIconCenterPngY(dstSlot) });
                 };
 
-                if (visTemp.size() == 1)
+                if (visTemp.size() == tempSlots.size())
+                {
+                    // Pure reorder: keep exact slot rects and move/erase temperature icons to match logical items
+                    for (DisplayItem slot : tempSlots)
+                    {
+                        DisplayItem logical = LogicalForSlot(slotToLogical, slot);
+                        if (IsTempIconItem(logical) && imgW > 0 && imgH > 0)
+                            plan.iconMoves.push_back({ logical, slotIconCenterPngX(slot), slotIconCenterPngY(slot) });
+                    }
+                }
+                else if (visTemp.size() == 1)
                 {
                     placeTempCentered(visTemp[0], origEff[tempSlots[0]].y);
                 }
@@ -493,6 +564,83 @@ namespace
         bmp->UnlockBits(&bd);
         return bmp;
     }
+
+    // Per-skin reflowed background PNG cache so DrawInfo avoids cloning/scanning pixels every 1s tick
+    struct ReflowCacheKey
+    {
+        Gdiplus::Image* srcImg{};
+        bool useCompactPng{};
+        bool showMoreInfo{};
+        bool noLabel{};
+        bool swapUpDown{};
+        int imgW{};
+        int imgH{};
+        int fontScaleMilli{};
+        int hiddenMask{};
+        std::vector<int> itemOrder;
+        std::wstring tempLabelsSig;
+
+        bool operator==(const ReflowCacheKey& o) const
+        {
+            return srcImg == o.srcImg && useCompactPng == o.useCompactPng
+                && showMoreInfo == o.showMoreInfo && noLabel == o.noLabel
+                && swapUpDown == o.swapUpDown && imgW == o.imgW && imgH == o.imgH
+                && fontScaleMilli == o.fontScaleMilli && hiddenMask == o.hiddenMask
+                && itemOrder == o.itemOrder && tempLabelsSig == o.tempLabelsSig;
+        }
+    };
+
+    struct ReflowCacheEntry
+    {
+        bool valid{};
+        ReflowCacheKey key;
+        std::unique_ptr<Gdiplus::Bitmap> bmp;
+    };
+
+    inline std::map<const CSkinFile*, ReflowCacheEntry>& ReflowCacheMap()
+    {
+        static std::map<const CSkinFile*, ReflowCacheEntry> s_map;
+        return s_map;
+    }
+
+    inline void ClearReflowCache(const CSkinFile* owner)
+    {
+        ReflowCacheMap().erase(owner);
+    }
+
+    inline Gdiplus::Bitmap* GetCachedReflowBackground(const CSkinFile* owner, Gdiplus::Image* srcImg,
+        const CSkinFile::Layout& baseLayout, bool useCompactPng, bool showMoreInfo, bool noLabel,
+        float fontScale, const ReflowPlan& plan)
+    {
+        if (srcImg == nullptr || !plan.hasAnyChange || (!plan.tempChanged && !plan.eraseNetDivider))
+            return nullptr;
+        ReflowCacheKey key;
+        key.srcImg = srcImg;
+        key.useCompactPng = useCompactPng;
+        key.showMoreInfo = showMoreInfo;
+        key.noLabel = noLabel;
+        key.swapUpDown = (!noLabel && theApp.m_main_wnd_data.swap_up_down);
+        key.imgW = static_cast<int>(srcImg->GetWidth());
+        key.imgH = static_cast<int>(srcImg->GetHeight());
+        key.fontScaleMilli = static_cast<int>(std::lround(fontScale * 1000.0f));
+        key.hiddenMask = theApp.m_cfg_data.m_widget_hidden_items.ToInt();
+        key.itemOrder = theApp.m_cfg_data.m_widget_item_order;
+        if (plan.tempChanged && !plan.tempSlots.empty() && !noLabel)
+        {
+            for (DisplayItem di : plan.tempSlots)
+            {
+                key.tempLabelsSig += theApp.m_main_wnd_data.disp_str.GetConst(di);
+                key.tempLabelsSig.push_back(L'\x1F');
+            }
+        }
+        auto& entry = ReflowCacheMap()[owner];
+        if (entry.valid && entry.bmp && entry.key == key)
+            return entry.bmp.get();
+        entry.bmp = CloneAndReflowDecorations(srcImg, baseLayout, useCompactPng, plan);
+        entry.key = std::move(key);
+        entry.valid = (entry.bmp != nullptr);
+        return entry.bmp.get();
+    }
 }
 
 
@@ -503,6 +651,7 @@ CSkinFile::CSkinFile()
 
 CSkinFile::~CSkinFile()
 {
+    ClearReflowCache(this);
     SAFE_DELETE(m_background_png_s);
     SAFE_DELETE(m_background_png_l);
     SAFE_DELETE(m_background_png_s_compact);
@@ -1335,8 +1484,8 @@ void CSkinFile::DrawInfo(CDC* pDC, bool show_more_info)
         int imgW = background_image ? static_cast<int>(background_image->GetWidth()) : 0;
         int imgH = background_image ? static_cast<int>(background_image->GetHeight()) : 0;
         ReflowPlan reflow_plan = BuildReflowLayout(layout, base_layout, useCompactPng, show_more_info, m_layout_info.no_label, GetFontScale(), pDC->GetSafeHdc(), m_font, imgW, imgH);
-        auto masked_bg = CloneAndReflowDecorations(background_image, base_layout, useCompactPng, reflow_plan);
-        gdiplus_drawer.DrawImage(masked_bg ? masked_bg.get() : background_image, CPoint(0, 0), rect.Size(), CDrawCommon::StretchMode::FILL);
+        Gdiplus::Bitmap* masked_bg = GetCachedReflowBackground(this, background_image, base_layout, useCompactPng, show_more_info, m_layout_info.no_label, GetFontScale(), reflow_plan);
+        gdiplus_drawer.DrawImage(masked_bg ? masked_bg : background_image, CPoint(0, 0), rect.Size(), CDrawCommon::StretchMode::FILL);
 
         // Always localize baked Memory header text (e.g., Skin 15) across all 21 languages
         if (show_more_info && m_layout_info.has_baked_memory_rect_l)
@@ -1504,26 +1653,8 @@ void CSkinFile::DrawItemsInfo(IDrawCommon& drawer, Layout& layout, CFont& font) 
         }
     }
 
-    // When "Swap upload and download positions" is enabled, swap label, value, AND both colors together
-    const bool swapped_up_down = (!m_layout_info.no_label && theApp.m_main_wnd_data.swap_up_down);
-    if (swapped_up_down)
-    {
-        std::swap(map_str[TDI_UP], map_str[TDI_DOWN]);
-        if (text_colors.count(TDI_UP) || text_colors.count(TDI_DOWN))
-        {
-            COLORREF cUp = text_colors.count(TDI_UP) ? text_colors[TDI_UP] : RGB(255, 255, 255);
-            COLORREF cDn = text_colors.count(TDI_DOWN) ? text_colors[TDI_DOWN] : RGB(255, 255, 255);
-            text_colors[TDI_UP] = cDn;
-            text_colors[TDI_DOWN] = cUp;
-        }
-        if (text_value_colors.count(TDI_UP) || text_value_colors.count(TDI_DOWN))
-        {
-            COLORREF vUp = text_value_colors.count(TDI_UP) ? text_value_colors[TDI_UP] : (text_colors.count(TDI_UP) ? text_colors[TDI_UP] : RGB(255, 255, 255));
-            COLORREF vDn = text_value_colors.count(TDI_DOWN) ? text_value_colors[TDI_DOWN] : (text_colors.count(TDI_DOWN) ? text_colors[TDI_DOWN] : RGB(255, 255, 255));
-            text_value_colors[TDI_UP] = vDn;
-            text_value_colors[TDI_DOWN] = vUp;
-        }
-    }
+    // Map each visual skin slot to its logical DisplayItem (applies widget_item_order + swap_up_down)
+    const auto slotToLogical = BuildWidgetSlotMap(layout, m_layout_info.no_label);
 
     //Draw text
     drawer.SetFont(&font);
@@ -1532,32 +1663,26 @@ void CSkinFile::DrawItemsInfo(IDrawCommon& drawer, Layout& layout, CFont& font) 
     int index{};
     for (auto iter = map_str.begin(); iter != map_str.end(); ++iter)
     {
-        const auto& layout_item = layout.GetItem(iter->first);
-        DisplayItem logical_item = iter->first;
-        if (swapped_up_down)
-        {
-            if (logical_item == TDI_UP)
-                logical_item = TDI_DOWN;
-            else if (logical_item == TDI_DOWN)
-                logical_item = TDI_UP;
-        }
+        DisplayItem slot_item = iter->first;
+        const auto& layout_item = layout.GetItem(slot_item);
+        DisplayItem logical_item = LogicalForSlot(slotToLogical, slot_item);
         if (layout_item.show && !theApp.m_cfg_data.m_widget_hidden_items.Contains(logical_item))
         {
             //Rectangular region
             CRect rect(CPoint(layout_item.x, layout_item.y), CSize(layout_item.width, GetEffectiveTextHeight()));
 
-            //Text colors (default to white when missing instead of inserting RGB(0,0,0) black)
+            //Text colors follow logical item (default to white when missing instead of inserting RGB(0,0,0) black)
             COLORREF label_color = RGB(255, 255, 255);
-            auto color_it = text_colors.find(iter->first);
+            auto color_it = text_colors.find(logical_item);
             if (color_it != text_colors.end())
                 label_color = color_it->second;
             COLORREF value_color = label_color;
-            auto val_it = text_value_colors.find(iter->first);
+            auto val_it = text_value_colors.find(logical_item);
             if (val_it != text_value_colors.end())
                 value_color = val_it->second;
 
             //Draw text
-            DrawSkinText(drawer, map_str[iter->first], rect, label_color, value_color, layout_item.align);
+            DrawSkinText(drawer, map_str[logical_item], rect, label_color, value_color, layout_item.align);
         }
         index++;
     }

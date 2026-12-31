@@ -78,7 +78,7 @@ void CTabCtrlEx::AdjustTabWindowSize()
             m_tab_list[i]->GetWindowRect(&rcCur);
             ScreenToClient(&rcCur);
             if (rcCur != m_tab_rect)
-                m_tab_list[i]->SetWindowPos(nullptr, m_tab_rect.left, m_tab_rect.top, m_tab_rect.Width(), m_tab_rect.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
+                m_tab_list[i]->SetWindowPos(nullptr, m_tab_rect.left, m_tab_rect.top, m_tab_rect.Width(), m_tab_rect.Height(), SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS);
         }
     }
 }

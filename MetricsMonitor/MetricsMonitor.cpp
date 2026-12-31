@@ -135,6 +135,36 @@ void CMetricsMonitorApp::LoadConfig()
             m_cfg_data.m_widget_corner_margin_mm = 15; // Default 1.5 cm
     }
     m_cfg_data.m_widget_hidden_items.FromInt(ini.GetInt(_T("config"), _T("widget_hidden_items"), 0));
+    m_cfg_data.m_widget_item_order.clear();
+    {
+        std::wstring orderStr = ini.GetString(_T("config"), _T("widget_item_order"), _T(""));
+        size_t pos = 0;
+        while (pos < orderStr.size())
+        {
+            size_t comma = orderStr.find(L',', pos);
+            std::wstring tok = (comma == std::wstring::npos) ? orderStr.substr(pos) : orderStr.substr(pos, comma - pos);
+            pos = (comma == std::wstring::npos) ? orderStr.size() : comma + 1;
+            CCommon::StringNormalize(tok);
+            if (!tok.empty())
+            {
+                bool allDigits = true;
+                for (wchar_t ch : tok)
+                {
+                    if (ch < L'0' || ch > L'9') { allDigits = false; break; }
+                }
+                if (allDigits)
+                {
+                    int val = _wtoi(tok.c_str());
+                    DisplayItem di = static_cast<DisplayItem>(val);
+                    if (AllDisplayItems.find(di) != AllDisplayItems.end()
+                        && std::find(m_cfg_data.m_widget_item_order.begin(), m_cfg_data.m_widget_item_order.end(), val) == m_cfg_data.m_widget_item_order.end())
+                    {
+                        m_cfg_data.m_widget_item_order.push_back(val);
+                    }
+                }
+            }
+        }
+    }
     m_cfg_data.m_auto_select = ini.GetBool(_T("connection"), _T("auto_select"), true);
     m_cfg_data.m_select_all = ini.GetBool(_T("connection"), _T("select_all"), false);
     m_cfg_data.m_hide_main_window = ini.GetBool(_T("config"), _T("hide_main_window"), false);
@@ -378,6 +408,15 @@ void CMetricsMonitorApp::SaveConfig()
     ini.WriteInt(L"config", L"widget_default_corner", m_cfg_data.m_widget_default_corner);
     ini.WriteInt(L"config", L"widget_corner_margin_mm", m_cfg_data.m_widget_corner_margin_mm);
     ini.WriteInt(L"config", L"widget_hidden_items", m_cfg_data.m_widget_hidden_items.ToInt());
+    {
+        std::wstring orderStr;
+        for (size_t i = 0; i < m_cfg_data.m_widget_item_order.size(); ++i)
+        {
+            if (i > 0) orderStr.push_back(L',');
+            orderStr += std::to_wstring(m_cfg_data.m_widget_item_order[i]);
+        }
+        ini.WriteString(L"config", L"widget_item_order", orderStr);
+    }
     ini.WriteBool(L"connection", L"auto_select", m_cfg_data.m_auto_select);
     ini.WriteBool(L"connection", L"select_all", m_cfg_data.m_select_all);
     //ini.SaveMainWndColors(L"config", L"text_color", m_main_wnd_data.text_colors);

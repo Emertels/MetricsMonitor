@@ -96,19 +96,19 @@ namespace LocalizedExtras
                    L"\u2022 Ative Mostrar mais informações e Abreviar nomes das métricas direto na aba Widget Área de Trabalho.\r\n"
                    L"\u2022 Escolha Canto padrão e Margem (0,5–2,5 cm; padrão 1,5 cm) em Widget Área de Trabalho → Outras Funções.\r\n"
                    L"\u2022 Use o seletor de fonte escuro nativo: até 50 no Widget (escala automática) e até 15 na Barra de Tarefas.\r\n"
-                   L"\u2022 Dê dois cliques sobre o nome em Textos das Métricas para renomear cada item à sua escolha.\r\n"
-                   L"\u2022 Marque Abreviar ao lado de Restaurar padrão em Textos das Métricas para compactar nomes longos.\r\n"
-                   L"\u2022 Clique em um item em Textos, Métricas Exibidas ou Cores para piscar a linha nas outras janelas.\r\n"
-                   L"\u2022 Em Configurações de Cor, um único clique na cor já abre o seletor; Restaurar padrão volta ao branco.\r\n"
+                   L"\u2022 Em Opções de Métricas, clique na caixa, dê dois cliques no nome ou pressione Enter no nome para marcar.\r\n"
+                   L"\u2022 Dê dois cliques no valor (ou F2) para renomear; use Abreviar, Negrito, Mover para Cima/Baixo ou Alt+Seta.\r\n"
+                   L"\u2022 Clique em uma cor para editar com prévia em tempo real e 3 piscadas da cor vizinha.\r\n"
+                   L"\u2022 Restaurar Padrão recupera as cores originais da skin; Restaurar Estado Anterior desfaz a restauração.\r\n"
                    L"\u2022 Passe o mouse sobre opções, widget ou ícone da bandeja para ver tooltips escuros em tempo real.\r\n"
-                   L"\u2022 Em Trocar Skin, ative a troca automática conforme o tema claro ou escuro do Windows.\r\n"
+                   L"\u2022 Em Trocar Skin, alterne automaticamente pelo tema do Windows ou pelo horário desejado.\r\n"
                    L"\u2022 Crie ou adicione temas personalizados (.ini / .xml) dentro da pasta skins\\.\r\n"
                    L"\u2022 O seletor Idiomas: fica no topo de Configurações Gerais → Configurações do Aplicativo.\r\n"
                    L"\u2022 Minimizar (-) envia Opções para a barra de tarefas; o botão Fechar (×) é configurável em Outras Opções.\r\n"
                    L"\u2022 As abas e listas usam barras de rolagem finas azuis para aproveitar melhor o espaço visual.\r\n"
                    L"\u2022 Mensagens de Notificação ficam acima de Outras Opções em Configurações Gerais (com alertas por limite).\r\n"
                    L"\u2022 Salvar na pasta do programa é o padrão portátil, com gravação atômica e recuperação automática (.bak).\r\n"
-                   L"\u2022 Backup (padrão: 7 dias, 12:00, máx. 10) salva tudo em backup.env com restauração seletiva e cópia pré-reset.\r\n"
+                   L"\u2022 Backup (padrão: 7 dias, 12:00, máx. 10) salva tudo em .zip (backup.env + skins/plugins/ordem) com restauração seletiva.\r\n"
                    L"\u2022 O atualizador baixa direto do GitHub com barra azul %, valida SHA-256 e fecha/substitui os arquivos sozinho.\r\n"
                    L"\u2022 Mesmo atualizado, você pode marcar Forçar atualização para reinstalar o programa preservando seus dados.\r\n"
                    L"\u2022 Use Selecionar Conexões de Rede para monitorar apenas o adaptador ativo (Wi-Fi ou cabo).\r\n"
@@ -127,19 +127,19 @@ namespace LocalizedExtras
                    L"\u2022 Ative Mostrar mais informações e Abreviar nomes das métricas no separador Widget Ambiente de Trabalho.\r\n"
                    L"\u2022 Escolha Canto padrão e Margem (0,5–2,5 cm; predefinição 1,5 cm) em Outras Funções do Widget.\r\n"
                    L"\u2022 Utilize o seletor de tipo de letra escuro nativo: até 50 no Widget (escala automática) e até 15 na Barra.\r\n"
-                   L"\u2022 Dê dois cliques no nome em Textos das Métricas para renomear cada item à sua escolha.\r\n"
-                   L"\u2022 Marque Abreviar junto de Repor predefinição em Textos das Métricas para compactar nomes longos.\r\n"
-                   L"\u2022 Clique num item em Textos, Métricas Exibidas ou Cores para piscar a linha nas outras janelas.\r\n"
-                   L"\u2022 Em Definições de Cor, um único clique na cor abre o seletor; Repor predefinição volta ao branco.\r\n"
+                   L"\u2022 Em Opções de Métricas, clique na caixa, dê dois cliques no nome ou prima Enter no nome para marcar.\r\n"
+                   L"\u2022 Dê dois cliques no valor (ou F2) para renomear; use Abreviar, Negrito, Mover para Cima/Baixo ou Alt+Seta.\r\n"
+                   L"\u2022 Clique numa cor para editar com pré-visualização em tempo real e 3 piscadas da cor vizinha.\r\n"
+                   L"\u2022 Repor Predefinição recupera as cores originais do tema; Repor Estado Anterior desfaz a reposição.\r\n"
                    L"\u2022 Passe o rato sobre opções, widget ou ícone da bandeja para ver dicas escuras em tempo real.\r\n"
-                   L"\u2022 Em Mudar Tema, ative a troca automática conforme o tema claro ou escuro do Windows.\r\n"
+                   L"\u2022 Em Mudar Tema, alterne automaticamente pelo tema do Windows ou pelo horário desejado.\r\n"
                    L"\u2022 Adicione ou crie temas personalizados (.ini / .xml) dentro da pasta skins\\.\r\n"
                    L"\u2022 O seletor Idiomas: está no topo de Definições Gerais → Definições da Aplicação.\r\n"
                    L"\u2022 Minimizar (-) envia Opções para a barra de tarefas; o botão Fechar (×) é configurável em Outras Opções.\r\n"
                    L"\u2022 Separadores e listas utilizam barras de deslocamento finas azuis para melhor aproveitamento visual.\r\n"
                    L"\u2022 Mensagens de Notificação ficam acima de Outras Opções em Definições Gerais.\r\n"
                    L"\u2022 Guardar na pasta do programa é a predefinição portátil, com gravação atómica e recuperação (.bak).\r\n"
-                   L"\u2022 Cópia de segurança (7 dias, 12:00, máx. 10) usa backup.env com restauro seletivo e cópia pré-reset.\r\n"
+                   L"\u2022 Cópia de segurança (7 dias, 12:00, máx. 10) guarda tudo em .zip (backup.env + temas/plugins/ordem).\r\n"
                    L"\u2022 O atualizador transfere direto do GitHub com barra azul %, valida SHA-256 e substitui os ficheiros.\r\n"
                    L"\u2022 Mesmo atualizado, pode marcar Forçar atualização para reinstalar preservando os seus dados.\r\n"
                    L"\u2022 Use Selecionar Ligações de Rede para monitorizar apenas o adaptador ativo (Wi-Fi ou cabo).\r\n"
@@ -158,19 +158,19 @@ namespace LocalizedExtras
                    L"\u2022 Activa Mostrar más información y Abreviar nombres directamente en la pestaña Widget.\r\n"
                    L"\u2022 Elige Esquina predeterminada y Margen (0,5–2,5 cm; 1,5 cm por defecto) en Otras funciones del Widget.\r\n"
                    L"\u2022 Selector de fuentes oscuro nativo: hasta 50 en Widget (escala auto) y hasta 15 en Barra de tareas.\r\n"
-                   L"\u2022 Doble clic en el nombre dentro de Textos de métricas para renombrarlo a tu gusto.\r\n"
-                   L"\u2022 Marca Abreviar junto a Restaurar en Textos de métricas para acortar nombres largos.\r\n"
-                   L"\u2022 Clic en un elemento de Textos, Métricas o Colores hace parpadear la fila en las otras ventanas.\r\n"
-                   L"\u2022 En Configuración de color, un solo clic abre el selector; Restaurar vuelve al blanco.\r\n"
+                   L"\u2022 En Opciones de métricas, pulsa la casilla, haz doble clic en el nombre o pulsa Enter en el nombre para marcar.\r\n"
+                   L"\u2022 Doble clic en el valor (o F2) para renombrar; usa Abreviar, Negrita, Subir/Bajar o Alt+Flecha.\r\n"
+                   L"\u2022 Haz clic en un color para editarlo con vista previa en vivo y 3 parpadeos del color vecino.\r\n"
+                   L"\u2022 Restaurar recupera los colores originales del tema; Restaurar estado anterior deshace el cambio.\r\n"
                    L"\u2022 Pasa el cursor por controles, widget o icono de bandeja para ver tooltips oscuros en vivo.\r\n"
-                   L"\u2022 En Cambiar tema, activa el cambio automático según el tema claro u oscuro de Windows.\r\n"
+                   L"\u2022 En Cambiar tema, alterna automáticamente según el tema de Windows o el horario elegido.\r\n"
                    L"\u2022 Añade temas personalizados (.ini / .xml) dentro de la carpeta skins\\.\r\n"
                    L"\u2022 El selector Idiomas: está arriba en Configuración general → Configuración de la aplicación.\r\n"
                    L"\u2022 Minimizar (-) envía Opciones a la barra; el botón Cerrar (×) se configura en Otras opciones.\r\n"
                    L"\u2022 Pestañas y listas usan barras de desplazamiento finas azules para mayor claridad.\r\n"
                    L"\u2022 Mensajes de notificación están justo encima de Otras opciones en Configuración general.\r\n"
                    L"\u2022 Modo portátil predeterminado con escritura atómica y recuperación automática (.bak).\r\n"
-                   L"\u2022 Copia de seguridad (7 días, 12:00, máx. 10) usa backup.env selectivo y copia previa al restablecer.\r\n"
+                   L"\u2022 Copia de seguridad (7 días, 12:00, máx. 10) en .zip (backup.env + temas/plugins/orden) selectivo.\r\n"
                    L"\u2022 El actualizador descarga desde GitHub con barra azul %, verifica SHA-256 y reemplaza los archivos.\r\n"
                    L"\u2022 Incluso actualizado, marca Forzar actualización para reinstalar conservando tus datos.\r\n"
                    L"\u2022 Usa Seleccionar conexiones de red para vigilar solo el adaptador activo (Wi-Fi o cable).\r\n"
@@ -189,19 +189,19 @@ namespace LocalizedExtras
                    L"\u2022 Activez Plus d'infos et Abréger les noms directement dans l'onglet Widget.\r\n"
                    L"\u2022 Choisissez Coin par défaut et Marge (0,5–2,5 cm ; 1,5 cm par défaut) dans Autres fonctions du Widget.\r\n"
                    L"\u2022 Sélecteur de polices sombre natif : jusqu'à 50 (Widget, échelle auto) et 15 (Barre des tâches).\r\n"
-                   L"\u2022 Double-cliquez sur un nom dans Textes des métriques pour le renommer librement.\r\n"
-                   L"\u2022 Cochez Abréger près de Réinitialiser dans Textes des métriques pour raccourcir les libellés.\r\n"
-                   L"\u2022 Cliquez une ligne dans Textes, Métriques ou Couleurs pour faire clignoter les autres fenêtres.\r\n"
-                   L"\u2022 Dans Couleurs, un clic ouvre le sélecteur ; Réinitialiser remet le blanc.\r\n"
+                   L"\u2022 Dans Options des mesures, cliquez la case, double-cliquez le nom ou appuyez sur Entrée sur le nom.\r\n"
+                   L"\u2022 Double-cliquez la valeur (ou F2) pour renommer ; utilisez Abréger, Gras, Monter/Descendre ou Alt+Flèche.\r\n"
+                   L"\u2022 Cliquez une couleur pour l'éditer avec aperçu en direct et 3 clignotements de la couleur voisine.\r\n"
+                   L"\u2022 Réinitialiser restaure les couleurs du thème ; État précédent annule la réinitialisation.\r\n"
                    L"\u2022 Survolez options, widget ou icône système pour des infobulles sombres en direct.\r\n"
-                   L"\u2022 Dans Changer de thème, activez l'adaptation auto clair/sombre de Windows.\r\n"
+                   L"\u2022 Dans Changer de thème, basculez selon le thème Windows ou l'horaire souhaité.\r\n"
                    L"\u2022 Ajoutez vos thèmes personnalisés (.ini / .xml) dans le dossier skins\\.\r\n"
                    L"\u2022 Le sélecteur Langues : est en haut de Paramètres généraux → Paramètres de l'application.\r\n"
                    L"\u2022 Réduire (-) place Options dans la barre ; Fermer (×) se règle dans Autres options.\r\n"
                    L"\u2022 Onglets et listes utilisent des barres de défilement fines bleues.\r\n"
                    L"\u2022 Messages de notification placés au-dessus d'Autres options dans Paramètres généraux.\r\n"
                    L"\u2022 Mode portable par défaut avec écriture atomique et récupération (.bak).\r\n"
-                   L"\u2022 Sauvegarde (7 j, 12:00, max. 10) en backup.env sélectif avec copie avant réinitialisation.\r\n"
+                   L"\u2022 Sauvegarde (7 j, 12:00, max. 10) en .zip (backup.env + thèmes/plugins/ordre) sélectif.\r\n"
                    L"\u2022 Mise à jour directe GitHub avec barre bleue %, SHA-256 et remplacement automatique.\r\n"
                    L"\u2022 Même à jour, cochez Forcer la mise à jour pour réinstaller en gardant vos données.\r\n"
                    L"\u2022 Utilisez Sélectionner les connexions pour suivre uniquement la carte réseau active.\r\n"
@@ -220,19 +220,19 @@ namespace LocalizedExtras
                    L"\u2022 Mehr Infos und Namen abkürzen direkt im Reiter Widget umschalten.\r\n"
                    L"\u2022 Standardecke und Abstand (0,5–2,5 cm; Standard 1,5 cm) unter Widget → Weitere Funktionen wählen.\r\n"
                    L"\u2022 Dunkler Schriftwähler: bis 50 im Widget (Autoskalierung) und bis 15 in der Taskleiste.\r\n"
-                   L"\u2022 Doppelklick auf einen Namen in Metriktexte zum freien Umbenennen.\r\n"
-                   L"\u2022 Abkürzen neben Standard in Metriktexte verkürzt lange Bezeichnungen sofort.\r\n"
-                   L"\u2022 Klick in Texte, Metriken oder Farben lässt die Zeile in den anderen Fenstern blinken.\r\n"
-                   L"\u2022 In Farbeinstellungen öffnet ein Klick den Farbwähler; Standard setzt Weiß.\r\n"
+                   L"\u2022 In Metrikoptionen per Kontrollkästchen, Doppelklick auf den Namen oder Eingabe umschalten.\r\n"
+                   L"\u2022 Wert doppelklicken (oder F2) zum Umbenennen; Abkürzen, Fett, Nach oben/unten oder Alt+Pfeil nutzen.\r\n"
+                   L"\u2022 Ein Klick auf eine Farbe zeigt Live-Vorschau und lässt die Nachbarfarbe 3-mal blinken.\r\n"
+                   L"\u2022 Standard stellt Originalfarben des Designs wieder her; Vorheriger Zustand macht dies rückgängig.\r\n"
                    L"\u2022 Dunkle Live-Tooltips erscheinen über Optionen, Widget und Tray-Symbol.\r\n"
-                   L"\u2022 Unter Design wechseln automatischen Hell-/Dunkel-Wechsel aktivieren.\r\n"
+                   L"\u2022 Unter Design wechseln nach Windows-Theme oder gewünschter Uhrzeit umschalten.\r\n"
                    L"\u2022 Eigene Designs (.ini / .xml) einfach in den Ordner skins\\ legen.\r\n"
                    L"\u2022 Die Auswahl Sprachen: steht ganz oben unter Allgemeine Einstellungen.\r\n"
                    L"\u2022 Minimieren (-) legt Optionen in der Taskleiste ab; Schließen (×) unter Weitere Optionen.\r\n"
                    L"\u2022 Reiter und Listen nutzen schmale blaue Bildlaufleisten.\r\n"
                    L"\u2022 Benachrichtigungen stehen über Weitere Optionen in Allgemeine Einstellungen.\r\n"
                    L"\u2022 Portabler Standard mit atomarem Schreiben und automatischer .bak-Wiederherstellung.\r\n"
-                   L"\u2022 Sicherung (7 Tage, 12:00, max. 10) per backup.env mit Auswahlwiederherstellung.\r\n"
+                   L"\u2022 Sicherung (7 Tage, 12:00, max. 10) als .zip (backup.env + Designs/Plugins/Reihenfolge).\r\n"
                    L"\u2022 Direkter GitHub-Updater mit blauem %-Balken, SHA-256 und automatischem Austausch.\r\n"
                    L"\u2022 Auch aktuell per Aktualisierung erzwingen inkl. Datenerhalt neu installierbar.\r\n"
                    L"\u2022 Über Netzwerkverbindungen wählen nur den aktiven Adapter (WLAN/LAN) überwachen.\r\n"
@@ -251,19 +251,19 @@ namespace LocalizedExtras
                    L"\u2022 Attiva Mostra più info e Abbrevia nomi direttamente nella scheda Widget.\r\n"
                    L"\u2022 Scegli Angolo predefinito e Margine (0,5–2,5 cm; 1,5 cm predefinito) nel Widget.\r\n"
                    L"\u2022 Selettore caratteri scuro nativo: fino a 50 (Widget auto-scala) e 15 (Barra).\r\n"
-                   L"\u2022 Doppio clic sul nome in Testi delle metriche per rinominarlo liberamente.\r\n"
-                   L"\u2022 Spunta Abbrevia accanto a Ripristina in Testi per compattare i nomi lunghi.\r\n"
-                   L"\u2022 Clic in Testi, Metriche o Colori fa lampeggiare la riga nelle altre finestre.\r\n"
-                   L"\u2022 In Colori, un clic apre il selettore; Ripristina reimposta il bianco.\r\n"
+                   L"\u2022 In Opzioni metriche usa la casella, doppio clic sul nome o Invio sul nome per attivare/disattivare.\r\n"
+                   L"\u2022 Doppio clic sul valore (o F2) per rinominare; usa Abbrevia, Grassetto, Su/Giù o Alt+Freccia.\r\n"
+                   L"\u2022 Clic su un colore per anteprima in tempo reale e 3 lampeggi del colore vicino.\r\n"
+                   L"\u2022 Ripristina recupera i colori originali della skin; Stato precedente annulla il ripristino.\r\n"
                    L"\u2022 Passa il mouse su controlli, widget o icona di notifica per tooltip scuri live.\r\n"
-                   L"\u2022 In Cambia tema attiva il cambio automatico chiaro/scuro di Windows.\r\n"
+                   L"\u2022 In Cambia tema passa automaticamente per tema Windows o orario scelto.\r\n"
                    L"\u2022 Aggiungi temi personalizzati (.ini / .xml) nella cartella skins\\.\r\n"
                    L"\u2022 Il menu Lingue: si trova in cima a Impostazioni generali → Applicazione.\r\n"
                    L"\u2022 Riduci (-) manda Opzioni nella barra; Chiudi (×) si regola in Altre opzioni.\r\n"
                    L"\u2022 Schede ed elenchi usano barre di scorrimento sottili blu.\r\n"
                    L"\u2022 Messaggi di notifica si trovano sopra Altre opzioni in Impostazioni generali.\r\n"
                    L"\u2022 Modalità portatile predefinita con scrittura atomica e recupero (.bak).\r\n"
-                   L"\u2022 Backup (7 giorni, 12:00, max 10) in backup.env selettivo con copia pre-reset.\r\n"
+                   L"\u2022 Backup (7 giorni, 12:00, max 10) in .zip (backup.env + temi/plugin/ordine) selettivo.\r\n"
                    L"\u2022 Aggiornamento diretto GitHub con barra blu %, SHA-256 e sostituzione file.\r\n"
                    L"\u2022 Anche aggiornato, attiva Forza aggiornamento per reinstallare salvando i dati.\r\n"
                    L"\u2022 Usa Seleziona connessioni di rete per monitorare solo la scheda attiva.\r\n"
@@ -282,19 +282,19 @@ namespace LocalizedExtras
                    L"\u2022 Schakel Meer info tonen en Namen afkorten direct op het tabblad Widget in.\r\n"
                    L"\u2022 Kies Standaardhoek en Marge (0,5–2,5 cm; standaard 1,5 cm) bij Widget → Overige functies.\r\n"
                    L"\u2022 Donkere lettertypekiezer: tot 50 (Widget autoschaal) en tot 15 (Taakbalk).\r\n"
-                   L"\u2022 Dubbelklik op een naam in Metriekteksten om deze vrij te hernoemen.\r\n"
-                   L"\u2022 Vink Afkorten naast Standaard aan in Metriekteksten voor compacte namen.\r\n"
-                   L"\u2022 Klik in Teksten, Metrieken of Kleuren om de rij in de andere vensters te laten knipperen.\r\n"
-                   L"\u2022 In Kleurinstellingen opent één klik de kiezer; Standaard herstelt wit.\r\n"
+                   L"\u2022 In Metriekopties schakel je via vakje, dubbelklik op naam of Enter op de naam.\r\n"
+                   L"\u2022 Dubbelklik op waarde (of F2) om te hernoemen; gebruik Afkorten, Vet, Omhoog/Omlaag of Alt+Pijl.\r\n"
+                   L"\u2022 Klik op een kleur voor live voorbeeld en 3x knipperen van de buurkleur.\r\n"
+                   L"\u2022 Standaard herstelt skinkleuren; Vorige staat maakt het herstel ongedaan.\r\n"
                    L"\u2022 Donkere live tooltips verschijnen boven opties, widget en systeemvak.\r\n"
-                   L"\u2022 In Thema wijzigen schakel je automatisch licht/donker voor Windows in.\r\n"
+                   L"\u2022 In Thema wijzigen schakel je via Windows-thema of gekozen tijdstip.\r\n"
                    L"\u2022 Plaats eigen thema's (.ini / .xml) in de map skins\\.\r\n"
                    L"\u2022 Het keuzemenu Talen: staat bovenaan in Algemene instellingen.\r\n"
                    L"\u2022 Minimaliseren (-) zet Opties op de taakbalk; Sluiten (×) staat bij Overige opties.\r\n"
                    L"\u2022 Tabbladen en lijsten gebruiken slanke blauwe schuifbalken.\r\n"
                    L"\u2022 Meldingsberichten staan boven Overige opties bij Algemene instellingen.\r\n"
                    L"\u2022 Draagbaar standaard met atomaire opslag en automatisch (.bak)-herstel.\r\n"
-                   L"\u2022 Back-up (7 dagen, 12:00, max. 10) gebruikt selectieve backup.env met pre-reset kopie.\r\n"
+                   L"\u2022 Back-up (7 dagen, 12:00, max. 10) in .zip (backup.env + thema's/plug-ins/volgorde).\r\n"
                    L"\u2022 Directe GitHub-updater met blauwe %-balk, SHA-256 en automatisch vervangen.\r\n"
                    L"\u2022 Ook up-to-date forceerbaar om met behoud van gegevens opnieuw te installeren.\r\n"
                    L"\u2022 Kies Netwerkverbindingen selecteren om alleen de actieve adapter te volgen.\r\n"
@@ -313,19 +313,19 @@ namespace LocalizedExtras
                    L"\u2022 Включайте Подробнее и Сокращать имена прямо на вкладке Виджет.\r\n"
                    L"\u2022 Выбирайте Угол по умолчанию и Отступ (0,5–2,5 см; по умолчанию 1,5 см) на вкладке Виджет.\r\n"
                    L"\u2022 Тёмный выбор шрифта: до 50 (Виджет с автомасштабом) и до 15 (Панель задач).\r\n"
-                   L"\u2022 Дважды кликните имя в окне Тексты метрик, чтобы переименовать его.\r\n"
-                   L"\u2022 Отметьте Сокращать рядом со Сбросом в Текстах метрик для кратких подписей.\r\n"
-                   L"\u2022 Клик в Текстах, Метриках или Цветах подсвечивает строку в остальных окнах.\r\n"
-                   L"\u2022 В настройках цвета один клик открывает палитру; Сброс возвращает белый.\r\n"
+                   L"\u2022 В Параметрах метрик переключайте флажком, двойным кликом или Enter по имени.\r\n"
+                   L"\u2022 Двойной клик по значению (или F2) меняет подпись; Alt+Стрелка и кнопки меняют порядок.\r\n"
+                   L"\u2022 Нажатие на цвет показывает предпросмотр и 3 раза мигает соседним цветом.\r\n"
+                   L"\u2022 По умолчанию возвращает цвета скина; Предыдущее состояние отменяет сброс.\r\n"
                    L"\u2022 Тёмные подсказки появляются при наведении на опции, виджет и значок в трее.\r\n"
-                   L"\u2022 В Смене скина включите автопереключение по светлой/тёмной теме Windows.\r\n"
+                   L"\u2022 В Смене скина доступно автопереключение по теме Windows или по расписанию.\r\n"
                    L"\u2022 Добавляйте свои темы (.ini / .xml) в папку skins\\.\r\n"
                    L"\u2022 Список Языки: находится вверху раздела Общие настройки → Приложение.\r\n"
                    L"\u2022 Свернуть (-) убирает окно на панель задач; Закрыть (×) — в Другие параметры.\r\n"
                    L"\u2022 Вкладки и списки оснащены тонкими синими полосами прокрутки.\r\n"
                    L"\u2022 Уведомления расположены над разделом Другие параметры в Общих настройках.\r\n"
                    L"\u2022 Портативный режим по умолчанию с атомарной записью и защитой .bak.\r\n"
-                   L"\u2022 Резервные копии (7 дн., 12:00, макс. 10) в backup.env с выборочным восстановлением.\r\n"
+                   L"\u2022 Резервные копии (7 дн., 12:00, макс. 10) в .zip (backup.env + скины/плагины/порядок).\r\n"
                    L"\u2022 Обновление с GitHub: синяя полоса %, проверка SHA-256 и автозамена файлов.\r\n"
                    L"\u2022 Доступно Принудительное обновление поверх текущей папки с сохранением настроек.\r\n"
                    L"\u2022 В Выборе подключений можно следить только за активным адаптером (Wi-Fi/LAN).\r\n"
@@ -344,19 +344,19 @@ namespace LocalizedExtras
                    L"\u2022 Вмикайте Більше даних і Скорочувати назви прямо на вкладці Віджет.\r\n"
                    L"\u2022 Обирайте Кут і Відступ (0,5–2,5 см; за замовч. 1,5 см) у Віджет → Інші функції.\r\n"
                    L"\u2022 Темний вибір шрифту: до 50 (Віджет із масштабом) і до 15 (Панель завдань).\r\n"
-                   L"\u2022 Двічі клацніть назву у вікні Тексти метрик для перейменування.\r\n"
-                   L"\u2022 Позначте Скорочувати біля Скидання у Текстах метрик для компактних назв.\r\n"
-                   L"\u2022 Клік у Текстах, Метриках або Кольорах підсвічує рядок в інших вікнах.\r\n"
-                   L"\u2022 У кольорах один клік відкриває палітру; Скинути повертає білий.\r\n"
+                   L"\u2022 У Параметрах метрик перемикайте прапорцем, подвійним кліком або Enter по назві.\r\n"
+                   L"\u2022 Подвійний клік по значенню (або F2) змінює підпис; Alt+Стрілка і кнопки — порядок.\r\n"
+                   L"\u2022 Натискання на колір показує передперегляд і 3 рази блимає сусіднім кольором.\r\n"
+                   L"\u2022 Типово повертає кольори скіна; Попередній стан скасовує скидання.\r\n"
                    L"\u2022 Темні підказки показуються над опціями, віджетом та значком у треї.\r\n"
-                   L"\u2022 У Зміні скіна увімкніть автоперемикання за темою Windows.\r\n"
+                   L"\u2022 У Зміні скіна є автоперемикання за темою Windows або за розкладом.\r\n"
                    L"\u2022 Додавайте власні теми (.ini / .xml) у теку skins\\.\r\n"
                    L"\u2022 Список Мови: розташовано вгорі Загальних налаштувань → Додаток.\r\n"
                    L"\u2022 Згорнути (-) ховає вікно на панель завдань; Закрити (×) — в Інші параметри.\r\n"
                    L"\u2022 Вкладки та списки мають тонкі сині смуги прокручування.\r\n"
                    L"\u2022 Сповіщення розміщено над Іншими параметрами у Загальних налаштуваннях.\r\n"
                    L"\u2022 Портативний режим з атомарним записом і відновленням (.bak).\r\n"
-                   L"\u2022 Резервні копії (7 дн., 12:00, макс. 10) у backup.env з вибірковим відновленням.\r\n"
+                   L"\u2022 Резервні копії (7 дн., 12:00, макс. 10) у .zip (backup.env + скіни/плагіни/порядок).\r\n"
                    L"\u2022 Оновлення з GitHub: синя смуга %, перевірка SHA-256 і автозаміна файлів.\r\n"
                    L"\u2022 Можна увімкнути Примусове оновлення поверх поточної теки зі збереженням даних.\r\n"
                    L"\u2022 У Виборі мереж можна відстежувати лише активний адаптер (Wi-Fi чи кабель).\r\n"
@@ -375,19 +375,19 @@ namespace LocalizedExtras
                    L"\u2022 Przełączaj Więcej informacji i Skracanie nazw w zakładce Widżet.\r\n"
                    L"\u2022 Wybierz Domyślny róg i Margines (0,5–2,5 cm; domyślnie 1,5 cm) w zakładce Widżet.\r\n"
                    L"\u2022 Ciemny wybór czcionki: do 50 (Widżet autoskala) i do 15 (Pasek zadań).\r\n"
-                   L"\u2022 Kliknij dwukrotnie nazwę w Teksty metryk, aby ją zmienić.\r\n"
-                   L"\u2022 Zaznacz Skróć obok Przywróć w Tekstach metryk dla krótszych etykiet.\r\n"
-                   L"\u2022 Kliknięcie w Tekstach, Metrykach lub Kolorach miga wierszem w pozostałych oknach.\r\n"
-                   L"\u2022 W kolorach jedno kliknięcie otwiera paletę; Domyślny przywraca biel.\r\n"
+                   L"\u2022 W Opcjach metryk przełączaj polem wyboru, dwuklikiem nazwy lub Enter na nazwie.\r\n"
+                   L"\u2022 Dwuklik wartości (lub F2) zmienia nazwę; Alt+Strzałka i przyciski zmieniają kolejność.\r\n"
+                   L"\u2022 Kliknięcie koloru daje podgląd na żywo i 3 mignięcia sąsiedniego koloru.\r\n"
+                   L"\u2022 Domyślny przywraca kolory skórki; Poprzedni stan cofa resetowanie.\r\n"
                    L"\u2022 Ciemne podpowiedzi pojawiają się nad opcjami, widżetem i zasobnikiem.\r\n"
-                   L"\u2022 W Zmień motyw włącz automatyczne przełączanie jasny/ciemny Windows.\r\n"
+                   L"\u2022 W Zmień motyw przełączaj według motywu Windows lub harmonogramu.\r\n"
                    L"\u2022 Dodawaj własne motywy (.ini / .xml) w folderze skins\\.\r\n"
                    L"\u2022 Lista Języki: znajduje się u góry Ustawień ogólnych → Aplikacja.\r\n"
                    L"\u2022 Minimalizuj (-) chowa Opcje; przycisk Zamknij (×) jest w Inne opcje.\r\n"
                    L"\u2022 Zakładki i listy mają cienkie niebieskie paski przewijania.\r\n"
                    L"\u2022 Powiadomienia znajdują się nad Innymi opcjami w Ustawieniach ogólnych.\r\n"
                    L"\u2022 Tryb przenośny z atomowym zapisem i automatycznym odzyskiwaniem (.bak).\r\n"
-                   L"\u2022 Kopia zapasowa (7 dni, 12:00, maks. 10) w backup.env z wybiórczym przywracaniem.\r\n"
+                   L"\u2022 Kopia zapasowa (7 dni, 12:00, maks. 10) w .zip (backup.env + skórki/wtyczki/kolejność).\r\n"
                    L"\u2022 Aktualizator pobiera z GitHub z niebieskim paskiem %, SHA-256 i podmianą plików.\r\n"
                    L"\u2022 Nawet po aktualizacji możesz użyć Wymuś aktualizację z zachowaniem danych.\r\n"
                    L"\u2022 W Wybierz połączenia sieciowe monitorujesz tylko aktywny adapter (Wi-Fi/LAN).\r\n"
@@ -406,19 +406,19 @@ namespace LocalizedExtras
                    L"\u2022 Widget sekmesinde Daha Fazla Bilgi ve Kısa İsimler seçeneklerini kullanın.\r\n"
                    L"\u2022 Widget sekmesinde Varsayılan Köşe ve Boşluk (0,5–2,5 cm; varsayılan 1,5 cm) seçin.\r\n"
                    L"\u2022 Koyu yazı tipi seçici: Widget için en fazla 50 (oto ölçek), Görev Çubuğu için 15.\r\n"
-                   L"\u2022 Metrik Metinleri penceresinde ada çift tıklayarak yeniden adlandırın.\r\n"
-                   L"\u2022 Uzun adları kısaltmak için Metrik Metinleri'nde Kısalt kutusunu işaretleyin.\r\n"
-                   L"\u2022 Metin, Metrik veya Renk listesindeki tıklama diğer pencerelerdeki satırı yakar.\r\n"
-                   L"\u2022 Renklerde tek tık paleti açar; Varsayılan beyaza döndürür.\r\n"
+                   L"\u2022 Metrik Seçenekleri'nde kutu, ada çift tık veya adda Enter ile açıp kapatın.\r\n"
+                   L"\u2022 Değere çift tık (veya F2) ad değiştirir; Alt+Ok ve düğmeler sırayı değiştirir.\r\n"
+                   L"\u2022 Renge tıklamak canlı önizleme ve komşu rengi 3 kez yanıp söndürme sağlar.\r\n"
+                   L"\u2022 Varsayılan tema renklerini yükler; Önceki Durum sıfırlamayı geri alır.\r\n"
                    L"\u2022 Seçenekler, widget ve tepsi üzerinde koyu canlı ipuçları gösterilir.\r\n"
-                   L"\u2022 Tema Değiştir'de Windows açık/koyu otomatik geçişini açın.\r\n"
+                   L"\u2022 Tema Değiştir'de Windows temasına veya zamanlamaya göre geçiş yapın.\r\n"
                    L"\u2022 Özel temalarınızı (.ini / .xml) skins\\ klasörüne ekleyin.\r\n"
                    L"\u2022 Diller: seçicisi Genel Ayarlar → Uygulama bölümünün en üstündedir.\r\n"
                    L"\u2022 Küçült (-) görev çubuğuna indirir; Kapat (×) Diğer Seçenekler'de ayarlanır.\r\n"
                    L"\u2022 Sekmeler ve listeler ince mavi kaydırma çubukları kullanır.\r\n"
                    L"\u2022 Bildirim Mesajları Genel Ayarlar'da Diğer Seçenekler'in hemen üstündedir.\r\n"
                    L"\u2022 Atomik kayıt ve otomatik (.bak) kurtarma ile taşınabilir mod varsayılandır.\r\n"
-                   L"\u2022 Yedekleme (7 gün, 12:00, maks. 10) seçmeli backup.env ve sıfırlama öncesi kopya sunar.\r\n"
+                   L"\u2022 Yedekleme (7 gün, 12:00, maks. 10) .zip (backup.env + tema/eklenti/sıra) saklar.\r\n"
                    L"\u2022 GitHub güncelleyici mavi % çubuğu, SHA-256 doğrulama ve otomatik dosya değişimi içerir.\r\n"
                    L"\u2022 Güncelken bile verileri koruyarak Zorla Güncelle ile yeniden kurulum yapabilirsiniz.\r\n"
                    L"\u2022 Ağ Bağlantılarını Seç ile yalnızca etkin bağdaştırıcıyı (Wi-Fi/kablo) izleyin.\r\n"
@@ -437,19 +437,19 @@ namespace LocalizedExtras
                    L"\u2022 A Több adat és Nevek rövidítése opciók közvetlenül a Widget fülön elérhetők.\r\n"
                    L"\u2022 Alap sarok és Margó (0,5–2,5 cm; alap 1,5 cm) a Widget → Egyéb funkciók alatt.\r\n"
                    L"\u2022 Sötét betűválasztó: Widget legfeljebb 50 (automéretezés), Tálca legfeljebb 15.\r\n"
-                   L"\u2022 Dupla kattintással átnevezheti a neveket a Metrikaszövegek ablakban.\r\n"
-                   L"\u2022 A Rövidítés jelölőnégyzettel tömöríthetők a hosszú nevek.\r\n"
-                   L"\u2022 Kattintás a Szövegek, Metrikák vagy Színek listában villantja a többi ablakot.\r\n"
-                   L"\u2022 Színeknél egy kattintás nyitja a választót; Alaphelyzet fehérre állít.\r\n"
+                   L"\u2022 A Metrikabeállításokban jelölővel, dupla kattintással vagy Enterrel kapcsolhat.\r\n"
+                   L"\u2022 Érték dupla kattintása (vagy F2) átnevez; Alt+Nyíl és a gombok átrendeznek.\r\n"
+                   L"\u2022 Színre kattintva élő előnézet és 3 szomszédos színfelvillanás látható.\r\n"
+                   L"\u2022 Az Alapértelmezett témiszíneket ad; az Előző állapot visszavonja a visszaállítást.\r\n"
                    L"\u2022 Sötét tippek jelennek meg a vezérlők, widget és tálcaikon felett.\r\n"
-                   L"\u2022 Témaváltáskor bekapcsolható az automatikus világos/sötét váltás.\r\n"
+                   L"\u2022 Témaváltáskor Windows-téma vagy időzítés szerint is válthat.\r\n"
                    L"\u2022 Saját témákat (.ini / .xml) a skins\\ mappába másolhat.\r\n"
                    L"\u2022 A Nyelvek: lista az Általános beállítások tetején található.\r\n"
                    L"\u2022 Kis méret (-) a tálcára tesz; Bezárás (×) az Egyéb beállítások alatt.\r\n"
                    L"\u2022 A fülek és listák vékony kék görgetősávokat használnak.\r\n"
                    L"\u2022 Az Értesítések az Egyéb beállítások felett találhatók az Általános fülön.\r\n"
                    L"\u2022 Hordozható alapértelmezés atomi mentéssel és (.bak) helyreállítással.\r\n"
-                   L"\u2022 Mentés (7 nap, 12:00, max. 10): szelektív backup.env és visszaállítás előtti mentés.\r\n"
+                   L"\u2022 Mentés (7 nap, 12:00, max. 10): .zip (backup.env + témák/bővítmények/sorrend).\r\n"
                    L"\u2022 GitHub frissítő kék %-sávval, SHA-256 ellenőrzéssel és automatikus cserével.\r\n"
                    L"\u2022 Naprakészen is választható a Kényszerített frissítés az adatok megtartásával.\r\n"
                    L"\u2022 Hálózati kapcsolatok kiválasztásával csak az aktív adapter figyelhető.\r\n"
@@ -468,19 +468,19 @@ namespace LocalizedExtras
                    L"\u2022 Več informacij in Krajšanje imen sta na voljo v zavihku Gradnik.\r\n"
                    L"\u2022 Izberite Privzeti kot in Odmik (0,5–2,5 cm; privzeto 1,5 cm) v zavihku Gradnik.\r\n"
                    L"\u2022 Temni izbirnik pisav: do 50 (Gradnik samodejno) in do 15 (Opravilna vrstica).\r\n"
-                   L"\u2022 Dvokliknite ime v Besedila meritev za prosto preimenovanje.\r\n"
-                   L"\u2022 Polje Skrajšaj poleg Ponastavi v Besedilih meritev skrajša dolga imena.\r\n"
-                   L"\u2022 Klik v Besedilih, Meritvah ali Barvah utripne vrstico v drugih oknih.\r\n"
-                   L"\u2022 Pri barvah en klik odpre izbirnik; Privzeto obnovi belo.\r\n"
+                   L"\u2022 V Možnostih meritev preklapljajte s poljem, dvoklikom imena ali Enter na imenu.\r\n"
+                   L"\u2022 Dvoklik vrednosti (ali F2) preimenuje; Alt+Puščica in gumbi spremenijo vrstni red.\r\n"
+                   L"\u2022 Klik barve ponuja predogled v živo in 3 utripe sosednje barve.\r\n"
+                   L"\u2022 Privzeto obnovi barve preobleke; Prejšnje stanje razveljavi ponastavitev.\r\n"
                    L"\u2022 Temni namigi se prikažejo nad možnostmi, gradnikom in ikono.\r\n"
-                   L"\u2022 V Spremeni preobleko vklopite samodejno svetlo/temno menjavo Windows.\r\n"
+                   L"\u2022 V Spremeni preobleko preklapljajte po temi Windows ali po urniku.\r\n"
                    L"\u2022 Lastne teme (.ini / .xml) dodajte v mapo skins\\.\r\n"
                    L"\u2022 Seznam Jeziki: je na vrhu Splošnih nastavitev → Aplikacija.\r\n"
                    L"\u2022 Minimiraj (-) pošlje v vrstico; Zapri (×) nastavite v Druge možnosti.\r\n"
                    L"\u2022 Zavihki in seznami uporabljajo tanke modre drsnike.\r\n"
                    L"\u2022 Obvestila so nad Drugimi možnostmi v Splošnih nastavitvah.\r\n"
                    L"\u2022 Prenosni način z atomskim pisanjem in samodejnim (.bak) obnavljanjem.\r\n"
-                   L"\u2022 Kopije (7 dni, 12:00, maks. 10) uporabljajo backup.env z izbirno obnovitvijo.\r\n"
+                   L"\u2022 Kopije (7 dni, 12:00, maks. 10) shranijo .zip (backup.env + teme/vtičniki/vrstni red).\r\n"
                    L"\u2022 Posodobilnik prenaša z GitHuba z modro %-vrstico in SHA-256 preverjanjem.\r\n"
                    L"\u2022 Tudi ob zadnji različici je možna Prisilna posodobitev z ohranitvijo podatkov.\r\n"
                    L"\u2022 Z Izberi omrežne povezave spremljate samo dejavni vmesnik.\r\n"
@@ -499,19 +499,19 @@ namespace LocalizedExtras
                    L"\u2022 הפעל הצגת מידע נוסף וקיצור שמות ישירות בלשונית ווידג'ט.\r\n"
                    L"\u2022 בחר פינה ברירת מחדל ושוליים (0.5–2.5 ס\"מ; ברירת מחדל 1.5 ס\"מ) בלשונית ווידג'ט.\r\n"
                    L"\u2022 בורר גופנים כהה: עד 50 (ווידג'ט עם שינוי גודל) ועד 15 (שורת המשימות).\r\n"
-                   L"\u2022 לחיצה כפולה על שם בטקסטים של מדדים מאפשרת שינוי שם.\r\n"
-                   L"\u2022 סמן קצר ליד איפוס בטקסטים של מדדים לקיצור שמות ארוכים.\r\n"
-                   L"\u2022 לחיצה בטקסטים, מדדים או צבעים מהבהבת את השורה בחלונות האחרים.\r\n"
-                   L"\u2022 בצבעים לחיצה אחת פותחת בורר; ברירת מחדל מחזירה לבן.\r\n"
+                   L"\u2022 באפשרויות מדדים סמן בתיבה, לחץ פעמיים על השם או הקש Enter על השם.\r\n"
+                   L"\u2022 לחיצה כפולה על ערך (או F2) משנה שם; Alt+חץ וכפתורים משנים סדר.\r\n"
+                   L"\u2022 לחיצה על צבע מציגה תצוגה מקדימה ו-3 הבהובים של הצבע השכן.\r\n"
+                   L"\u2022 ברירת מחדל משחזרת צבעי עיצוב; מצב קודם מבטל את האיפוס.\r\n"
                    L"\u2022 חלוניות הסבר כהות מוצגות מעל אפשרויות, הווידג'ט והמגש.\r\n"
-                   L"\u2022 בהחלפת עיצוב הפעל התאמה אוטומטית למצב בהיר/כהה ב-Windows.\r\n"
+                   L"\u2022 בהחלפת עיצוב החלף אוטומטית לפי ערכת Windows או לפי שעה.\r\n"
                    L"\u2022 הוסף עיצובים מותאמים (.ini / .xml) לתיקיית skins\\.\r\n"
                    L"\u2022 בורר שפות: ממוקם בראש הגדרות כלליות ← הגדרות יישום.\r\n"
                    L"\u2022 מזער (-) מעביר לשורת המשימות; סגירה (×) באפשרויות נוספות.\r\n"
                    L"\u2022 לשוניות ורשימות משתמשות בפסי גלילה כחולים ודקים.\r\n"
                    L"\u2022 הודעות התראה נמצאות מעל אפשרויות נוספות בהגדרות כלליות.\r\n"
                    L"\u2022 מצב נייד כברירת מחדל עם כתיבה אטומית ושחזור (.bak).\r\n"
-                   L"\u2022 גיבוי (7 ימים, 12:00, עד 10) ב-backup.env כולל שחזור סלקטיבי.\r\n"
+                   L"\u2022 גיבוי (7 ימים, 12:00, עד 10) ב-.zip (backup.env + עיצובים/תוספים/סדר).\r\n"
                    L"\u2022 מעדכן ישיר מ-GitHub עם פס כחול %, SHA-256 והחלפה אוטומטית.\r\n"
                    L"\u2022 ניתן לסמן כפיית עדכון כדי להתקין מחדש בלי לאבד הגדרות.\r\n"
                    L"\u2022 בחירת חיבורי רשת מאפשרת לנטר רק את המתאם הפעיל.\r\n"
@@ -530,19 +530,19 @@ namespace LocalizedExtras
                    L"\u2022 Bật Hiện thêm thông tin và Viết tắt tên ngay trong thẻ Widget.\r\n"
                    L"\u2022 Chọn Góc mặc định và Lề (0,5–2,5 cm; mặc định 1,5 cm) trong thẻ Widget.\r\n"
                    L"\u2022 Bộ chọn phông tối: tối đa 50 (Widget tự giãn) và 15 (Thanh tác vụ).\r\n"
-                   L"\u2022 Nhấp đúp vào tên trong Văn bản chỉ số để đổi tên tùy ý.\r\n"
-                   L"\u2022 Chọn Viết tắt cạnh Đặt lại trong Văn bản chỉ số để rút gọn nhãn.\r\n"
-                   L"\u2022 Nhấp dòng trong Văn bản, Chỉ số hoặc Màu để nháy ở các cửa sổ còn lại.\r\n"
-                   L"\u2022 Trong màu sắc, một cú nhấp mở bảng màu; Mặc định về màu trắng.\r\n"
+                   L"\u2022 Trong Tùy chọn chỉ số, bật/tắt bằng ô chọn, nhấp đúp tên hoặc Enter trên tên.\r\n"
+                   L"\u2022 Nhấp đúp giá trị (hoặc F2) để đổi tên; Alt+Mũi tên và nút để sắp xếp lại.\r\n"
+                   L"\u2022 Nhấp màu để xem trước trực tiếp và nháy 3 lần màu kế bên.\r\n"
+                   L"\u2022 Mặc định khôi phục màu giao diện gốc; Trạng thái trước hoàn tác đặt lại.\r\n"
                    L"\u2022 Chú thích tối hiển thị trực tiếp trên tùy chọn, widget và khay.\r\n"
-                   L"\u2022 Trong Đổi giao diện, bật tự đổi theo chế độ sáng/tối Windows.\r\n"
+                   L"\u2022 Trong Đổi giao diện, đổi tự động theo chủ đề Windows hoặc lịch giờ.\r\n"
                    L"\u2022 Thêm giao diện tùy chỉnh (.ini / .xml) vào thư mục skins\\.\r\n"
                    L"\u2022 Mục Ngôn ngữ: nằm trên cùng trong Cài đặt chung → Ứng dụng.\r\n"
                    L"\u2022 Thu nhỏ (-) đưa xuống thanh tác vụ; Đóng (×) trong Tùy chọn khác.\r\n"
                    L"\u2022 Thẻ và danh sách dùng thanh cuộn xanh mảnh gọn gàng.\r\n"
                    L"\u2022 Thông báo nằm ngay trên Tùy chọn khác ở Cài đặt chung.\r\n"
                    L"\u2022 Chế độ di động mặc định với ghi nguyên tử và khôi phục (.bak).\r\n"
-                   L"\u2022 Sao lưu (7 ngày, 12:00, tối đa 10) dùng backup.env có khôi phục chọn lọc.\r\n"
+                   L"\u2022 Sao lưu (7 ngày, 12:00, tối đa 10) lưu .zip (backup.env + giao diện/plugin/thứ tự).\r\n"
                    L"\u2022 Trình cập nhật tải từ GitHub với thanh xanh %, SHA-256 và tự thay tệp.\r\n"
                    L"\u2022 Vẫn có thể chọn Bắt buộc cập nhật để cài lại mà giữ nguyên dữ liệu.\r\n"
                    L"\u2022 Dùng Chọn kết nối mạng để chỉ theo dõi bộ điều hợp đang hoạt động.\r\n"
@@ -561,19 +561,19 @@ namespace LocalizedExtras
                    L"\u2022 詳細表示と項目名の略称切替もウィジェットタブから操作できます。\r\n"
                    L"\u2022 既定の隅と余白（0.5〜2.5 cm・既定 1.5 cm）をウィジェットタブで指定できます。\r\n"
                    L"\u2022 ダークフォント選択：ウィジェット最大50（自動拡大）・タスクバー最大15。\r\n"
-                   L"\u2022 項目テキストの名前をダブルクリックすると自由に変更できます。\r\n"
-                   L"\u2022 項目テキストの「略称」チェックで長い名前をまとめて短縮できます。\r\n"
-                   L"\u2022 テキスト・表示項目・色の行クリックで他ウィンドウの該当行が点滅します。\r\n"
-                   L"\u2022 色設定はシングルクリックで開き、初期値で白に戻せます。\r\n"
+                   L"\u2022 項目オプションではチェック、名前ダブルクリック、名前選択+Enter で切替。\r\n"
+                   L"\u2022 値ダブルクリック（F2）で改名、Alt+矢印キーやボタンで並べ替えできます。\r\n"
+                   L"\u2022 色クリックでライブプレビューし、隣の項目の色がパネルで3回点滅します。\r\n"
+                   L"\u2022 初期値でスキン標準色に戻り、「前の状態に戻す」で取り消せます。\r\n"
                    L"\u2022 設定項目・ウィジェット・トレイでダークツールチップが表示されます。\r\n"
-                   L"\u2022 スキン変更でWindowsのライト／ダーク自動切替を有効化できます。\r\n"
+                   L"\u2022 スキン変更は Windows テーマまたは時刻スケジュール自動切替に対応。\r\n"
                    L"\u2022 カスタムスキン（.ini / .xml）は skins\\ フォルダに配置します。\r\n"
                    L"\u2022 言語選択は一般設定 → アプリ設定の最上部に配置されています。\r\n"
                    L"\u2022 最小化 (-) はタスクバーへ、閉じる (×) はその他のオプションで設定。\r\n"
                    L"\u2022 タブと一覧には細い青色のスクロールバーを採用しています。\r\n"
                    L"\u2022 通知メッセージは一般設定のその他のオプション上に配置されています。\r\n"
                    L"\u2022 ポータブル保存が標準で、アトミック書込と .bak 復旧に対応。\r\n"
-                   L"\u2022 バックアップ（7日・12:00・最大10件）は backup.env 選択復元対応。\r\n"
+                   L"\u2022 バックアップ（7日・12:00・最大10件）は .zip（backup.env・スキン・順序等）。\r\n"
                    L"\u2022 GitHub直接更新：青色%バー・SHA-256検証・自動置換・再起動。\r\n"
                    L"\u2022 最新版でも「強制更新」で設定を保ったまま上書き再インストール可能。\r\n"
                    L"\u2022 ネットワーク接続選択で監視対象アダプタを絞り込めます。\r\n"
@@ -592,19 +592,19 @@ namespace LocalizedExtras
                    L"\u2022 위젯 탭에서 추가 정보 표시와 이름 약어 옵션을 바로 전환하세요.\r\n"
                    L"\u2022 위젯 탭에서 기본 모서리와 여백(0.5–2.5 cm, 기본 1.5 cm)을 고를 수 있습니다.\r\n"
                    L"\u2022 다크 글꼴 선택기: 위젯 최대 50(자동 확대), 작업 표시줄 최대 15.\r\n"
-                   L"\u2022 항목 텍스트 이름을 더블 클릭하여 자유롭게 변경할 수 있습니다.\r\n"
-                   L"\u2022 항목 텍스트의 약어 옵션을 체크해 긴 이름을 한 번에 줄이세요.\r\n"
-                   L"\u2022 텍스트·표시 항목·색상 행 클릭 시 다른 열린 창의 같은 행이 깜박입니다.\r\n"
-                   L"\u2022 색상은 한 번 클릭으로 선택하며 기본값으로 흰색 복원됩니다.\r\n"
+                   L"\u2022 지표 옵션에서 체크박스, 이름 더블 클릭 또는 이름 선택+Enter로 전환하세요.\r\n"
+                   L"\u2022 값 더블 클릭(F2)으로 이름 변경, Alt+화살표 키와 버튼으로 순서를 바꾸세요.\r\n"
+                   L"\u2022 색상 클릭 시 실시간 미리보기와 이웃 색상 3회 깜박임을 제공합니다.\r\n"
+                   L"\u2022 기본값은 스킨 기본 색상을 복원하며 이전 상태 복원으로 되돌릴 수 있습니다.\r\n"
                    L"\u2022 옵션, 위젯, 트레이 아이콘에서 다크 툴팁이 표시됩니다.\r\n"
-                   L"\u2022 스킨 변경에서 Windows 라이트/다크 자동 전환을 설정하세요.\r\n"
+                   L"\u2022 스킨 변경에서 Windows 테마 또는 지정 시간 자동 전환을 설정하세요.\r\n"
                    L"\u2022 사용자 스킨(.ini / .xml)은 skins\\ 폴더에 추가하세요.\r\n"
                    L"\u2022 언어 선택 메뉴는 일반 설정 → 앱 설정 맨 위에 있습니다.\r\n"
                    L"\u2022 최소화(-)는 작업 표시줄, 닫기(×)는 기타 옵션에서 설정합니다.\r\n"
                    L"\u2022 탭과 목록에 얇은 파란색 스크롤바가 적용되었습니다.\r\n"
                    L"\u2022 알림 메시지는 일반 설정의 기타 옵션 바로 위에 있습니다.\r\n"
                    L"\u2022 포터블 저장이 기본이며 원자적 기록과 .bak 복구를 지원합니다.\r\n"
-                   L"\u2022 백업(7일, 12:00, 최대 10개)은 backup.env 선택 복원을 지원합니다.\r\n"
+                   L"\u2022 백업(7일, 12:00, 최대 10개)은 .zip(backup.env + 스킨/플러그인/순서)로 저장합니다.\r\n"
                    L"\u2022 GitHub 직접 업데이트: 파란 % 바, SHA-256 검증, 자동 파일 교체.\r\n"
                    L"\u2022 최신 상태에서도 강제 업데이트로 데이터를 유지하며 재설치 가능합니다.\r\n"
                    L"\u2022 네트워크 연결 선택으로 활성 어댑터만 모니터링하세요.\r\n"
@@ -623,19 +623,19 @@ namespace LocalizedExtras
                    L"\u2022 在小组件标签页切换显示更多信息与缩写指标名称。\r\n"
                    L"\u2022 在小组件其他功能中选择默认角落与边距（0.5–2.5 cm，默认 1.5 cm）。\r\n"
                    L"\u2022 内置深色字体选择器：小组件最大 50（自动缩放），任务栏最大 15。\r\n"
-                   L"\u2022 在指标文本窗口中双击名称即可自由重命名。\r\n"
-                   L"\u2022 勾选指标文本中的“缩写”可一键精简长指标名称。\r\n"
-                   L"\u2022 点击文本、显示项目或颜色行，其余打开窗口的对应行会同步闪烁。\r\n"
-                   L"\u2022 颜色设置单击色块即可编辑，恢复默认可重置为白色。\r\n"
+                   L"\u2022 在指标选项中可通过复选框、双击名称或选中名称按 Enter 勾选/取消。\r\n"
+                   L"\u2022 双击数值（或按 F2）可重命名；使用 Alt+方向键或上下按钮可调整顺序。\r\n"
+                   L"\u2022 点击颜色可实时悬停预览，并在面板中闪烁 3 次相邻颜色作参考。\r\n"
+                   L"\u2022 恢复默认可还原皮肤原始颜色；“恢复上一状态”可撤销重置。\r\n"
                    L"\u2022 悬停于选项、小组件或托盘图标均可查看深色实时提示。\r\n"
-                   L"\u2022 在更换皮肤中可开启随 Windows 浅色/深色主题自动切换。\r\n"
+                   L"\u2022 在更换皮肤中支持随 Windows 主题或自定义时间段自动切换。\r\n"
                    L"\u2022 将自定义皮肤（.ini / .xml）放入 skins\\ 文件夹即可使用。\r\n"
                    L"\u2022 语言下拉框位于常规设置 → 应用程序设置顶部。\r\n"
                    L"\u2022 最小化 (-) 收至任务栏；关闭按钮 (×) 在其他选项中设置。\r\n"
                    L"\u2022 主标签页与列表均使用纤细的蓝色滚动条。\r\n"
                    L"\u2022 通知消息位于常规设置中的其他选项上方。\r\n"
                    L"\u2022 默认便携模式保存到程序目录，支持原子写入与 .bak 自动恢复。\r\n"
-                   L"\u2022 备份（默认 7 天、12:00、最多 10 份）使用 backup.env 支持按范围还原。\r\n"
+                   L"\u2022 备份（默认 7 天、12:00、最多 10 份）打包为 .zip（backup.env + 皮肤/插件/顺序）。\r\n"
                    L"\u2022 更新器直连 GitHub，带蓝色 % 进度条、SHA-256 校验与自动替换。\r\n"
                    L"\u2022 即使已是最新也可勾选强制更新，保留数据覆盖重装。\r\n"
                    L"\u2022 通过“选择网络连接”仅监控当前活跃网卡。\r\n"
@@ -654,19 +654,19 @@ namespace LocalizedExtras
                    L"\u2022 在小工具分頁切換顯示更多資訊與縮寫指標名稱。\r\n"
                    L"\u2022 在小工具其他功能中選擇預設角落與邊距（0.5–2.5 cm，預設 1.5 cm）。\r\n"
                    L"\u2022 內建深色字型選擇器：小工具最大 50（自動縮放），工作列最大 15。\r\n"
-                   L"\u2022 在指標文字視窗中按兩下名稱即可自由重新命名。\r\n"
-                   L"\u2022 勾選指標文字中的「縮寫」可一鍵精簡長指標名稱。\r\n"
-                   L"\u2022 點擊文字、顯示項目或色彩列，其他已開啟視窗的對應列會同步閃爍。\r\n"
-                   L"\u2022 色彩設定單擊色塊即可編輯，還原預設可重設為白色。\r\n"
+                   L"\u2022 在指標選項中可透過核取方塊、雙擊名稱或選取名稱按 Enter 勾選/取消。\r\n"
+                   L"\u2022 雙擊數值（或按 F2）可重新命名；使用 Alt+方向鍵或上下按鈕可調整順序。\r\n"
+                   L"\u2022 點擊色彩可即時懸停預覽，並在面板中閃爍 3 次相鄰色彩供參考。\r\n"
+                   L"\u2022 還原預設可恢復面板原始色彩；「還原上一狀態」可復原重設。\r\n"
                    L"\u2022 滑鼠懸停於選項、小工具或系統匣圖示皆顯示深色即時提示。\r\n"
-                   L"\u2022 在更換面板中可開啟隨 Windows 淺色/深色主題自動切換。\r\n"
+                   L"\u2022 在更換面板中支援隨 Windows 主題或自訂時段自動切換。\r\n"
                    L"\u2022 將自訂面板（.ini / .xml）放入 skins\\ 資料夾即可使用。\r\n"
                    L"\u2022 語言下拉選單位於一般設定 → 應用程式設定頂端。\r\n"
                    L"\u2022 最小化 (-) 收至工作列；關閉按鈕 (×) 在其他選項中設定。\r\n"
                    L"\u2022 主分頁與清單皆採用纖細的藍色捲動條。\r\n"
                    L"\u2022 通知訊息位於一般設定中的其他選項上方。\r\n"
                    L"\u2022 預設可攜模式儲存至程式資料夾，支援原子寫入與 .bak 自動復原。\r\n"
-                   L"\u2022 備份（預設 7 天、12:00、最多 10 份）使用 backup.env 支援選擇還原。\r\n"
+                   L"\u2022 備份（預設 7 天、12:00、最多 10 份）封裝為 .zip（backup.env + 面板/外掛/順序）。\r\n"
                    L"\u2022 更新器直連 GitHub，含藍色 % 進度列、SHA-256 驗證與自動取代。\r\n"
                    L"\u2022 即使已是最新也可勾選強制更新，保留資料覆蓋重裝。\r\n"
                    L"\u2022 透過「選擇網路連線」僅監控目前作用中的網卡。\r\n"
@@ -684,19 +684,19 @@ namespace LocalizedExtras
                L"\u2022 Toggle Show more info and Abbreviate metric names right in the Desktop Widget tab.\r\n"
                L"\u2022 Pick Default corner and Margin (0.5–2.5 cm; default 1.5 cm) under Widget → Other Functions.\r\n"
                L"\u2022 Built-in dark font picker: up to 50 on Widget (auto-scaling) and up to 15 on Taskbar.\r\n"
-               L"\u2022 Double-click any name inside Metric Texts to rename it however you like.\r\n"
-               L"\u2022 Check Abbreviate next to Restore Default in Metric Texts to shorten long labels.\r\n"
-               L"\u2022 Click a row in Metric Texts, Displayed Metrics, or Colors to flash it in sibling dialogs.\r\n"
-               L"\u2022 Single-click any color swatch to edit it; Restore Default resets colors to white.\r\n"
+               L"\u2022 In Metric Options, click the checkbox, double-click the item name, or press Enter on the name to toggle.\r\n"
+               L"\u2022 Double-click a value (or press F2) to rename; use Abbreviate, Bold, Move Up/Down, or Alt+Arrow.\r\n"
+               L"\u2022 Click a color for live hover preview and a 3x neighbor-color reference flash.\r\n"
+               L"\u2022 Restore Default restores native skin colors; Restore Previous State undoes the reset.\r\n"
                L"\u2022 Dark hover tooltips appear live over options, the widget, and the system tray icon.\r\n"
-               L"\u2022 Enable automatic Windows light/dark theme switching inside Change Skin.\r\n"
+               L"\u2022 In Change Skin, switch automatically by Windows theme or a custom time schedule.\r\n"
                L"\u2022 Place custom themes (.ini / .xml) inside the skins\\ folder to load them.\r\n"
                L"\u2022 The Languages: selector sits at the top of General Settings → Application Settings.\r\n"
                L"\u2022 Minimize (-) sends Options to the taskbar; configure Close (×) under Other Options.\r\n"
                L"\u2022 Main tabs and lists use slim blue scrollbars for a cleaner workspace.\r\n"
                L"\u2022 Notification Messages sit directly above Other Options in General Settings.\r\n"
                L"\u2022 Save to program folder is the portable default with atomic (.bak) auto-recovery.\r\n"
-               L"\u2022 Backups (7 days, 12:00, max 10) use backup.env with selective restore and pre-reset copy.\r\n"
+               L"\u2022 Backups (7 days, 12:00, max 10) save .zip archives (backup.env + skins/plugins/order) selectively.\r\n"
                L"\u2022 Direct GitHub updater features a blue % bar, SHA-256 check, and auto file replacement.\r\n"
                L"\u2022 Even when up to date, Force update reinstalls cleanly while preserving your settings.\r\n"
                L"\u2022 Use Select Network Connections to monitor only your active adapter (Wi-Fi or Ethernet).\r\n"
@@ -2010,7 +2010,7 @@ namespace LocalizedExtras
             L"Abrir o histórico diário de tráfego de rede em lista e calendário.",
             L"Gerenciar e configurar plugins instalados na pasta plugins\\.",
             L"Restaurar todas as configurações para o padrão de fábrica (salva backup antes em config-backup\\).",
-            L"Abrir o gerenciador de backups automáticos e manuais (backup.env).",
+            L"Abrir o gerenciador de backups automáticos e manuais (.zip / backup.env).",
             L"Definir se o botão Fechar (×) minimiza para a bandeja ou encerra o programa.",
             L"Escolher a fonte do widget (tamanho até 50, com redimensionamento automático).",
             L"Tamanho da fonte do widget (5 a 50; o widget cresce proporcionalmente).",
@@ -2038,7 +2038,7 @@ namespace LocalizedExtras
             L"Abrir o histórico diário de tráfego de rede em lista e calendário.",
             L"Gerir e configurar plugins instalados na pasta plugins\\.",
             L"Repor todas as definições para os valores de fábrica (guarda cópia em config-backup\\).",
-            L"Abrir o gestor de cópias de segurança automáticas e manuais (backup.env).",
+            L"Abrir o gestor de cópias de segurança automáticas e manuais (.zip / backup.env).",
             L"Definir se o botão Fechar (×) minimiza para a área de notificação ou sai.",
             L"Escolher o tipo de letra do widget (até 50, com escala automática).",
             L"Tamanho da letra do widget (5 a 50; o widget cresce proporcionalmente).",
@@ -2066,7 +2066,7 @@ namespace LocalizedExtras
             L"Abrir el historial diario de tráfico de red.",
             L"Administrar y configurar los plugins instalados en plugins\\.",
             L"Restablecer todos los ajustes de fábrica (crea copia previa en config-backup\\).",
-            L"Abrir el administrador de copias automáticas y manuales (backup.env).",
+            L"Abrir el administrador de copias automáticas y manuales (.zip / backup.env).",
             L"Elegir si Cerrar (×) minimiza a la bandeja o cierra el programa.",
             L"Elegir la fuente del widget (hasta 50, con escala automática).",
             L"Tamaño de fuente del widget (5 a 50; el widget crece proporcionalmente).",
@@ -2094,7 +2094,7 @@ namespace LocalizedExtras
             L"Ouvrir l'historique quotidien du trafic réseau.",
             L"Gérer et configurer les extensions du dossier plugins\\.",
             L"Réinitialiser tous les paramètres (sauvegarde préalable dans config-backup\\).",
-            L"Ouvrir le gestionnaire de sauvegardes automatiques et manuelles (backup.env).",
+            L"Ouvrir le gestionnaire de sauvegardes automatiques et manuelles (.zip / backup.env).",
             L"Définir si Fermer (×) réduit dans la zone de notification ou quitte.",
             L"Choisir la police du widget (jusqu'à 50, mise à l'échelle automatique).",
             L"Taille de police du widget (5 à 50 ; redimensionnement proportionnel).",
@@ -2122,7 +2122,7 @@ namespace LocalizedExtras
             L"Täglichen Netzwerkverkehrsverlauf öffnen.",
             L"Plugins im Ordner plugins\\ verwalten und konfigurieren.",
             L"Alle Einstellungen auf Werkseinstellungen zurücksetzen (Backup in config-backup\\).",
-            L"Automatische und manuelle Sicherungen verwalten (backup.env).",
+            L"Automatische und manuelle Sicherungen verwalten (.zip / backup.env).",
             L"Festlegen, ob Schließen (×) in den Infobereich minimiert oder beendet.",
             L"Widget-Schriftart wählen (bis 50, automatische Skalierung).",
             L"Widget-Schriftgröße (5 bis 50; Widget skaliert proportional).",
@@ -2150,7 +2150,7 @@ namespace LocalizedExtras
             L"Apri la cronologia giornaliera del traffico di rete.",
             L"Gestisci e configura i plugin nella cartella plugins\\.",
             L"Ripristina le impostazioni di fabbrica (backup in config-backup\\).",
-            L"Apri il gestore di backup automatici e manuali (backup.env).",
+            L"Apri il gestore di backup automatici e manuali (.zip / backup.env).",
             L"Scegli se Chiudi (×) riduce a icona nella barra o esce.",
             L"Scegli il carattere del widget (fino a 50 con scala automatica).",
             L"Dimensione carattere widget (5-50; scala proporzionale).",
@@ -2178,7 +2178,7 @@ namespace LocalizedExtras
             L"Dagelijkse netwerkverkeersgeschiedenis openen.",
             L"Plug-ins in de map plugins\\ beheren en instellen.",
             L"Alle instellingen terugzetten naar fabrieksinstellingen (back-up in config-backup\\).",
-            L"Automatische en handmatige back-ups beheren (backup.env).",
+            L"Automatische en handmatige back-ups beheren (.zip / backup.env).",
             L"Kies of Sluiten (×) naar het systeemvak minimaliseert of afsluit.",
             L"Widget-lettertype kiezen (tot 50, automatische schaal).",
             L"Widget-lettergrootte (5 tot 50; schaalt proportioneel mee).",
@@ -2206,7 +2206,7 @@ namespace LocalizedExtras
             L"Открыть историю сетевого трафика по дням.",
             L"Управление и настройка плагинов в папке plugins\\.",
             L"Сбросить все настройки (копия сохранится в config-backup\\).",
-            L"Открыть менеджер автоматических и ручных резервных копий (backup.env).",
+            L"Открыть менеджер автоматических и ручных резервных копий (.zip / backup.env).",
             L"Действие кнопки Закрыть (×): свернуть в трей или выйти.",
             L"Выбрать шрифт виджета (до 50, с автомасштабированием).",
             L"Размер шрифта виджета (5–50; виджет растёт пропорционально).",
@@ -2234,7 +2234,7 @@ namespace LocalizedExtras
             L"Відкрити щоденну історію мережевого трафіку.",
             L"Керування плагінами в теці plugins\\.",
             L"Скинути всі налаштування (копія збережеться в config-backup\\).",
-            L"Відкрити менеджер резервних копій (backup.env).",
+            L"Відкрити менеджер резервних копій (.zip / backup.env).",
             L"Дія кнопки Закрити (×): згорнути в трей або вийти.",
             L"Вибрати шрифт віджета (до 50, автомасштабування).",
             L"Розмір шрифту віджета (5–50; віджет масштабується).",
@@ -2262,7 +2262,7 @@ namespace LocalizedExtras
             L"Otwórz dzienną historię ruchu sieciowego.",
             L"Zarządzaj wtyczkami w folderze plugins\\.",
             L"Przywróć ustawienia fabryczne (kopia w config-backup\\).",
-            L"Otwórz menedżer kopii zapasowych (backup.env).",
+            L"Otwórz menedżer kopii zapasowych (.zip / backup.env).",
             L"Wybierz, czy Zamknij (×) minimalizuje do zasobnika, czy zamyka program.",
             L"Wybierz czcionkę widżetu (do 50, automatyczne skalowanie).",
             L"Rozmiar czcionki widżetu (5–50; skalowanie proporcjonalne).",
@@ -2290,7 +2290,7 @@ namespace LocalizedExtras
             L"Günlük ağ trafiği geçmişini aç.",
             L"plugins\\ klasöründeki eklentileri yönet.",
             L"Tüm ayarları fabrika değerlerine sıfırla (önce config-backup\\ yedeği alınır).",
-            L"Otomatik ve elle yedekleme yöneticisini aç (backup.env).",
+            L"Otomatik ve elle yedekleme yöneticisini aç (.zip / backup.env).",
             L"Kapat (×) düğmesinin tepsiye küçülteceğini veya çıkacağını seç.",
             L"Widget yazı tipini seç (otomatik ölçeklemeyle en fazla 50).",
             L"Widget yazı boyutu (5–50; orantılı büyür).",
@@ -2318,7 +2318,7 @@ namespace LocalizedExtras
             L"Napi hálózati forgalmi előzmények megnyitása.",
             L"A plugins\\ mappa bővítményeinek kezelése.",
             L"Gyári beállítások visszaállítása (mentés a config-backup\\ mappába).",
-            L"Automatikus és kézi biztonsági mentés kezelő (backup.env).",
+            L"Automatikus és kézi biztonsági mentés kezelő (.zip / backup.env).",
             L"A Bezárás (×) gomb viselkedése: tálca vagy kilépés.",
             L"Widget betűtípusa (max. 50, automatikus méretezés).",
             L"Widget betűmérete (5–50; arányosan méreteződik).",
@@ -2346,7 +2346,7 @@ namespace LocalizedExtras
             L"Odpri dnevno zgodovino omrežnega prometa.",
             L"Upravljaj vtičnike v mapi plugins\\.",
             L"Ponastavi na tovarniške nastavitve (kopija v config-backup\\).",
-            L"Odpri upravitelja varnostnih kopij (backup.env).",
+            L"Odpri upravitelja varnostnih kopij (.zip / backup.env).",
             L"Določi, ali gumb Zapri (×) minimira v vrstico ali zapre program.",
             L"Izberi pisavo pripomočka (do 50, samodejno skaliranje).",
             L"Velikost pisave pripomočka (5–50; sorazmerno povečanje).",
@@ -2374,7 +2374,7 @@ namespace LocalizedExtras
             L"פתח את היסטוריית תעבורת הרשת היומית.",
             L"נהל והגדר תוספים בתיקיית plugins\\.",
             L"אפס את כל ההגדרות לברירת המחדל (גיבוי נשמר ב-config-backup\\).",
-            L"פתח את מנהל הגיבויים האוטומטיים והידניים (backup.env).",
+            L"פתח את מנהל הגיבויים האוטומטיים והידניים (.zip / backup.env).",
             L"בחר אם סגירה (×) ממזערת למגש או סוגרת את התוכנה.",
             L"בחר גופן לווידג'ט (עד 50 עם שינוי גודל אוטומטי).",
             L"גודל גופן לווידג'ט (5–50; גדל באופן יחסי).",
@@ -2402,7 +2402,7 @@ namespace LocalizedExtras
             L"Mở lịch sử lưu lượng mạng hằng ngày.",
             L"Quản lý và cấu hình tiện ích mở rộng trong plugins\\.",
             L"Khôi phục cài đặt gốc (tự sao lưu vào config-backup\\).",
-            L"Mở trình quản lý sao lưu tự động và thủ công (backup.env).",
+            L"Mở trình quản lý sao lưu tự động và thủ công (.zip / backup.env).",
             L"Chọn nút Đóng (×) thu nhỏ xuống khay hay thoát hẳn.",
             L"Chọn phông chữ widget (tối đa 50, tự phóng to).",
             L"Cỡ chữ widget (5–50; tự động co giãn theo tỷ lệ).",
@@ -2430,7 +2430,7 @@ namespace LocalizedExtras
             L"日別のネットワーク通信量履歴を開きます。",
             L"plugins\\ フォルダ内のプラグインを管理・設定します。",
             L"すべての設定を初期化します（config-backup\\ に自動バックアップ）。",
-            L"自動・手動バックアップ管理を開きます（backup.env）。",
+            L"自動・手動バックアップ管理を開きます（.zip / backup.env）。",
             L"閉じる (×) をトレイ格納にするか終了にするか設定します。",
             L"ウィジェットのフォントを選択（最大50、自動拡大対応）。",
             L"ウィジェットのフォントサイズ（5〜50、サイズも比例拡大）。",
@@ -2458,7 +2458,7 @@ namespace LocalizedExtras
             L"일별 네트워크 트래픽 기록을 엽니다.",
             L"plugins\\ 폴더의 플러그인을 관리 및 설정합니다.",
             L"모든 설정을 기본값으로 초기화합니다(config-backup\\에 백업).",
-            L"자동 및 수동 백업 관리자를 엽니다(backup.env).",
+            L"자동 및 수동 백업 관리자를 엽니다(.zip / backup.env).",
             L"닫기 (×) 동작을 트레이 최소화 또는 종료로 선택합니다.",
             L"위젯 글꼴 선택(최대 50, 자동 크기 조절).",
             L"위젯 글꼴 크기(5~50, 비율에 맞춰 자동 확대).",
@@ -2486,7 +2486,7 @@ namespace LocalizedExtras
             L"打开每日网络流量历史记录。",
             L"管理与配置 plugins\\ 目录中的插件。",
             L"恢复所有默认设置（重置前自动备份至 config-backup\\）。",
-            L"打开自动与手动备份管理器（backup.env）。",
+            L"打开自动与手动备份管理器（.zip / backup.env）。",
             L"设置关闭按钮 (×) 为最小化到托盘或直接退出。",
             L"选择小组件字体（最大 50，窗口等比自动缩放）。",
             L"小组件字号（5–50，窗口随字号等比放大）。",
@@ -2514,7 +2514,7 @@ namespace LocalizedExtras
             L"開啟每日網路流量歷史記錄。",
             L"管理與設定 plugins\\ 資料夾中的外掛。",
             L"還原所有預設設定（重設前自動備份至 config-backup\\）。",
-            L"開啟自動與手動備份管理員（backup.env）。",
+            L"開啟自動與手動備份管理員（.zip / backup.env）。",
             L"設定關閉按鈕 (×) 為最小化至系統匣或直接結束。",
             L"選擇小工具字型（最大 50，視窗等比自動縮放）。",
             L"小工具字級（5–50，視窗隨字級等比放大）。",
@@ -2542,7 +2542,7 @@ namespace LocalizedExtras
             L"Open daily network traffic history in list and calendar views.",
             L"Manage and configure plugins installed in the plugins\\ folder.",
             L"Reset all settings to factory defaults (saves a backup to config-backup\\ first).",
-            L"Open the automatic and manual backup manager (backup.env).",
+            L"Open the automatic and manual backup manager (.zip / backup.env).",
             L"Choose whether Close (×) minimizes to the system tray or exits the app.",
             L"Pick the widget font (size up to 50 with automatic scaling).",
             L"Widget font size (5 to 50; the widget scales proportionally).",
@@ -2607,7 +2607,7 @@ namespace LocalizedExtras
             L"Expande ou recolhe as informações extras de CPU, GPU, memória e temperaturas no widget.",
             L"Usa siglas compactas (MEM, HD, PL.M) nos rótulos do widget.",
             L"Ajusta em tempo real a transparência do widget (10% a 100%).",
-            L"Abrir as opções de métricas do widget (visibilidade, nomes personalizados e cores do rótulo e valor).",
+            L"Abrir as opções de métricas do widget (visibilidade, ordem, nomes personalizados e cores do rótulo e valor).",
             L"Define o canto padrão usado ao iniciar ou ao clicar em Restaurar Posição.",
             L"Define o espaçamento padrão entre o widget e as bordas da tela/barra de tarefas (0,5 a 2,5 cm)."
         };
@@ -2627,7 +2627,7 @@ namespace LocalizedExtras
             L"Expande ou recolhe informações extras de CPU, GPU, memória e temperaturas.",
             L"Usa siglas compactas nos rótulos do widget.",
             L"Ajusta em tempo real a transparência do widget (10% a 100%).",
-            L"Abrir as opções de métricas do widget (visibilidade, nomes personalizados e cores do rótulo e valor).",
+            L"Abrir as opções de métricas do widget (visibilidade, ordem, nomes personalizados e cores do rótulo e valor).",
             L"Define o canto padrão usado ao iniciar ou ao clicar em Repor Posição.",
             L"Define o espaçamento padrão entre o widget e os limites do ecrã/barra de tarefas (0,5 a 2,5 cm)."
         };
@@ -2647,7 +2647,7 @@ namespace LocalizedExtras
             L"Expande o contrae las métricas extra de CPU, GPU, memoria y temperaturas.",
             L"Usa abreviaturas compactas en las etiquetas del widget.",
             L"Ajusta en tiempo real la transparencia del widget (10% a 100%).",
-            L"Abrir las opciones de métricas del widget (visibilidad, textos y colores de etiqueta y valor).",
+            L"Abrir las opciones de métricas del widget (visibilidad, orden, textos y colores de etiqueta y valor).",
             L"Elige la esquina predeterminada al iniciar o al pulsar Restaurar Posición.",
             L"Define el espacio entre el widget y los bordes de la pantalla/barra de tareas (0,5 a 2,5 cm)."
         };
@@ -2667,7 +2667,7 @@ namespace LocalizedExtras
             L"Affiche ou réduit les métriques supplémentaires sur le widget.",
             L"Utilise des libellés courts sur le widget.",
             L"Règle la transparence du widget en temps réel (10% à 100%).",
-            L"Ouvrir les options des métriques du widget (visibilité, textes et couleurs du libellé et de la valeur).",
+            L"Ouvrir les options des métriques du widget (visibilité, ordre, textes et couleurs du libellé et de la valeur).",
             L"Définit le coin par défaut au démarrage ou lors de la réinitialisation.",
             L"Définit l'espacement entre le widget et les bords de l'écran (0,5 à 2,5 cm)."
         };
@@ -2687,7 +2687,7 @@ namespace LocalizedExtras
             L"Erweitert oder reduziert zusätzliche CPU-, GPU-, RAM- und Temperaturwerte.",
             L"Verwendet kurze Beschriftungen im Widget.",
             L"Passt die Transparenz des Widgets live an (10% bis 100%).",
-            L"Widget-Metrikoptionen öffnen (Sichtbarkeit, Texte sowie Beschriftungs- und Wertfarben).",
+            L"Widget-Metrikoptionen öffnen (Sichtbarkeit, Reihenfolge, Texte sowie Beschriftungs- und Wertfarben).",
             L"Legt die Standardecke beim Start oder Zurücksetzen fest.",
             L"Legt den Abstand zu Bildschirmrand und Taskleiste fest (0,5 bis 2,5 cm)."
         };
@@ -2707,7 +2707,7 @@ namespace LocalizedExtras
             L"Espande o riduce le metriche aggiuntive sul widget.",
             L"Usa etichette compatte sul widget.",
             L"Regola la trasparenza del widget in tempo reale (10%–100%).",
-            L"Apri le opzioni metriche del widget (visibilità, testi e colori di etichetta e valore).",
+            L"Apri le opzioni metriche del widget (visibilità, ordine, testi e colori di etichetta e valore).",
             L"Imposta l'angolo predefinito all'avvio o al ripristino posizione.",
             L"Imposta la distanza del widget dai bordi dello schermo (0,5–2,5 cm)."
         };
@@ -2727,7 +2727,7 @@ namespace LocalizedExtras
             L"Vouwt extra CPU-, GPU-, geheugen- en temperatuurinformatie uit of in.",
             L"Gebruikt compacte labels op de widget.",
             L"Past de transparantie van de widget live aan (10%–100%).",
-            L"Widget-metriekopties openen (zichtbaarheid, teksten en kleuren van label en waarde).",
+            L"Widget-metriekopties openen (zichtbaarheid, volgorde, teksten en kleuren van label en waarde).",
             L"Kies de standaardhoek bij opstarten of herstellen van positie.",
             L"Stel de afstand tussen widget en schermranden in (0,5–2,5 cm)."
         };
@@ -2747,7 +2747,7 @@ namespace LocalizedExtras
             L"Разворачивает или скрывает дополнительные метрики на виджете.",
             L"Использует короткие подписи в виджете.",
             L"Плавно меняет прозрачность виджета в реальном времени (10%–100%).",
-            L"Открыть параметры метрик виджета (видимость, подписи, цвета меток и значений).",
+            L"Открыть параметры метрик виджета (видимость, порядок, подписи, цвета меток и значений).",
             L"Задаёт угол по умолчанию при запуске или сбросе позиции.",
             L"Задаёт отступ от краёв экрана и панели задач (0,5–2,5 см)."
         };
@@ -2767,7 +2767,7 @@ namespace LocalizedExtras
             L"Розгортає або згортає додаткові метрики у віджеті.",
             L"Використовує короткі підписи у віджеті.",
             L"Змінює прозорість віджета у реальному часі (10%–100%).",
-            L"Відкрити параметри метрик віджета (видимість, підписи, кольори міток і значень).",
+            L"Відкрити параметри метрик віджета (видимість, порядок, підписи, кольори міток і значень).",
             L"Задає кут за замовчуванням під час запуску або скидання позиції.",
             L"Задає відступ від країв екрана й панелі завдань (0,5–2,5 см)."
         };
@@ -2787,7 +2787,7 @@ namespace LocalizedExtras
             L"Rozwija lub zwija dodatkowe informacje na widżecie.",
             L"Używa krótkich etykiet na widżecie.",
             L"Płynnie reguluje przezroczystość widżetu (10%–100%).",
-            L"Otwórz opcje metryk widżetu (widoczność, teksty oraz kolory etykiety i wartości).",
+            L"Otwórz opcje metryk widżetu (widoczność, kolejność, teksty oraz kolory etykiety i wartości).",
             L"Określa domyślny róg przy starcie lub przywracaniu pozycji.",
             L"Określa odstęp od krawędzi ekranu i paska zadań (0,5–2,5 cm)."
         };
@@ -2807,7 +2807,7 @@ namespace LocalizedExtras
             L"Ek CPU, GPU, bellek ve sıcaklık bilgilerini açar veya kapatır.",
             L"Widget etiketlerinde kısa adlar kullanır.",
             L"Widget saydamlığını canlı olarak ayarlar (%10–%100).",
-            L"Widget metrik seçeneklerini aç (görünürlük, etiketler, etiket ve değer renkleri).",
+            L"Widget metrik seçeneklerini aç (görünürlük, sıra, etiketler, etiket ve değer renkleri).",
             L"Başlangıçta veya sıfırlamada kullanılacak köşeyi belirler.",
             L"Ekran kenarları ve görev çubuğu arasındaki boşluğu ayarlar (0,5–2,5 cm)."
         };
@@ -2827,7 +2827,7 @@ namespace LocalizedExtras
             L"Kibontja vagy összecsukja az extra hardveradatokat a widgeten.",
             L"Rövid címkéket használ a widgeten.",
             L"Élőben szabályozza a widget áttetszőségét (10%–100%).",
-            L"Widget metrikabeállítások megnyitása (láthatóság, szövegek, címke- és értékszínek).",
+            L"Widget metrikabeállítások megnyitása (láthatóság, sorrend, szövegek, címke- és értékszínek).",
             L"Kiválasztja az indulási vagy visszaállítási sarkot.",
             L"Beállítja a távolságot a képernyő szélétől (0,5–2,5 cm)."
         };
@@ -2847,7 +2847,7 @@ namespace LocalizedExtras
             L"Razširi ali strne dodatne podatke na gradniku.",
             L"Uporablja kratke oznake na gradniku.",
             L"Sprotno prilagaja prosojnost gradnika (10%–100%).",
-            L"Odpri možnosti meritev gradnika (vidnost, oznake ter barve oznak in vrednosti).",
+            L"Odpri možnosti meritev gradnika (vidnost, vrstni red, oznake ter barve oznak in vrednosti).",
             L"Določi privzeti kot ob zagonu ali ponastavitvi položaja.",
             L"Določi razmik med gradnikom in robovi zaslona (0,5–2,5 cm)."
         };
@@ -2867,7 +2867,7 @@ namespace LocalizedExtras
             L"מרחיב או מצמצם מדדי חומרה נוספים בווידג'ט.",
             L"משתמש בתוויות קצרות בווידג'ט.",
             L"מכוונן את שקיפות הווידג'ט בזמן אמת (10%–100%).",
-            L"פתח את אפשרויות המדדים של הווידג'ט (נראות, תוויות וצבעי תווית וערך).",
+            L"פתח את אפשרויות המדדים של הווידג'ט (נראות, סדר, תוויות וצבעי תווית וערך).",
             L"קובע את הפינה בעת הפעלה או איפוס מיקום.",
             L"קובע את המרחק משולי המסך ושורת המשימות (0.5–2.5 ס\"מ)."
         };
@@ -2887,7 +2887,7 @@ namespace LocalizedExtras
             L"Mở rộng hoặc thu gọn thông tin CPU, GPU, bộ nhớ và nhiệt độ.",
             L"Dùng nhãn ngắn gọn trên widget.",
             L"Chỉnh độ trong suốt của widget theo thời gian thực (10%–100%).",
-            L"Mở tùy chọn chỉ số widget (hiển thị, nhãn, màu nhãn và giá trị).",
+            L"Mở tùy chọn chỉ số widget (hiển thị, thứ tự, nhãn, màu nhãn và giá trị).",
             L"Chọn góc mặc định khi khởi động hoặc đặt lại vị trí.",
             L"Đặt khoảng cách giữa widget và cạnh màn hình (0,5–2,5 cm)."
         };
@@ -2907,7 +2907,7 @@ namespace LocalizedExtras
             L"追加のCPU・GPU・メモリ・温度表示を展開／折りたたみします。",
             L"ウィジェット上のラベルを短縮表記にします。",
             L"ウィジェットの透明度をリアルタイムで調整します（10%–100%）。",
-            L"ウィジェットの項目オプションを開く（表示、ラベル、ラベル色・値の色）。",
+            L"ウィジェットの項目オプションを開く（表示、並び順、ラベル、ラベル色・値の色）。",
             L"起動時や位置リセット時に使用する隅を指定します。",
             L"画面端・タスクバーとの余白を指定します（0.5〜2.5 cm）。"
         };
@@ -2927,7 +2927,7 @@ namespace LocalizedExtras
             L"위젯의 추가 CPU, GPU, 메모리 및 온도 정보를 펼치거나 접습니다.",
             L"위젯 레이블에 짧은 약어를 사용합니다.",
             L"위젯 투명도를 실시간으로 조절합니다 (10%–100%).",
-            L"위젯 지표 옵션을 엽니다(표시, 레이블, 레이블 및 값 색상).",
+            L"위젯 지표 옵션을 엽니다(표시, 순서, 레이블, 레이블 및 값 색상).",
             L"시작 또는 위치 초기화 시 사용할 기본 모서리를 정합니다.",
             L"화면 가장자리 및 작업 표시줄과의 간격을 설정합니다 (0.5–2.5 cm)."
         };
@@ -2947,7 +2947,7 @@ namespace LocalizedExtras
             L"展开或收起小组件上的额外硬件信息。",
             L"在小组件中使用简短标签。",
             L"实时调节小组件透明度（10%–100%）。",
-            L"打开小组件指标选项（显示、自定义名称以及标签与数值颜色）。",
+            L"打开小组件指标选项（显示、顺序、自定义名称以及标签与数值颜色）。",
             L"选择启动或还原位置时的默认角落。",
             L"设置小组件与屏幕边缘/任务栏的间距（0.5–2.5 cm）。"
         };
@@ -2967,7 +2967,7 @@ namespace LocalizedExtras
             L"展開或收合小工具上的額外硬體資訊。",
             L"在小工具中使用簡短標籤。",
             L"即時調整小工具透明度（10%–100%）。",
-            L"開啟小工具指標選項（顯示、自訂名稱以及標籤與數值色彩）。",
+            L"開啟小工具指標選項（顯示、順序、自訂名稱以及標籤與數值色彩）。",
             L"選擇啟動或還原位置時的預設角落。",
             L"設定小工具與螢幕邊緣／工作列的間距（0.5–2.5 cm）。"
         };
@@ -2987,7 +2987,7 @@ namespace LocalizedExtras
             L"Expand or collapse extra CPU, GPU, memory, and temperature info.",
             L"Use compact abbreviated labels on the widget.",
             L"Adjust widget opacity in real time (10% to 100%).",
-            L"Open desktop widget metric options (visibility, custom labels, and label/value colors).",
+            L"Open desktop widget metric options (visibility, order, custom labels, and label/value colors).",
             L"Choose the default corner used on startup or when resetting position.",
             L"Set the default spacing between the widget and screen/taskbar edges (0.5 to 2.5 cm)."
         };
@@ -3034,7 +3034,7 @@ namespace LocalizedExtras
             L"Atualização do MetricsMonitor",
             L"Nova versão disponível!",
             L"Você já está usando a versão mais recente.",
-            L"Se algum arquivo estiver com problema, marque a opção abaixo para reinstalar por cima preservando seus dados.",
+            L"Se algum arquivo estiver com problema, marque a opção acima para reinstalar por cima preservando seus dados.",
             L"Versão atual:",
             L"GitHub:",
             L"Pasta de destino:",
@@ -3066,7 +3066,7 @@ namespace LocalizedExtras
             L"Atualização do MetricsMonitor",
             L"Nova versão disponível!",
             L"Já está a utilizar a versão mais recente.",
-            L"Se algum ficheiro estiver danificado, marque a opção abaixo para reinstalar preservando os seus dados.",
+            L"Se algum ficheiro estiver danificado, marque a opção acima para reinstalar preservando os seus dados.",
             L"Versão atual:",
             L"GitHub:",
             L"Pasta de destino:",
@@ -3676,76 +3676,76 @@ namespace LocalizedExtras
     inline const wchar_t* GetMetricDisplayedTip()
     {
         const std::wstring bcp = CurrentBcp47();
-        if (bcp == L"pt-BR") return L"Dica: Dê dois cliques na linha para marcar ou desmarcar.";
-        if (bcp == L"pt-PT") return L"Dica: Faça duplo clique na linha para marcar ou desmarcar.";
-        if (bcp.rfind(L"es", 0) == 0) return L"Consejo: Haz doble clic en la fila para marcar o desmarcar.";
-        if (bcp.rfind(L"fr", 0) == 0) return L"Astuce : Double-cliquez sur une ligne pour cocher ou décocher.";
-        if (bcp.rfind(L"de", 0) == 0) return L"Tipp: Doppelklicken Sie auf eine Zeile zum Umschalten.";
-        if (bcp.rfind(L"it", 0) == 0) return L"Suggerimento: Fai doppio clic sulla riga per selezionare.";
-        if (bcp.rfind(L"nl", 0) == 0) return L"Tip: Dubbelklik op een rij om te selecteren of te wissen.";
-        if (bcp.rfind(L"ru", 0) == 0) return L"Совет: Дважды щёлкните по строке для выбора.";
-        if (bcp.rfind(L"uk", 0) == 0) return L"Порада: Двічі клацніть по рядку для вибору.";
-        if (bcp.rfind(L"pl", 0) == 0) return L"Wskazówka: Kliknij dwukrotnie wiersz, aby przełączyć.";
-        if (bcp.rfind(L"tr", 0) == 0) return L"İpucu: Seçmek için satıra çift tıklayın.";
-        if (bcp.rfind(L"hu", 0) == 0) return L"Tipp: Kattintson duplán a sorra a kijelöléshez.";
-        if (bcp.rfind(L"sl", 0) == 0) return L"Nasvet: Dvokliknite vrstico za izbiro.";
-        if (bcp.rfind(L"he", 0) == 0) return L"טיפ: לחץ לחיצה כפולה על שורה לסימון.";
-        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo: Nhấp đúp vào dòng để chọn hoặc bỏ chọn.";
-        if (bcp.rfind(L"ja", 0) == 0) return L"ヒント: 行をダブルクリックして切り替えできます。";
-        if (bcp.rfind(L"ko", 0) == 0) return L"팁: 줄을 두 번 클릭하여 선택하거나 해제하세요.";
-        if (bcp == L"zh-CN") return L"提示：双击行即可勾选或取消勾选。";
-        if (bcp == L"zh-TW") return L"提示：雙擊列即可勾選或取消勾選。";
-        return L"Tip: Double-click a row to check or uncheck it.";
+        if (bcp == L"pt-BR") return L"Dica: Dê dois cliques no nome do item, aperte na caixa de seleção ou clique no nome e pressione Enter para marcar ou desmarcar.";
+        if (bcp == L"pt-PT") return L"Dica: Faça duplo clique no nome do item, clique na caixa de seleção ou clique no nome e prima Enter para marcar ou desmarcar.";
+        if (bcp.rfind(L"es", 0) == 0) return L"Consejo: Haz doble clic en el nombre del elemento, pulsa la casilla o haz clic en el nombre y pulsa Enter para marcar o desmarcar.";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Astuce : Double-cliquez sur le nom de l'élément, cliquez sur la case ou cliquez sur le nom et appuyez sur Entrée pour cocher ou décocher.";
+        if (bcp.rfind(L"de", 0) == 0) return L"Tipp: Doppelklicken Sie auf den Elementnamen, klicken Sie auf das Kontrollkästchen oder wählen Sie den Namen und drücken Sie Eingabe.";
+        if (bcp.rfind(L"it", 0) == 0) return L"Suggerimento: Fai doppio clic sul nome della voce, clic sulla casella oppure seleziona il nome e premi Invio per attivare o disattivare.";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Tip: Dubbelklik op de itemnaam, klik op het selectievakje of klik op de naam en druk op Enter om in of uit te schakelen.";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Совет: Дважды щёлкните по имени, нажмите на флажок или выберите имя и нажмите Enter для включения или отключения.";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Порада: Двічі клацніть по назві, натисніть на прапорець або виберіть назву й натисніть Enter, щоб увімкнути або вимкнути.";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Wskazówka: Kliknij dwukrotnie nazwę, zaznacz pole wyboru lub kliknij nazwę i naciśnij Enter, aby przełączyć.";
+        if (bcp.rfind(L"tr", 0) == 0) return L"İpucu: Seçmek veya kaldırmak için öğe adına çift tıklayın, onay kutusuna tıklayın veya ada tıklayıp Enter'a basın.";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Tipp: A be- vagy kikapcsoláshoz kattintson duplán a névre, a jelölőnégyzetre, vagy válassza ki a nevet és nyomjon Enter-t.";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Nasvet: Dvokliknite ime elementa, kliknite potrditveno polje ali kliknite ime in pritisnite Enter za vklop ali izklop.";
+        if (bcp.rfind(L"he", 0) == 0) return L"טיפ: לחץ לחיצה כפולה על שם הפריט, לחץ על תיבת הסימון או לחץ על השם והקש Enter כדי לסמן או לבטל.";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo: Nhấp đúp vào tên mục, nhấp vào hộp kiểm hoặc chọn tên rồi nhấn Enter để bật hoặc tắt.";
+        if (bcp.rfind(L"ja", 0) == 0) return L"ヒント: 項目名をダブルクリック、チェックボックスをクリック、または名前を選択して Enter を押すと切り替えできます。";
+        if (bcp.rfind(L"ko", 0) == 0) return L"팁: 항목 이름을 두 번 클릭하거나 확인란을 클릭하거나 이름을 선택하고 Enter를 눌러 표시 여부를 전환하세요.";
+        if (bcp == L"zh-CN") return L"提示：双击项目名称、点击复选框，或单击名称后按 Enter 即可勾选或取消勾选。";
+        if (bcp == L"zh-TW") return L"提示：雙擊項目名稱、點擊核取方塊，或單擊名稱後按 Enter 即可勾選或取消勾選。";
+        return L"Tip: Double-click the item name, click the checkbox, or click the name and press Enter to check or uncheck it.";
     }
 
     inline const wchar_t* GetMetricTextsTip()
     {
         const std::wstring bcp = CurrentBcp47();
-        if (bcp == L"pt-BR") return L"Dica: Dê um duplo clique no valor para renomear.";
-        if (bcp == L"pt-PT") return L"Dica: Faça um duplo clique no valor para renomear.";
-        if (bcp.rfind(L"es", 0) == 0) return L"Consejo: Haz doble clic en el valor para renombrar.";
-        if (bcp.rfind(L"fr", 0) == 0) return L"Astuce : Double-cliquez sur la valeur pour renommer.";
-        if (bcp.rfind(L"de", 0) == 0) return L"Tipp: Doppelklicken Sie auf den Wert zum Umbenennen.";
-        if (bcp.rfind(L"it", 0) == 0) return L"Suggerimento: Fai doppio clic sul valore per rinominare.";
-        if (bcp.rfind(L"nl", 0) == 0) return L"Tip: Dubbelklik op de waarde om te hernoemen.";
-        if (bcp.rfind(L"ru", 0) == 0) return L"Совет: Дважды щёлкните по значению для переименования.";
-        if (bcp.rfind(L"uk", 0) == 0) return L"Порада: Двічі клацніть по значенню для перейменування.";
-        if (bcp.rfind(L"pl", 0) == 0) return L"Wskazówka: Kliknij dwukrotnie wartość, aby zmienić nazwę.";
-        if (bcp.rfind(L"tr", 0) == 0) return L"İpucu: Yeniden adlandırmak için değere çift tıklayın.";
-        if (bcp.rfind(L"hu", 0) == 0) return L"Tipp: Kattintson duplán az értékre az átnevezéshez.";
-        if (bcp.rfind(L"sl", 0) == 0) return L"Nasvet: Dvokliknite vrednost za preimenovanje.";
-        if (bcp.rfind(L"he", 0) == 0) return L"טיפ: לחץ לחיצה כפולה על הערך לשינוי שם.";
-        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo: Nhấp đúp vào giá trị để đổi tên.";
-        if (bcp.rfind(L"ja", 0) == 0) return L"ヒント: 値をダブルクリックして名前を変更できます。";
-        if (bcp.rfind(L"ko", 0) == 0) return L"팁: 값을 두 번 클릭하여 이름을 변경하세요.";
-        if (bcp == L"zh-CN") return L"提示：双击数值即可重命名。";
-        if (bcp == L"zh-TW") return L"提示：雙擊數值即可重新命名。";
-        return L"Tip: Double-click a value to rename it.";
+        if (bcp == L"pt-BR") return L"Dica: Dê dois cliques no valor (ou pressione F2) para renomear; use Alt+Seta ou os botões para reordenar.";
+        if (bcp == L"pt-PT") return L"Dica: Faça duplo clique no valor (ou prima F2) para renomear; use Alt+Seta ou os botões para reordenar.";
+        if (bcp.rfind(L"es", 0) == 0) return L"Consejo: Haz doble clic en el valor (o pulsa F2) para renombrar; usa Alt+Flecha o los botones para reordenar.";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Astuce : Double-cliquez sur la valeur (ou appuyez sur F2) pour renommer ; utilisez Alt+Flèche ou les boutons pour réorganiser.";
+        if (bcp.rfind(L"de", 0) == 0) return L"Tipp: Doppelklicken Sie auf den Wert (oder F2) zum Umbenennen; Alt+Pfeil oder die Schaltflächen ordnen Elemente neu an.";
+        if (bcp.rfind(L"it", 0) == 0) return L"Suggerimento: Fai doppio clic sul valore (o premi F2) per rinominare; usa Alt+Freccia o i pulsanti per riordinare.";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Tip: Dubbelklik op de waarde (of druk op F2) om te hernoemen; gebruik Alt+Pijl of de knoppen om te herschikken.";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Совет: Дважды щёлкните по значению (или F2) для переименования; Alt+Стрелка или кнопки меняют порядок.";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Порада: Двічі клацніть по значенню (або F2) для перейменування; Alt+Стрілка або кнопки змінюють порядок.";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Wskazówka: Kliknij dwukrotnie wartość (lub F2), aby zmienić nazwę; użyj Alt+Strzałka lub przycisków do zmiany kolejności.";
+        if (bcp.rfind(L"tr", 0) == 0) return L"İpucu: Yeniden adlandırmak için değere çift tıklayın (veya F2); sıralamak için Alt+Ok veya düğmeleri kullanın.";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Tipp: Az átnevezéshez kattintson duplán az értékre (vagy F2); az átrendezéshez használja az Alt+Nyíl vagy a gombokat.";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Nasvet: Dvokliknite vrednost (ali F2) za preimenovanje; uporabite Alt+Puščica ali gumbe za prerazporeditev.";
+        if (bcp.rfind(L"he", 0) == 0) return L"טיפ: לחץ לחיצה כפולה על הערך (או F2) לשינוי שם; השתמש ב-Alt+חץ או בכפתורים לשינוי הסדר.";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo: Nhấp đúp vào giá trị (hoặc nhấn F2) để đổi tên; dùng Alt+Mũi tên hoặc các nút để sắp xếp lại.";
+        if (bcp.rfind(L"ja", 0) == 0) return L"ヒント: 値をダブルクリック（または F2）で名前を変更し、Alt+矢印キーまたはボタンで並べ替えできます。";
+        if (bcp.rfind(L"ko", 0) == 0) return L"팁: 값을 두 번 클릭하거나 F2를 눌러 이름을 변경하고, Alt+화살표 키 또는 버튼으로 순서를 바꾸세요.";
+        if (bcp == L"zh-CN") return L"提示：双击数值（或按 F2）即可重命名；使用 Alt+方向键或上下按钮可调整顺序。";
+        if (bcp == L"zh-TW") return L"提示：雙擊數值（或按 F2）即可重新命名；使用 Alt+方向鍵或上下按鈕可調整順序。";
+        return L"Tip: Double-click a value (or press F2) to rename it; use Alt+Arrow keys or the buttons to reorder.";
     }
 
     inline const wchar_t* GetMetricColorsTip()
     {
         const std::wstring bcp = CurrentBcp47();
-        if (bcp == L"pt-BR") return L"Dica: Clique em uma cor para alterar cada item individualmente.";
-        if (bcp == L"pt-PT") return L"Dica: Clique numa cor para alterar cada item individualmente.";
-        if (bcp.rfind(L"es", 0) == 0) return L"Consejo: Haz clic en un color para cambiar cada elemento individualmente.";
-        if (bcp.rfind(L"fr", 0) == 0) return L"Astuce : Cliquez sur une couleur pour modifier chaque élément individuellement.";
-        if (bcp.rfind(L"de", 0) == 0) return L"Tipp: Klicken Sie auf eine Farbe, um jedes Element einzeln zu ändern.";
-        if (bcp.rfind(L"it", 0) == 0) return L"Suggerimento: Fai clic su un colore per modificare ogni voce singolarmente.";
-        if (bcp.rfind(L"nl", 0) == 0) return L"Tip: Klik op een kleur om elk item afzonderlijk te wijzigen.";
-        if (bcp.rfind(L"ru", 0) == 0) return L"Совет: Нажмите на цвет, чтобы изменить каждый элемент отдельно.";
-        if (bcp.rfind(L"uk", 0) == 0) return L"Порада: Натисніть на колір, щоб змінити кожен елемент окремо.";
-        if (bcp.rfind(L"pl", 0) == 0) return L"Wskazówka: Kliknij kolor, aby zmienić każdy element osobno.";
-        if (bcp.rfind(L"tr", 0) == 0) return L"İpucu: Her öğeyi ayrı ayrı değiştirmek için bir renge tıklayın.";
-        if (bcp.rfind(L"hu", 0) == 0) return L"Tipp: Kattintson egy színre az egyes elemek egyedi módosításához.";
-        if (bcp.rfind(L"sl", 0) == 0) return L"Nasvet: Kliknite barvo za posamično spremembo vsakega elementa.";
-        if (bcp.rfind(L"he", 0) == 0) return L"טיפ: לחץ על צבע כדי לשנות כל פריט בנפרד.";
-        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo: Nhấp vào màu để thay đổi từng mục riêng lẻ.";
-        if (bcp.rfind(L"ja", 0) == 0) return L"ヒント: 色をクリックして各項目を個別に変更できます。";
-        if (bcp.rfind(L"ko", 0) == 0) return L"팁: 색상을 클릭하여 각 항목을 개별적으로 변경하세요.";
-        if (bcp == L"zh-CN") return L"提示：点击颜色可单独修改每一项。";
-        if (bcp == L"zh-TW") return L"提示：點擊顏色可單獨修改每一項。";
-        return L"Tip: Click a color to change each item individually.";
+        if (bcp == L"pt-BR") return L"Dica: Clique em uma cor para alterar cada item individualmente (passe o mouse para pré-visualizar em tempo real).";
+        if (bcp == L"pt-PT") return L"Dica: Clique numa cor para alterar cada item individualmente (passe o rato para pré-visualizar em tempo real).";
+        if (bcp.rfind(L"es", 0) == 0) return L"Consejo: Haz clic en un color para cambiar cada elemento individualmente (pasa el cursor para previsualizar en tiempo real).";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Astuce : Cliquez sur une couleur pour modifier chaque élément individuellement (survolez pour un aperçu en direct).";
+        if (bcp.rfind(L"de", 0) == 0) return L"Tipp: Klicken Sie auf eine Farbe, um jedes Element einzeln zu ändern (Darüberfahren zeigt eine Live-Vorschau).";
+        if (bcp.rfind(L"it", 0) == 0) return L"Suggerimento: Fai clic su un colore per modificare ogni voce singolarmente (passa il mouse per l'anteprima in tempo reale).";
+        if (bcp.rfind(L"nl", 0) == 0) return L"Tip: Klik op een kleur om elk item afzonderlijk te wijzigen (beweeg de muis erover voor een live voorbeeld).";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Совет: Нажмите на цвет, чтобы изменить каждый элемент отдельно (наведите курсор для предпросмотра).";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Порада: Натисніть на колір, щоб змінити кожен елемент окремо (наведіть курсор для попереднього перегляду).";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Wskazówka: Kliknij kolor, aby zmienić każdy element osobno (najedź kursorem, aby zobaczyć podgląd na żywo).";
+        if (bcp.rfind(L"tr", 0) == 0) return L"İpucu: Her öğeyi ayrı ayrı değiştirmek için bir renge tıklayın (canlı önizleme için üzerine gelin).";
+        if (bcp.rfind(L"hu", 0) == 0) return L"Tipp: Kattintson egy színre az egyes elemek egyedi módosításához (élő előnézethez vigye fölé az egeret).";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Nasvet: Kliknite barvo za posamično spremembo vsakega elementa (za predogled v živo se pomaknite nad barvo).";
+        if (bcp.rfind(L"he", 0) == 0) return L"טיפ: לחץ על צבע כדי לשנות כל פריט בנפרד (רחף עם העכבר לתצוגה מקדימה בזמן אמת).";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Mẹo: Nhấp vào màu để thay đổi từng mục riêng lẻ (di chuột để xem trước trực tiếp).";
+        if (bcp.rfind(L"ja", 0) == 0) return L"ヒント: 色をクリックして各項目を個別に変更できます（ホバーするとリアルタイムでプレビューされます）。";
+        if (bcp.rfind(L"ko", 0) == 0) return L"팁: 색상을 클릭하여 각 항목을 개별적으로 변경하세요(마우스를 올리면 실시간으로 미리 볼 수 있습니다).";
+        if (bcp == L"zh-CN") return L"提示：点击颜色可单独修改每一项（悬停可实时预览）。";
+        if (bcp == L"zh-TW") return L"提示：點擊顏色可單獨修改每一項（滑鼠懸停可即時預覽）。";
+        return L"Tip: Click a color to change each item individually (hover to preview live).";
     }
 
     inline const wchar_t* GetMetricCompanionPulseTip()

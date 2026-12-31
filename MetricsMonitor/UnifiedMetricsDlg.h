@@ -35,6 +35,7 @@ namespace UnifiedMetricsDlg
         bool valid{ false };
         // Widget snapshot fields
         DisplayItemSet widgetHidden;
+        std::vector<int> widgetOrder;
         bool abbrev{ true };
         bool bold{ false };
         bool specEach{ true };
@@ -72,6 +73,7 @@ namespace UnifiedMetricsDlg
 
         std::vector<CommonDisplayItem> items;
         int selectedRow{ -1 };
+        int selectedCol{ -1 };
         int pulseRow{ -1 };
         bool pulseOn{ false };
         int headerH{ 28 };
@@ -118,6 +120,16 @@ namespace UnifiedMetricsDlg
         return out;
     }
 
+    inline const std::vector<int>& CanonicalWidgetOrder()
+    {
+        static const std::vector<int> kOrder = {
+            TDI_UP, TDI_DOWN, TDI_TOTAL_SPEED, TDI_TODAY_TRAFFIC,
+            TDI_CPU, TDI_GPU_USAGE, TDI_MEMORY, TDI_HDD_USAGE,
+            TDI_CPU_TEMP, TDI_GPU_TEMP, TDI_MAIN_BOARD_TEMP, TDI_HDD_TEMP, TDI_CPU_FREQ
+        };
+        return kOrder;
+    }
+
     inline void CollectItems(State& st)
     {
         st.items.clear();
@@ -126,16 +138,28 @@ namespace UnifiedMetricsDlg
             std::set<CommonDisplayItem> skinItems;
             if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
                 pMain->GetCurSkin().GetSkinDisplayItems(skinItems);
-            static const DisplayItem kWidgetOrder[] = {
-                TDI_UP, TDI_DOWN, TDI_TOTAL_SPEED, TDI_TODAY_TRAFFIC,
-                TDI_CPU, TDI_GPU_USAGE, TDI_MEMORY, TDI_HDD_USAGE,
-                TDI_CPU_TEMP, TDI_GPU_TEMP, TDI_MAIN_BOARD_TEMP, TDI_HDD_TEMP, TDI_CPU_FREQ
-            };
-            for (DisplayItem di : kWidgetOrder)
+            const auto& customOrder = theApp.m_cfg_data.m_widget_item_order;
+            if (!customOrder.empty())
             {
-                CommonDisplayItem ci(di);
-                if (skinItems.find(ci) != skinItems.end())
+                for (int rawDi : customOrder)
+                {
+                    DisplayItem di = static_cast<DisplayItem>(rawDi);
+                    CommonDisplayItem ci(di);
+                    if (skinItems.find(ci) != skinItems.end()
+                        && std::find(st.items.begin(), st.items.end(), ci) == st.items.end())
+                    {
+                        st.items.push_back(ci);
+                    }
+                }
+            }
+            for (int rawDi : CanonicalWidgetOrder())
+            {
+                CommonDisplayItem ci(static_cast<DisplayItem>(rawDi));
+                if (skinItems.find(ci) != skinItems.end()
+                    && std::find(st.items.begin(), st.items.end(), ci) == st.items.end())
+                {
                     st.items.push_back(ci);
+                }
             }
             for (const auto& ci : skinItems)
             {
@@ -285,13 +309,20 @@ namespace UnifiedMetricsDlg
 
     inline void UpdateOrderButtons(State& st)
     {
-        if (st.isDesktop)
-            return;
         int n = static_cast<int>(st.items.size());
+        bool canUp = (st.selectedRow > 0 && st.selectedRow < n);
+        bool canDown = (st.selectedRow >= 0 && st.selectedRow < n - 1);
+        if (st.isDesktop)
+        {
+            if (canUp && (st.items[st.selectedRow].IsPlugin() || st.items[st.selectedRow - 1].IsPlugin()))
+                canUp = false;
+            if (canDown && (st.items[st.selectedRow].IsPlugin() || st.items[st.selectedRow + 1].IsPlugin()))
+                canDown = false;
+        }
         if (st.hBtnUp)
-            ::EnableWindow(st.hBtnUp, (st.selectedRow > 0 && st.selectedRow < n) ? TRUE : FALSE);
+            ::EnableWindow(st.hBtnUp, canUp ? TRUE : FALSE);
         if (st.hBtnDown)
-            ::EnableWindow(st.hBtnDown, (st.selectedRow >= 0 && st.selectedRow < n - 1) ? TRUE : FALSE);
+            ::EnableWindow(st.hBtnDown, canDown ? TRUE : FALSE);
     }
 
     inline int MeasureTextW(HDC hdc, HFONT hFont, const wchar_t* text)
@@ -343,7 +374,6 @@ namespace UnifiedMetricsDlg
                 int abbrevW = MeasureTextW(hdc, st.hFont, LocalizedExtras::GetAbbreviateShortLabel()) + S(32);
                 int boldW = MeasureTextW(hdc, st.hFont, LocalizedExtras::GetBoldShortLabel()) + S(32);
                 actMinW = padX + abbrevW + S(16) + boldW + padX;
-                if (!st.isDesktop)
                 {
                     std::wstring upTxt = StripAmp(theApp.m_str_table.LoadText(L"TXT_MOVE_UP_BUTTON"));
                     std::wstring dnTxt = StripAmp(theApp.m_str_table.LoadText(L"TXT_MOVE_DOWN_BUTTON"));
@@ -660,19 +690,60 @@ namespace UnifiedMetricsDlg
 
     inline void MoveSelectedRow(State& st, int delta)
     {
-        if (st.isDesktop)
-            return;
         CommitInlineEdit(st, true);
-        auto& ord = theApp.m_taskbar_data.item_order.GetItemOrder();
         int idx = st.selectedRow;
-        int n = static_cast<int>(ord.size());
+        int n = static_cast<int>(st.items.size());
         if (idx < 0 || idx >= n || idx + delta < 0 || idx + delta >= n)
+            return;
+        if (st.isDesktop)
+        {
+            if (st.items[idx].IsPlugin() || st.items[idx + delta].IsPlugin())
+                return;
+            // Build full canonical order seeded with existing custom order so other skins stay intact
+            const auto& canonical = CanonicalWidgetOrder();
+            std::vector<int> fullOrder;
+            fullOrder.reserve(canonical.size());
+            for (int rawDi : theApp.m_cfg_data.m_widget_item_order)
+            {
+                if (std::find(canonical.begin(), canonical.end(), rawDi) != canonical.end()
+                    && std::find(fullOrder.begin(), fullOrder.end(), rawDi) == fullOrder.end())
+                {
+                    fullOrder.push_back(rawDi);
+                }
+            }
+            for (int rawDi : canonical)
+            {
+                if (std::find(fullOrder.begin(), fullOrder.end(), rawDi) == fullOrder.end())
+                    fullOrder.push_back(rawDi);
+            }
+            int diA = static_cast<int>(st.items[idx].ItemType());
+            int diB = static_cast<int>(st.items[idx + delta].ItemType());
+            auto itA = std::find(fullOrder.begin(), fullOrder.end(), diA);
+            auto itB = std::find(fullOrder.begin(), fullOrder.end(), diB);
+            if (itA == fullOrder.end() || itB == fullOrder.end())
+                return;
+            std::iter_swap(itA, itB);
+            if (fullOrder == canonical)
+                theApp.m_cfg_data.m_widget_item_order.clear();
+            else
+                theApp.m_cfg_data.m_widget_item_order = std::move(fullOrder);
+            st.selectedRow = idx + delta;
+            CollectItems(st);
+            UpdateOrderButtons(st);
+            SyncLive(st, false);
+            PulseSingle(st, st.selectedRow);
+            return;
+        }
+        auto& ord = theApp.m_taskbar_data.item_order.GetItemOrder();
+        int ordN = static_cast<int>(ord.size());
+        if (idx >= ordN || idx + delta >= ordN)
             return;
         std::swap(ord[idx], ord[idx + delta]);
         st.selectedRow = idx + delta;
         CollectItems(st);
         UpdateOrderButtons(st);
         SyncLive(st, false);
+        PulseSingle(st, st.selectedRow);
     }
 
     inline void ToggleAbbreviate(State& st)
@@ -780,6 +851,7 @@ namespace UnifiedMetricsDlg
         if (st.isDesktop)
         {
             if (theApp.m_cfg_data.m_widget_hidden_items.ToInt() != 0) return false;
+            if (!theApp.m_cfg_data.m_widget_item_order.empty()) return false;
             if (!theApp.m_general_data.abbreviate_metric_names) return false;
             if (theApp.m_main_wnd_data.font.bold) return false;
             SkinSettingData skinDef;
@@ -826,6 +898,7 @@ namespace UnifiedMetricsDlg
         if (st.isDesktop)
         {
             st.prevSnap.widgetHidden = theApp.m_cfg_data.m_widget_hidden_items;
+            st.prevSnap.widgetOrder = theApp.m_cfg_data.m_widget_item_order;
             st.prevSnap.abbrev = theApp.m_general_data.abbreviate_metric_names;
             st.prevSnap.bold = theApp.m_main_wnd_data.font.bold;
             st.prevSnap.specEach = theApp.m_main_wnd_data.specify_each_item_color;
@@ -855,6 +928,7 @@ namespace UnifiedMetricsDlg
         if (st.isDesktop)
         {
             theApp.m_cfg_data.m_widget_hidden_items = st.prevSnap.widgetHidden;
+            theApp.m_cfg_data.m_widget_item_order = st.prevSnap.widgetOrder;
             theApp.m_general_data.abbreviate_metric_names = st.prevSnap.abbrev;
             theApp.m_main_wnd_data.font.bold = st.prevSnap.bold;
             theApp.m_main_wnd_data.specify_each_item_color = st.prevSnap.specEach;
@@ -863,6 +937,8 @@ namespace UnifiedMetricsDlg
             theApp.m_main_wnd_data.text_value_colors = st.prevSnap.mainVal;
             if (st.hChkAbbrev) ::SendMessageW(st.hChkAbbrev, BM_SETCHECK, st.prevSnap.abbrev ? BST_CHECKED : BST_UNCHECKED, 0);
             if (st.hChkBold) ::SendMessageW(st.hChkBold, BM_SETCHECK, st.prevSnap.bold ? BST_CHECKED : BST_UNCHECKED, 0);
+            CollectItems(st);
+            UpdateOrderButtons(st);
             if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
             {
                 pMain->SetTextFont();
@@ -911,10 +987,13 @@ namespace UnifiedMetricsDlg
         if (st.isDesktop)
         {
             theApp.m_cfg_data.m_widget_hidden_items.FromInt(0);
+            theApp.m_cfg_data.m_widget_item_order.clear();
             theApp.m_general_data.abbreviate_metric_names = true;
             theApp.m_main_wnd_data.font.bold = false;
             if (st.hChkAbbrev) ::SendMessageW(st.hChkAbbrev, BM_SETCHECK, BST_CHECKED, 0);
             if (st.hChkBold) ::SendMessageW(st.hChkBold, BM_SETCHECK, BST_UNCHECKED, 0);
+            CollectItems(st);
+            UpdateOrderButtons(st);
             if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
             {
                 // Restore each native skin's authentic default text colors (e.g. #8CE2FF for Skin 01 Blue, #004000 for Skin 03)
@@ -998,15 +1077,25 @@ namespace UnifiedMetricsDlg
         HBITMAP memBmp = ::CreateCompatibleBitmap(hdc, w, h);
         HGDIOBJ oldBmp = ::SelectObject(memDC, memBmp);
 
-        HBRUSH bgBr = ::CreateSolidBrush(RGB(28, 28, 28));
-        ::FillRect(memDC, &rc, bgBr);
-        ::DeleteObject(bgBr);
+        static HBRUSH s_bgBr = ::CreateSolidBrush(RGB(28, 28, 28));
+        static HBRUSH s_hdrBr = ::CreateSolidBrush(RGB(40, 40, 40));
+        static HBRUSH s_pulseBr = ::CreateSolidBrush(RGB(34, 92, 130));
+        static HBRUSH s_selBr = ::CreateSolidBrush(RGB(58, 70, 84));
+        static HBRUSH s_evenBr = ::CreateSolidBrush(RGB(30, 30, 30));
+        static HBRUSH s_oddBr = ::CreateSolidBrush(RGB(35, 35, 35));
+        static HBRUSH s_accentBr = ::CreateSolidBrush(DarkMode::ACCENT_COLOR);
+        static HBRUSH s_swBorderNorm = ::CreateSolidBrush(RGB(192, 192, 192));
+        static HBRUSH s_cellFocus0 = ::CreateSolidBrush(RGB(88, 146, 184));
+        static HBRUSH s_cellFocus1 = ::CreateSolidBrush(RGB(110, 128, 144));
+        static HBRUSH s_outBr = ::CreateSolidBrush(DarkMode::BORDER_COLOR);
+        static HPEN s_divPen = ::CreatePen(PS_SOLID, 1, DarkMode::BORDER_COLOR);
+        static HPEN s_rowLinePen = ::CreatePen(PS_SOLID, 1, RGB(44, 44, 44));
+
+        ::FillRect(memDC, &rc, s_bgBr);
 
         // Column header strip (#282828 with #60CDFF accent text)
         RECT rcHdr{ 1, 1, w - 1, 1 + st.headerH };
-        HBRUSH hdrBr = ::CreateSolidBrush(RGB(40, 40, 40));
-        ::FillRect(memDC, &rcHdr, hdrBr);
-        ::DeleteObject(hdrBr);
+        ::FillRect(memDC, &rcHdr, s_hdrBr);
 
         HGDIOBJ oldF = st.hBoldFont ? ::SelectObject(memDC, st.hBoldFont) : nullptr;
         ::SetBkMode(memDC, TRANSPARENT);
@@ -1020,6 +1109,7 @@ namespace UnifiedMetricsDlg
             CCommon::LoadText(IDS_COLOR_LABEL),
             CCommon::LoadText(IDS_COLOR_VALUE)
         };
+        HGDIOBJ oldDiv = ::SelectObject(memDC, s_divPen);
         for (int c = 0; c < 4; ++c)
         {
             RECT rcC{ colX[c] + S(8), rcHdr.top, colX[c] + colW[c] - S(4), rcHdr.bottom };
@@ -1027,20 +1117,13 @@ namespace UnifiedMetricsDlg
             ::DrawTextW(memDC, hdrLbls[c], -1, &rcC, align | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
             if (c > 0)
             {
-                HPEN sepPen = ::CreatePen(PS_SOLID, 1, DarkMode::BORDER_COLOR);
-                HGDIOBJ oldP = ::SelectObject(memDC, sepPen);
                 ::MoveToEx(memDC, colX[c], rcHdr.top + S(4), nullptr);
                 ::LineTo(memDC, colX[c], rcHdr.bottom - S(4));
-                ::SelectObject(memDC, oldP);
-                ::DeleteObject(sepPen);
             }
         }
-        HPEN divPen = ::CreatePen(PS_SOLID, 1, DarkMode::BORDER_COLOR);
-        HGDIOBJ oldDiv = ::SelectObject(memDC, divPen);
         ::MoveToEx(memDC, 1, rcHdr.bottom, nullptr);
         ::LineTo(memDC, w - 1, rcHdr.bottom);
         ::SelectObject(memDC, oldDiv);
-        ::DeleteObject(divPen);
 
         // Rows
         if (st.hFont) ::SelectObject(memDC, st.hFont);
@@ -1055,21 +1138,16 @@ namespace UnifiedMetricsDlg
 
             bool isPulse = (st.pulseOn && i == st.pulseRow);
             bool isSel = (i == st.selectedRow);
-            COLORREF rowBg = isPulse ? RGB(34, 92, 130)
-                : (isSel ? RGB(58, 70, 84) : ((i % 2 == 0) ? RGB(30, 30, 30) : RGB(35, 35, 35)));
-            HBRUSH rBr = ::CreateSolidBrush(rowBg);
-            ::FillRect(memDC, &rcRow, rBr);
-            ::DeleteObject(rBr);
+            HBRUSH rowBr = isPulse ? s_pulseBr : (isSel ? s_selBr : ((i % 2 == 0) ? s_evenBr : s_oddBr));
+            ::FillRect(memDC, &rcRow, rowBr);
 
             // Row hairline divider
             if (i > 0 && !isSel && !isPulse)
             {
-                HPEN ln = ::CreatePen(PS_SOLID, 1, RGB(44, 44, 44));
-                HGDIOBJ op = ::SelectObject(memDC, ln);
+                HGDIOBJ op = ::SelectObject(memDC, s_rowLinePen);
                 ::MoveToEx(memDC, 1, yTop, nullptr);
                 ::LineTo(memDC, w - 1, yTop);
                 ::SelectObject(memDC, op);
-                ::DeleteObject(ln);
             }
 
             // Column 0: Fluent checkbox + metric name + #60CDFF active dot
@@ -1142,25 +1220,31 @@ namespace UnifiedMetricsDlg
                 HBRUSH sBr = ::CreateSolidBrush(swColors[k]);
                 ::FillRect(memDC, &rcSw, sBr);
                 ::DeleteObject(sBr);
-                HBRUSH bBr = ::CreateSolidBrush(isPulse ? DarkMode::ACCENT_COLOR : RGB(192, 192, 192));
-                ::FrameRect(memDC, &rcSw, bBr);
-                ::DeleteObject(bBr);
+                ::FrameRect(memDC, &rcSw, isPulse ? s_accentBr : s_swBorderNorm);
             }
 
             if (isPulse)
             {
-                HBRUSH fBr = ::CreateSolidBrush(DarkMode::ACCENT_COLOR);
-                ::FrameRect(memDC, &rcRow, fBr);
-                ::DeleteObject(fBr);
+                ::FrameRect(memDC, &rcRow, s_accentBr);
+            }
+            else if (isSel && (st.selectedCol == 0 || st.selectedCol == 1))
+            {
+                // Subtle focused-cell indicator: Item name accepts Enter to toggle; Value accepts F2 / double-click to edit
+                int cIdx = st.selectedCol;
+                RECT rcCell{ colX[cIdx], yTop, colX[cIdx] + colW[cIdx], yBot };
+                ::FrameRect(memDC, &rcCell, cIdx == 0 ? s_cellFocus0 : s_cellFocus1);
+                if (cIdx == 0)
+                {
+                    RECT rcEdge{ colX[0], yTop + 1, colX[0] + (std::max)(2, S(2)), yBot - 1 };
+                    ::FillRect(memDC, &rcEdge, s_accentBr);
+                }
             }
         }
 
         if (oldF) ::SelectObject(memDC, oldF);
 
         // Subtle outer border (#464646)
-        HBRUSH outBr = ::CreateSolidBrush(DarkMode::BORDER_COLOR);
-        ::FrameRect(memDC, &rc, outBr);
-        ::DeleteObject(outBr);
+        ::FrameRect(memDC, &rc, s_outBr);
 
         ::BitBlt(hdc, 0, 0, w, h, memDC, 0, 0, SRCCOPY);
         ::SelectObject(memDC, oldBmp);
@@ -1235,6 +1319,7 @@ namespace UnifiedMetricsDlg
                     if (dpi <= 0) dpi = 96;
                     int checkRight = 1 + ::MulDiv(28, dpi, 96);
                     st->selectedRow = row;
+                    st->selectedCol = col;
                     UpdateOrderButtons(*st);
                     if (col == 0)
                     {
@@ -1270,6 +1355,7 @@ namespace UnifiedMetricsDlg
                 if (row >= 0)
                 {
                     st->selectedRow = row;
+                    st->selectedCol = col;
                     UpdateOrderButtons(*st);
                     if (col == 0)
                         ToggleRow(*st, row);
@@ -1284,9 +1370,21 @@ namespace UnifiedMetricsDlg
             if (st)
             {
                 int n = static_cast<int>(st->items.size());
+                const bool altDown = (::GetKeyState(VK_MENU) & 0x8000) != 0;
+                if (altDown && wParam == VK_UP)
+                {
+                    MoveSelectedRow(*st, -1);
+                    return 0;
+                }
+                if (altDown && wParam == VK_DOWN)
+                {
+                    MoveSelectedRow(*st, +1);
+                    return 0;
+                }
                 if (wParam == VK_UP && st->selectedRow > 0)
                 {
                     st->selectedRow--;
+                    if (st->selectedCol < 0) st->selectedCol = 0;
                     UpdateOrderButtons(*st);
                     ::InvalidateRect(hWnd, nullptr, FALSE);
                     return 0;
@@ -1294,11 +1392,30 @@ namespace UnifiedMetricsDlg
                 if (wParam == VK_DOWN && st->selectedRow < n - 1)
                 {
                     st->selectedRow = (st->selectedRow < 0) ? 0 : st->selectedRow + 1;
+                    if (st->selectedCol < 0) st->selectedCol = 0;
                     UpdateOrderButtons(*st);
                     ::InvalidateRect(hWnd, nullptr, FALSE);
                     return 0;
                 }
-                if ((wParam == VK_SPACE || wParam == VK_RETURN) && st->selectedRow >= 0)
+                if (wParam == VK_LEFT && st->selectedRow >= 0 && st->selectedCol != 0)
+                {
+                    st->selectedCol = 0;
+                    ::InvalidateRect(hWnd, nullptr, FALSE);
+                    return 0;
+                }
+                if (wParam == VK_RIGHT && st->selectedRow >= 0 && st->selectedCol != 1)
+                {
+                    st->selectedCol = 1;
+                    ::InvalidateRect(hWnd, nullptr, FALSE);
+                    return 0;
+                }
+                // Enter toggles ONLY when the Item name column (col 0) is selected, never when Value (col 1) is selected
+                if (wParam == VK_RETURN && st->selectedRow >= 0 && st->selectedCol == 0)
+                {
+                    ToggleRow(*st, st->selectedRow);
+                    return 0;
+                }
+                if (wParam == VK_SPACE && st->selectedRow >= 0 && st->selectedCol != 1)
                 {
                     ToggleRow(*st, st->selectedRow);
                     return 0;
@@ -1379,7 +1496,7 @@ namespace UnifiedMetricsDlg
             int boldW = (std::max)(S(72), DarkMode::MeasureControlTextWidth(st.hChkBold) + S(28));
             ::SetWindowPos(st.hChkBold, nullptr, nextChkX, actY + (st.actionBandH - chkH) / 2, boldW, chkH, SWP_NOZORDER | SWP_NOACTIVATE);
         }
-        if (!st.isDesktop && st.hBtnUp && st.hBtnDown)
+        if (st.hBtnUp && st.hBtnDown)
         {
             int btnH = S(24);
             int btnY = actY + (st.actionBandH - btnH) / 2;
@@ -1706,6 +1823,7 @@ namespace UnifiedMetricsDlg
                 st->hBtnRestorePrev = nullptr;
                 st->hBtnClose = nullptr;
                 st->selectedRow = -1;
+                st->selectedCol = -1;
                 st->pulseRow = -1;
                 st->pulseOn = false;
                 st->items.clear();
@@ -1764,6 +1882,7 @@ namespace UnifiedMetricsDlg
         st.actionBandH = S(34);
         st.footerH = S(48);
         st.selectedRow = -1;
+        st.selectedCol = -1;
         st.pulseRow = -1;
         st.pulseOn = false;
         CollectItems(st);
@@ -1833,7 +1952,6 @@ namespace UnifiedMetricsDlg
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
             0, 0, 90, 22, st.hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(IDC_UM_BOLD)),
             ::GetModuleHandleW(nullptr), nullptr);
-        if (!isDesktop)
         {
             st.hBtnUp = ::CreateWindowExW(0, L"BUTTON", L"",
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,

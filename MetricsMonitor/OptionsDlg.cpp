@@ -458,39 +458,22 @@ void CAboutTabDlg::LayoutControls(int cx, int cy)
     CString body;
     m_tips_body.GetWindowTextW(body);
     int bodyH = theApp.DPI(150);
+    int pillWidths[4]{};
+    int pillRows = 1;
+    int pillH = theApp.DPI(28);
+    int pillGap = theApp.DPI(10);
     if (HDC hdc = ::GetDC(m_hWnd))
     {
         HGDIOBJ oldF = ::SelectObject(hdc, m_font_normal.GetSafeHandle());
         RECT rcM{ 0, 0, bodyW, 0 };
         ::DrawTextW(hdc, body, -1, &rcM, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
         bodyH = (rcM.bottom - rcM.top) + theApp.DPI(10);
-        if (oldF) ::SelectObject(hdc, oldF);
-        ::ReleaseDC(m_hWnd, hdc);
-    }
-    m_tips_body.SetWindowPos(nullptr, padX + theApp.DPI(2), y, bodyW, bodyH, SWP_NOZORDER | SWP_NOACTIVATE);
-    int afterTipsY = y + bodyH + theApp.DPI(14);
-
-    // Block 4: Measure social pill buttons; pin to bottom when viewport fits all tips,
-    // otherwise place cleanly below the full last tip so ThinScroll reaches everything with zero clipping.
-    int pillH = theApp.DPI(28);
-    int pillGap = theApp.DPI(10);
-    int pillWidths[4]{};
-    int pillRows = 1;
-    {
         int simX = padX;
         for (int i = 0; i < 4; ++i)
         {
-            int textW = 0;
-            if (HDC hdc = ::GetDC(m_hWnd))
-            {
-                HGDIOBJ oldF = ::SelectObject(hdc, m_font_normal.GetSafeHandle());
-                RECT rcM{};
-                ::DrawTextW(hdc, kSocialPills[i].label, -1, &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
-                textW = rcM.right - rcM.left;
-                if (oldF) ::SelectObject(hdc, oldF);
-                ::ReleaseDC(m_hWnd, hdc);
-            }
-            pillWidths[i] = textW + theApp.DPI(42);
+            RECT rcP{};
+            ::DrawTextW(hdc, kSocialPills[i].label, -1, &rcP, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+            pillWidths[i] = (rcP.right - rcP.left) + theApp.DPI(42);
             if (simX + pillWidths[i] > cx - padX && i > 0)
             {
                 simX = padX;
@@ -498,7 +481,19 @@ void CAboutTabDlg::LayoutControls(int cx, int cy)
             }
             simX += pillWidths[i] + pillGap;
         }
+        if (oldF) ::SelectObject(hdc, oldF);
+        ::ReleaseDC(m_hWnd, hdc);
     }
+    else
+    {
+        for (int i = 0; i < 4; ++i)
+            pillWidths[i] = theApp.DPI(86);
+    }
+    m_tips_body.SetWindowPos(nullptr, padX + theApp.DPI(2), y, bodyW, bodyH, SWP_NOZORDER | SWP_NOACTIVATE);
+    int afterTipsY = y + bodyH + theApp.DPI(14);
+
+    // Block 4: Pin social pill buttons to bottom when viewport fits all tips,
+    // otherwise place cleanly below the full last tip so ThinScroll reaches everything with zero clipping.
     int pillsBlockH = pillRows * pillH + (pillRows - 1) * theApp.DPI(8);
     int targetPillsY = cy - pillsBlockH - theApp.DPI(14);
     int pillsY = (std::max)(afterTipsY + theApp.DPI(10), targetPillsY);
@@ -989,7 +984,7 @@ BOOL COptionsDlg::OnInitDialog()
 
     SnapshotSavedData();
     m_auto_save_ready = true;
-    SetTimer(TIMER_AUTO_SAVE, 200, nullptr);
+    SetTimer(TIMER_AUTO_SAVE, 350, nullptr);
 
     return TRUE;
 }
@@ -1388,7 +1383,7 @@ void COptionsDlg::OnExitSizeMove()
 
 void COptionsDlg::OnOK()
 {
-    AutoSaveIfChanged(true);
+    AutoSaveIfChanged(false);
     CBaseDialog::OnOK();
 }
 
@@ -1400,6 +1395,8 @@ void COptionsDlg::OnSize(UINT nType, int cx, int cy)
     if (nType != SIZE_MINIMIZED)
     {
         PositionFooterControls(cx, cy);
+        if (::IsWindow(m_tab.GetSafeHwnd()))
+            m_tab.AdjustTabWindowSize();
         int cur = m_tab.GetCurSel();
         for (size_t i = 0; i < m_tab_vect.size(); i++)
         {
@@ -1419,15 +1416,15 @@ void COptionsDlg::OnSize(UINT nType, int cx, int cy)
 
 void COptionsDlg::OnCancel()
 {
-    // All changes are auto-saved; closing via X/Esc keeps the saved settings
-    AutoSaveIfChanged(true);
+    // All changes are auto-saved; closing via X/Esc keeps saved settings instantly when unchanged
+    AutoSaveIfChanged(false);
     CBaseDialog::OnCancel();
 }
 
 void COptionsDlg::OnClose()
 {
     // Title-bar X saves any pending changes; either minimizes to system tray (default) or exits the app
-    AutoSaveIfChanged(true);
+    AutoSaveIfChanged(false);
     if (theApp.m_general_data.close_button_exits_app)
     {
         if (theApp.m_pMainWnd && ::IsWindow(theApp.m_pMainWnd->GetSafeHwnd()))

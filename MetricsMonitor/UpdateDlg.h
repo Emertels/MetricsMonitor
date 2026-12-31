@@ -532,6 +532,7 @@ namespace UpdateDlg
             HBRUSH cardBrush{ nullptr };
             HBRUSH editBrush{ nullptr };
             HICON hIcon{ nullptr };
+            HICON hIconSmall{ nullptr };
 
             RECT rcHeader{};
             RECT rcCard{};
@@ -1485,9 +1486,7 @@ namespace UpdateDlg
                 }
                 if (id == IDC_UPD_BTN_GITHUB)
                 {
-                    std::wstring link = !st->info.release_page_url.empty() ? st->info.release_page_url : st->info.download_url;
-                    if (IsTrustedGitHubUrl(link))
-                        ::ShellExecuteW(nullptr, L"open", link.c_str(), nullptr, nullptr, SW_SHOW);
+                    ::ShellExecuteW(nullptr, L"open", L"https://github.com/Emertels/MetricsMonitor/releases", nullptr, nullptr, SW_SHOW);
                     return 0;
                 }
                 if (id == IDC_UPD_BTN_FOLDER)
@@ -1550,6 +1549,7 @@ namespace UpdateDlg
                     if (st->hSmallFont) ::DeleteObject(st->hSmallFont);
                     if (st->editBrush) ::DeleteObject(st->editBrush);
                     if (st->hIcon) ::DestroyIcon(st->hIcon);
+                    if (st->hIconSmall) ::DestroyIcon(st->hIconSmall);
                     delete st;
                 }
                 break;
@@ -1563,6 +1563,25 @@ namespace UpdateDlg
         HWND hExisting = Detail::ActiveHwnd();
         if (hExisting && ::IsWindow(hExisting))
         {
+            if (auto* stCur = reinterpret_cast<Detail::State*>(::GetWindowLongPtrW(hExisting, GWLP_USERDATA)))
+            {
+                if (!stCur->busy)
+                {
+                    stCur->info = info;
+                    std::wstring notes = Detail::NormalizeNewlines(info.notes);
+                    if (notes.empty())
+                        notes = info.is_update_available ? stCur->tx.status_available : stCur->tx.status_uptodate;
+                    if (stCur->hNotes && ::IsWindow(stCur->hNotes))
+                    {
+                        ::SendMessageW(stCur->hNotes, EM_LIMITTEXT, 0, 0);
+                        ::SendMessageW(stCur->hNotes, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(notes.c_str()));
+                        ::SendMessageW(stCur->hNotes, EM_SETSEL, 0, 0);
+                        ::SendMessageW(stCur->hNotes, EM_SCROLLCARET, 0, 0);
+                    }
+                    Detail::SyncButtons(hExisting, stCur);
+                    ::InvalidateRect(hExisting, nullptr, FALSE);
+                }
+            }
             ::ShowWindow(hExisting, SW_RESTORE);
             ::SetForegroundWindow(hExisting);
             return;
@@ -1627,7 +1646,7 @@ namespace UpdateDlg
         int y = mi.rcWork.top + ((mi.rcWork.bottom - mi.rcWork.top) - winH) / 2;
 
         HWND hWnd = ::CreateWindowExW(WS_EX_APPWINDOW, kCls, st->tx.dlg_title,
-            WS_OVERLAPPEDWINDOW & ~WS_MAXIMIZEBOX,
+            (WS_OVERLAPPEDWINDOW & ~WS_MAXIMIZEBOX) | WS_CLIPCHILDREN,
             x, y, winW, winH, nullptr, nullptr, ::GetModuleHandleW(nullptr), st);
         if (!hWnd)
         {
@@ -1635,16 +1654,22 @@ namespace UpdateDlg
             return;
         }
         Detail::ActiveHwnd() = hWnd;
-        ::SendMessageW(hWnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(DarkMode::CreateMonochromeMenuIcon(3, S(16))));
+        st->hIconSmall = DarkMode::CreateMonochromeMenuIcon(3, S(16));
+        ::SendMessageW(hWnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(st->hIconSmall));
 
-        // Release notes (multiline read-only dark edit — no DarkEditBorderSubclassProc!)
+        // Release notes (multiline read-only dark edit; pass empty text to CreateWindowExW + EM_LIMITTEXT(0)
+        // because lpWindowName truncates/empties strings > 32,767 UTF-16 chars via UNICODE_STRING!)
         std::wstring notes = Detail::NormalizeNewlines(info.notes);
         if (notes.empty())
             notes = info.is_update_available ? st->tx.status_available : st->tx.status_uptodate;
-        st->hNotes = ::CreateWindowExW(0, L"EDIT", notes.c_str(),
+        st->hNotes = ::CreateWindowExW(0, L"EDIT", L"",
             WS_CHILD | WS_VISIBLE | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL,
             0, 0, 100, 100, hWnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(Detail::IDC_UPD_NOTES)), ::GetModuleHandleW(nullptr), nullptr);
         ::SendMessageW(st->hNotes, WM_SETFONT, reinterpret_cast<WPARAM>(st->hFont), TRUE);
+        ::SendMessageW(st->hNotes, EM_LIMITTEXT, 0, 0);
+        ::SendMessageW(st->hNotes, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(notes.c_str()));
+        ::SendMessageW(st->hNotes, EM_SETSEL, 0, 0);
+        ::SendMessageW(st->hNotes, EM_SCROLLCARET, 0, 0);
         ::SetWindowTheme(st->hNotes, L"DarkMode_Explorer", nullptr);
 
         st->hChkForce = ::CreateWindowExW(0, L"BUTTON", st->tx.chk_force_reinstall,

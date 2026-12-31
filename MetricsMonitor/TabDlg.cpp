@@ -60,7 +60,7 @@ BOOL CTabDlg::OnInitDialog()
     CBaseDialog::OnInitDialog();
 
     // Permanently disable native 17px Win32 scrollbars; ThinScroll renders our slim blue overlay instead
-    ModifyStyle(WS_VSCROLL | WS_HSCROLL, 0);
+    ModifyStyle(WS_VSCROLL | WS_HSCROLL, WS_CLIPSIBLINGS);
     ShowScrollBar(SB_BOTH, FALSE);
     SetBackgroundColor(DarkMode::BG_COLOR);
 
@@ -162,14 +162,18 @@ void CTabDlg::SyncThinScrollBar()
     ::GetWindowRect(m_hWnd, &rcTab);
     ::MapWindowPoints(nullptr, hParent, reinterpret_cast<LPPOINT>(&rcTab), 2);
     RECT rcBar{ rcTab.right - barW, rcTab.top, rcTab.right, (std::max)(rcTab.top + 1, rcTab.bottom) };
-    // Avoid calling SetWindowPos on every drag pixel (prevents micro-stutter / stuck frames)
-    if (!::EqualRect(&rcBar, &m_thin_last_rect) || !m_thin_last_vis)
+    // Keep ThinScroll strictly above the tab page sibling so dragging never covers the blue bar until scroll
+    const bool needZOrder = (::GetWindow(m_thin_vscroll, GW_HWNDPREV) != nullptr);
+    const bool rectChanged = !::EqualRect(&rcBar, &m_thin_last_rect);
+    if (rectChanged || !m_thin_last_vis || needZOrder)
     {
         m_thin_last_rect = rcBar;
         m_thin_last_vis = true;
         ::SetWindowPos(m_thin_vscroll, HWND_TOP, rcBar.left, rcBar.top, rcBar.right - rcBar.left, rcBar.bottom - rcBar.top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
     }
     DarkMode::ThinScroll::UpdateState(m_thin_vscroll, 0, m_last_max, m_last_page, m_last_pos, 0);
+    if (rectChanged || needZOrder)
+        ::UpdateWindow(m_thin_vscroll);
 }
 
 void CTabDlg::ScrollWindowSimple(int step, bool absolute)
@@ -345,7 +349,17 @@ void CTabDlg::OnSize(UINT nType, int cx, int cy)
 {
     CBaseDialog::OnSize(nType, cx, cy);
 
-    // TODO: Add message handler code here
+    if (nType != SIZE_MINIMIZED && cy > 0 && m_scroll_enable)
+    {
+        m_last_page = cy;
+        int maxPos = (std::max)(0, m_last_max - m_last_page);
+        if (m_last_pos > maxPos)
+        {
+            int delta = m_last_pos - maxPos;
+            m_last_pos = maxPos;
+            ScrollWindow(0, delta);
+        }
+    }
     SetControlMouseWheelEnable(!IsScrollBarVisible());      //If scrollbars are shown, disable mouse wheel handling on the control so the wheel scrolls the window
     SyncThinScrollBar();
 }

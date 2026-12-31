@@ -283,6 +283,24 @@ namespace BackupManager
         return true;
     }
 
+    inline bool CopyFileAtomic(const std::wstring& src, const std::wstring& dst)
+    {
+        if (::GetFileAttributesW(src.c_str()) == INVALID_FILE_ATTRIBUTES)
+            return false;
+        std::wstring tmpPath = dst + L".tmp";
+        if (!::CopyFileW(src.c_str(), tmpPath.c_str(), FALSE))
+        {
+            ::DeleteFileW(tmpPath.c_str());
+            return false;
+        }
+        if (!::MoveFileExW(tmpPath.c_str(), dst.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+        {
+            ::DeleteFileW(tmpPath.c_str());
+            return false;
+        }
+        return true;
+    }
+
     inline std::wstring GetHistoryDataPath()
     {
         std::wstring dir = theApp.m_config_dir;
@@ -616,7 +634,7 @@ namespace BackupManager
 
         std::wstring env;
         env += L"# MetricsMonitor V1.1.0 Full Configuration Backup (.zip)\r\n";
-        env += L"# Covers: widget (hidden items, reflow, corner/margin_mm, opacity, fonts/bold, label/value colors, texts, skins, skin_schedule_*), taskbar (order, texts, label/value colors, abbrev, fonts/bold), general (notify_tip, backup, language, global_cfg.ini, plugins), history_traffic.dat\r\n";
+        env += L"# Covers: widget (hidden items, widget_item_order, reflow, corner/margin_mm, opacity, fonts/bold, label/value colors, texts, skins, skin_schedule_*), taskbar (order, texts, label/value colors, abbrev, fonts/bold), general (notify_tip, backup, language, global_cfg.ini, plugins), history_traffic.dat\r\n";
         env += L"MM_BACKUP_VERSION=\"1.1.0\"\r\n";
         env += L"MM_BACKUP_TIMESTAMP=\"" + std::wstring(tsHuman) + L"\"\r\n";
         env += L"MM_BACKUP_SCOPES=\"" + scopes + L"\"\r\n";
@@ -742,6 +760,21 @@ namespace BackupManager
             if (!stage.empty()) RemoveDirRecursive(stage);
             return false;
         }
+        // Validate backup.env contains backup header or at least one section__key entry before touching config.ini
+        bool envValid = false;
+        for (const auto& ln : envLines)
+        {
+            if (ln.rfind(L"MM_BACKUP_VERSION=", 0) == 0 || (ln.find(L"__") != std::wstring::npos && ln.find(L"=\"") != std::wstring::npos))
+            {
+                envValid = true;
+                break;
+            }
+        }
+        if (!envValid)
+        {
+            if (!stage.empty()) RemoveDirRecursive(stage);
+            return false;
+        }
 
         BackupEntry meta = entry;
         ParseEnvMetadata(envLines, meta);
@@ -817,8 +850,7 @@ namespace BackupManager
         if (rHistory && !meta.history_file.empty())
         {
             std::wstring srcHist = baseDir + L"\\" + meta.history_file;
-            if (::GetFileAttributesW(srcHist.c_str()) != INVALID_FILE_ATTRIBUTES)
-                ::CopyFileW(srcHist.c_str(), GetHistoryDataPath().c_str(), FALSE);
+            CopyFileAtomic(srcHist, GetHistoryDataPath());
         }
         // Restore backed-up active and custom widget skins when main scope is selected
         if (rMain && !meta.skins_dir.empty())
@@ -853,7 +885,7 @@ namespace BackupManager
                     std::wstring dstG = theApp.m_module_dir;
                     if (!dstG.empty() && dstG.back() != L'\\' && dstG.back() != L'/') dstG.push_back(L'\\');
                     dstG += L"global_cfg.ini";
-                    ::CopyFileW(srcG.c_str(), dstG.c_str(), FALSE);
+                    CopyFileAtomic(srcG, dstG);
                 }
             }
             if (!meta.plugins_dir.empty())

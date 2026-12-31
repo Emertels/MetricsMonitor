@@ -197,6 +197,7 @@ struct MainConfigData
     int m_widget_default_corner{ 0 };   // 0: bottom-right, 1: bottom-left, 2: top-right, 3: top-left
     int m_widget_corner_margin_mm{ 15 }; // Default margin from screen edge/taskbar (5..25 mm = 0.5..2.5 cm, default 15 mm = 1.5 cm)
     DisplayItemSet m_widget_hidden_items; // Independent Desktop Widget hidden built-in items (default: empty = show all skin items)
+    std::vector<int> m_widget_item_order; // Independent Desktop Widget built-in metric order (empty = canonical skin order)
 
     bool m_auto_select{ false };    //Auto select connection
     bool m_select_all{ false };     //Sum network speeds across all connections
