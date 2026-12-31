@@ -10,7 +10,7 @@ If you encounter an issue not covered here, please open an issue at [github.com/
 The upstream `V1.86` release shipped `LibreHardwareMonitorLib.dll` `0.9.4.0`, which embedded legacy `WinRing0` and `InpOut` kernel drivers (`CVE-2020-14979`). **MetricsMonitor V1.1.0** upgrades to **`0.9.6.0`**, removing those embedded drivers completely and eliminating the Windows Defender false positive. Network, CPU, RAM, GPU, and disk metrics work without extra drivers; for kernel-level sensors (CPU/motherboard via MSR/SuperIO), you may optionally install the signed **PawnIO** driver.
 
 ### 2. How do I display or hide CPU, memory, GPU, disk, and temperatures?
-- **Factory defaults (`V1.1.0`):** the taskbar shows **5 core metrics** (`Upload`, `Download`, `CPU`, `GPU`, and `Memory`), and **temperatures are hidden by default** on both the taskbar and the **Widget** (default font size **`10`**, Widget docked bottom-right with a **`1.5 cm`** margin).
+- **Factory defaults (`V1.1.0`):** the taskbar shows **5 core metrics** (`Upload`, `Download`, `CPU`, `GPU`, and `Memory`, temperatures off by default), while the **Desktop Widget** shows **all `9/9` metrics** (including all 4 temperature rows and icons), with default font size **`10`** and Widget docked bottom-right with a **`1.5 cm`** margin.
 - **Desktop Widget and Taskbar:** right-click and open **`Metric Options`** (**1 direct click**, no intermediate submenu). Toggle metrics via checkbox, double-click anywhere on the row, or press **`Enter`** on the selected row; reorder using **`Alt + Arrow`** (or the buttons); edit labels via double-click/`F2`; and set independent label and value colors.
 - **Hardware sensors:** go to **Options → General Settings → Hardware Monitoring** and verify CPU, GPU, Disk, and Motherboard are checked (all 4 are enabled by default so temperatures can be turned on anytime).
 
@@ -53,7 +53,7 @@ Open it from the right-click menu (**Historical Traffic Statistics**) or **Optio
 ### 10. How are `config.ini` and traffic history protected from resets, and how do I use `.zip` backup or factory reset?
 **MetricsMonitor** places **Save to program directory** first as the primary default (above **Save to AppData**), writes `config.ini` and `history_traffic.dat` atomically (`.tmp` + `flush` + write-through replace), guards `.bak` backups, and automatically restores `config.ini` from `config.ini.bak` if corruption occurs.
 - **Full `.zip` backup:** under **Options → General Settings → Other Options → Backup...**, create scheduled or manual single-file `.zip` backups (`config.ini`, `global_cfg.ini`, `history_traffic.dat`, `plugins\`, and `skins\`).
-- **Factory reset:** in the same section, restores the **`V1.1.0` defaults** (`UP`, `DOWN`, `CPU`, `GPU`, `MEM`, font **`10`**, Widget bottom-right at **`1.5 cm`**, temperatures hidden by default) after saving a timestamped backup in `config-backup\`.
+- **Factory reset:** in the same section, restores the **`V1.1.0` defaults** (Taskbar `5/13`: `UP`, `DOWN`, `CPU`, `GPU`, `MEM`; **Widget with all `9/9` metrics and icons visible**; font **`10`**, Widget bottom-right at **`1.5 cm`**) after saving a timestamped backup in `config-backup\`.
 
 ### 11. How do I use skins, plugins, and change the tray icon?
 - **Skins:** place skin folders inside `skins\` next to `MetricsMonitor.exe` and select them directly via **`Change Skin`** in the Widget context menu or under **Options → Desktop Widget**. See [TutorialDeSkins.md](./TutorialDeSkins.md).

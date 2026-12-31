@@ -197,18 +197,11 @@ struct MainConfigData
     int m_position_y;   //Window position y coordinate
     int m_widget_default_corner{ 0 };   // 0: bottom-right, 1: bottom-left, 2: top-right, 3: top-left
     int m_widget_corner_margin_mm{ 15 }; // Default margin from screen edge/taskbar (5..25 mm = 0.5..2.5 cm, default 15 mm = 1.5 cm)
-    DisplayItemSet m_widget_hidden_items; // Independent Desktop Widget hidden built-in items (default: temperatures hidden)
+    DisplayItemSet m_widget_hidden_items; // Independent Desktop Widget hidden built-in items (default: none — all 9 items visible)
 
     static DisplayItemSet GetDefaultWidgetHiddenItems()
     {
-        DisplayItemSet s;
-#ifndef WITHOUT_TEMPERATURE
-        s.Add(TDI_CPU_TEMP);
-        s.Add(TDI_GPU_TEMP);
-        s.Add(TDI_HDD_TEMP);
-        s.Add(TDI_MAIN_BOARD_TEMP);
-#endif
-        return s;
+        return DisplayItemSet{};
     }
     std::vector<int> m_widget_item_order; // Independent Desktop Widget built-in metric order (empty = canonical skin order)
 

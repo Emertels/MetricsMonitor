@@ -174,12 +174,12 @@ public:
     void ShowNotifyTip(const wchar_t* title, const wchar_t* message);       //Show notification area tooltip
     void RefreshLanguageLive();
     size_t DeleteHistoryTrafficDates(const std::vector<std::tuple<int, int, int>>& dates);
+    void LoadHistoryTraffic();
 protected:
     void UpdateNotifyIconTip();     //Update notification area icon tooltip
 
     void SaveHistoryTraffic();        // Incremental save: only update the first line and today's record
     void SaveHistoryTrafficFull();    // Full save, used on exit to ensure all data is persisted
-    void LoadHistoryTraffic();
     void BackupHistoryTrafficFile();
 
     void _OnOptions(int tab, CWnd* pParent);   //Handler to open the "Options" dialog; tab: tab to switch to on open

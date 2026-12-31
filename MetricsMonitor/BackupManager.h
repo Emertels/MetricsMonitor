@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "MetricsMonitor.h"
 #include "Common.h"
+#include "SkinManager.h"
 #include <algorithm>
 #include <ctime>
 #include <fstream>
@@ -219,12 +220,28 @@ namespace BackupManager
 
     inline int SectionScope(const std::wstring& section)
     {
-        // 0 = main, 1 = taskbar, 2 = general
+        // 0 = main (Widget), 1 = taskbar, 2 = general, 3 = history
         if (section == L"config" || section == L"skins" || section == L"plugin_display_str_main_window" || section.rfind(L"skin_", 0) == 0)
             return 0;
         if (section == L"task_bar" || section == L"taskbar_default_style" || section == L"plugin_display_str_taskbar_window")
             return 1;
+        if (section == L"histroy_traffic")
+            return 3;
         return 2;
+    }
+
+    inline int KeyScope(const std::wstring& section, const std::wstring& key)
+    {
+        if (section == L"general" && key == L"abbreviate_metric_names")
+            return 0;
+        if (section == L"config")
+        {
+            if (key == L"show_task_bar_wnd")
+                return 1;
+            if (key == L"show_notify_icon" || key == L"notify_icon_selected" || key == L"plugin_disabled")
+                return 2;
+        }
+        return SectionScope(section);
     }
 
     inline bool ReadUtf8FileLines(const std::wstring& path, std::vector<std::wstring>& outLines, bool& outHasBom)
@@ -531,8 +548,9 @@ namespace BackupManager
         if (!scMain && !scTaskbar && !scGeneral && !scHistory)
             return false;
 
-        // Flush latest settings to config.ini first
+        // Flush latest settings and per-skin Widget customizations to config.ini first
         theApp.SaveConfig();
+        CSkinManager::Instance().Save();
 
         std::vector<std::wstring> cfgLines;
         bool hasBom = true;
@@ -638,7 +656,7 @@ namespace BackupManager
 
         std::wstring env;
         env += L"# MetricsMonitor V1.1.0 Full Configuration Backup (.zip)\r\n";
-        env += L"# Covers: widget (hidden items [temps off by default], widget_item_order, reflow, corner=0/margin_mm=15, font_size=10, opacity, tooltip_opacity, bold, label/value colors, texts, skins, skin_schedule_*), taskbar (5 default items UP/DOWN/CPU/GPU/MEM, order, texts, label/value colors, abbrev, font_size=10, bold, back_opacity, tooltip_opacity, Direct2D), general (notify_tip, backup, language, global_cfg.ini, plugins), histroy_traffic (oldest_first, sort_col, sort_asc, use_log_scale, sunday_first, view_type, history_traffic.dat)\r\n";
+        env += L"# Covers: widget (all 9 items visible by default, widget_item_order, reflow, corner=0/margin_mm=15, font_size=10, opacity, tooltip_opacity, bold, label/value colors, texts, skins, skin_schedule_*, abbreviate_metric_names), taskbar (5 default items UP/DOWN/CPU/GPU/MEM, show_task_bar_wnd, order, texts, label/value colors, abbrev, font_size=10, bold, back_opacity, tooltip_opacity, Direct2D), general (notify_tip, notify_icon, plugin_disabled, backup, language, global_cfg.ini, plugins), histroy_traffic (oldest_first, sort_col, sort_asc, hidden_columns, use_log_scale, sunday_first, view_type, history_traffic.dat)\r\n";
         env += L"MM_BACKUP_VERSION=\"1.1.0\"\r\n";
         env += L"MM_BACKUP_TIMESTAMP=\"" + std::wstring(tsHuman) + L"\"\r\n";
         env += L"MM_BACKUP_SCOPES=\"" + scopes + L"\"\r\n";
@@ -663,19 +681,17 @@ namespace BackupManager
                 continue;
             }
             if (curSec.empty()) continue;
-            int sc = SectionScope(curSec);
             size_t eq = ln.find(L'=');
             if (eq == std::wstring::npos) continue;
             std::wstring key = ln.substr(0, eq);
             std::wstring val = ln.substr(eq + 1);
             while (!key.empty() && (key.back() == L' ' || key.back() == L'\t')) key.pop_back();
             while (!val.empty() && (val.front() == L' ' || val.front() == L'\t')) val.erase(val.begin());
-            bool isWidgetExtraKey = (scMain && curSec == L"general" && key == L"abbreviate_metric_names");
-            bool isHistoryPrefKey = (scHistory && curSec == L"histroy_traffic");
-            if (!isWidgetExtraKey && !isHistoryPrefKey &&
-                ((sc == 0 && !scMain) ||
-                 (sc == 1 && !scTaskbar) ||
-                 (sc == 2 && !scGeneral)))
+            int sc = KeyScope(curSec, key);
+            if ((sc == 0 && !scMain) ||
+                (sc == 1 && !scTaskbar) ||
+                (sc == 2 && !scGeneral) ||
+                (sc == 3 && !scHistory))
                 continue;
             env += EscapeEnvValue(curSec) + L"__" + EscapeEnvValue(key) + L"=\"" + EscapeEnvValue(val) + L"\"\r\n";
         }
@@ -799,53 +815,84 @@ namespace BackupManager
             std::wstring sec = UnescapeEnvValue(ln.substr(0, sep));
             std::wstring key = UnescapeEnvValue(ln.substr(sep + 2, eq - (sep + 2)));
             std::wstring val = UnescapeEnvValue(ln.substr(eq + 2, ln.size() - eq - 3));
-            int sc = SectionScope(sec);
+            int sc = KeyScope(sec, key);
             if (rMain && sec == L"general" && key == L"abbreviate_metric_names")
             {
                 hasAbbrevOverride = true;
                 abbrevOverrideVal = val;
             }
-            if ((sc == 0 && rMain) || (sc == 1 && rTaskbar) || (sc == 2 && rGeneral) || (rHistory && sec == L"histroy_traffic"))
+            if ((sc == 0 && rMain) || (sc == 1 && rTaskbar) || (sc == 2 && rGeneral) || (sc == 3 && rHistory))
                 restoredSections[sec].emplace_back(key, val);
         }
 
-        // Merge selected sections into existing config.ini while keeping unselected sections intact
+        // Key-level merge into existing config.ini while keeping unselected scopes intact
         if (rMain || rTaskbar || rGeneral || rHistory)
         {
             std::vector<std::wstring> cfgLines;
             bool cfgBom = true;
             ReadUtf8FileLines(theApp.m_config_path, cfgLines, cfgBom);
 
-            std::vector<std::wstring> merged;
+            std::vector<std::wstring> sectionOrder;
+            std::map<std::wstring, std::vector<std::pair<std::wstring, std::wstring>>> mergedSections;
+            auto ensureSec = [&](const std::wstring& s) {
+                if (mergedSections.find(s) == mergedSections.end())
+                {
+                    sectionOrder.push_back(s);
+                    mergedSections[s] = {};
+                }
+            };
+            auto scopeSelected = [&](int sc) {
+                return (sc == 0 && rMain) || (sc == 1 && rTaskbar) || (sc == 2 && rGeneral) || (sc == 3 && rHistory);
+            };
+
             std::wstring curSec;
-            bool skipSec = false;
             for (const auto& ln : cfgLines)
             {
                 if (!ln.empty() && ln.front() == L'[' && ln.back() == L']')
                 {
                     curSec = ln.substr(1, ln.size() - 2);
-                    int sc = SectionScope(curSec);
                     // Drop all stale per-skin overrides when restoring main scope so clean skin.xml defaults take effect
-                    bool isSkinSec = (curSec.rfind(L"skin_", 0) == 0);
-                    skipSec = (sc == 0 && rMain && (isSkinSec || restoredSections.count(curSec) > 0))
-                        || (sc == 1 && rTaskbar && restoredSections.count(curSec) > 0)
-                        || (sc == 2 && rGeneral && restoredSections.count(curSec) > 0)
-                        || (rHistory && curSec == L"histroy_traffic" && restoredSections.count(curSec) > 0);
-                    if (!skipSec) merged.push_back(ln);
+                    if (rMain && curSec.rfind(L"skin_", 0) == 0)
+                        continue;
+                    ensureSec(curSec);
                     continue;
                 }
-                if (!skipSec) merged.push_back(ln);
+                if (curSec.empty() || ln.empty() || ln[0] == L';' || ln[0] == L'#')
+                    continue;
+                if (rMain && curSec.rfind(L"skin_", 0) == 0)
+                    continue;
+                size_t eq = ln.find(L'=');
+                if (eq == std::wstring::npos)
+                    continue;
+                std::wstring key = ln.substr(0, eq);
+                std::wstring val = ln.substr(eq + 1);
+                while (!key.empty() && (key.back() == L' ' || key.back() == L'\t')) key.pop_back();
+                while (!val.empty() && (val.front() == L' ' || val.front() == L'\t')) val.erase(val.begin());
+                int sc = KeyScope(curSec, key);
+                if (scopeSelected(sc) && restoredSections.count(curSec) > 0)
+                    continue;
+                ensureSec(curSec);
+                mergedSections[curSec].emplace_back(key, val);
             }
 
             for (const auto& kv : restoredSections)
             {
-                merged.push_back(L"[" + kv.first + L"]");
+                ensureSec(kv.first);
+                auto& dst = mergedSections[kv.first];
                 for (const auto& p : kv.second)
-                    merged.push_back(p.first + L" = " + p.second);
+                    dst.push_back(p);
             }
 
             std::wstring outText;
-            for (const auto& ln : merged) outText += ln + L"\r\n";
+            for (const auto& sec : sectionOrder)
+            {
+                const auto& kvs = mergedSections[sec];
+                if (kvs.empty() && restoredSections.count(sec) == 0)
+                    continue;
+                outText += L"[" + sec + L"]\r\n";
+                for (const auto& p : kvs)
+                    outText += p.first + L" = " + p.second + L"\r\n";
+            }
             if (!WriteUtf8FileAtomic(theApp.m_config_path, outText, true))
             {
                 if (!stage.empty()) RemoveDirRecursive(stage);

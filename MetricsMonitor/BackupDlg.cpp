@@ -218,10 +218,17 @@ void CBackupManagerDlg::BuildControls()
     m_lbl_max.Create(tx.lbl_max_count, WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE, z, this, IDC_BK_LBL_MAX);
     m_edit_max.Create(editStyle, z, this, IDC_BK_EDIT_MAX);
 
+    auto escapeAmp = [](const wchar_t* s) {
+        std::wstring out;
+        for (; s && *s; ++s)
+            out += (*s == L'&') ? L"&&" : std::wstring(1, *s);
+        return out;
+    };
+
     m_grp_scope.Create(tx.grp_scope, WS_CHILD | WS_VISIBLE | BS_GROUPBOX, z, this, IDC_BK_GRP_SCOPE);
     m_chk_main.Create(tx.chk_main, chkStyle, z, this, IDC_BK_CHK_MAIN);
     m_chk_taskbar.Create(tx.chk_taskbar, chkStyle, z, this, IDC_BK_CHK_TASKBAR);
-    m_chk_general.Create(tx.chk_general, chkStyle, z, this, IDC_BK_CHK_GENERAL);
+    m_chk_general.Create(escapeAmp(tx.chk_general).c_str(), chkStyle, z, this, IDC_BK_CHK_GENERAL);
     m_chk_history.Create(tx.chk_history, chkStyle, z, this, IDC_BK_CHK_HISTORY);
 
     m_lbl_sort.Create(tx.lbl_sort, WS_CHILD | WS_VISIBLE | SS_RIGHT | SS_CENTERIMAGE, z, this, IDC_BK_LBL_SORT);
@@ -889,7 +896,13 @@ void CBackupManagerDlg::RefreshLanguage()
     if (m_grp_scope.GetSafeHwnd()) m_grp_scope.SetWindowTextW(tx.grp_scope);
     if (m_chk_main.GetSafeHwnd()) m_chk_main.SetWindowTextW(tx.chk_main);
     if (m_chk_taskbar.GetSafeHwnd()) m_chk_taskbar.SetWindowTextW(tx.chk_taskbar);
-    if (m_chk_general.GetSafeHwnd()) m_chk_general.SetWindowTextW(tx.chk_general);
+    if (m_chk_general.GetSafeHwnd())
+    {
+        std::wstring esc;
+        for (const wchar_t* p = tx.chk_general; p && *p; ++p)
+            esc += (*p == L'&') ? L"&&" : std::wstring(1, *p);
+        m_chk_general.SetWindowTextW(esc.c_str());
+    }
     if (m_chk_history.GetSafeHwnd()) m_chk_history.SetWindowTextW(tx.chk_history);
     if (m_lbl_sort.GetSafeHwnd()) m_lbl_sort.SetWindowTextW(tx.lbl_sort);
     if (m_cmb_sort.GetSafeHwnd())
@@ -1050,6 +1063,8 @@ void CBackupManagerDlg::RestoreFromEntry(const BackupManager::BackupEntry& entry
                 pMain->GetTaskbarWindow()->UpdateWindow();
             }
             pMain->ShowWindow(theApp.m_cfg_data.m_hide_main_window ? SW_HIDE : SW_SHOW);
+            if (gd.backup_scope_history)
+                pMain->LoadHistoryTraffic();
             pMain->SetWidgetTooltipOpacityLive(theApp.m_cfg_data.m_widget_tooltip_opacity, false);
             pMain->RefreshLanguageLive();
             pMain->SetTextFont();
