@@ -125,8 +125,11 @@ void CTaskBarDlg::ShowInfo(CDC* pDC)
                   p_draw_common->Create(p_draw_buffer->GetMemDC(), nullptr);
                   if (theApp.m_taskbar_data.IsTaskbarTransparent())
                   {
-                      COLORREF keyClr = (theApp.m_taskbar_data.back_color == 0) ? RGB(0, 0, 1) : theApp.m_taskbar_data.back_color;
-                      p_draw_common->FillRect(draw_rect, keyClr); // Match color-key for any chosen background color
+                      // Use a neutral color-key so GDI ClearType never tints white/colored text with a bright back_color
+                      COLORREF txtClr = theApp.m_taskbar_data.text_colors.empty() ? RGB(255, 255, 255) : theApp.m_taskbar_data.text_colors.begin()->second.label;
+                      int txtLum = (GetRValue(txtClr) + GetGValue(txtClr) + GetBValue(txtClr)) / 3;
+                      COLORREF keyClr = (txtLum < 24) ? RGB(254, 254, 254) : RGB(1, 1, 1);
+                      p_draw_common->FillRect(draw_rect, keyClr);
                       p_draw_common->SetFont(&m_font);
                       p_draw_common->SetBackColor(keyClr);
                   }
@@ -572,8 +575,10 @@ void CTaskBarDlg::ApplyWindowTransparentColor()
         case RenderType::DEFAULT:
             if (is_transparent)
             {
-                // GDI fallback: color-key the actual background color so transparency works for any color (not only black)
-                COLORREF keyClr = (theApp.m_taskbar_data.back_color == 0) ? RGB(0, 0, 1) : theApp.m_taskbar_data.back_color;
+                // GDI fallback: color-key a neutral color (never back_color) so ClearType never fringes text with pink/purple/red
+                COLORREF txtClr = theApp.m_taskbar_data.text_colors.empty() ? RGB(255, 255, 255) : theApp.m_taskbar_data.text_colors.begin()->second.label;
+                int txtLum = (GetRValue(txtClr) + GetGValue(txtClr) + GetBValue(txtClr)) / 3;
+                COLORREF keyClr = (txtLum < 24) ? RGB(254, 254, 254) : RGB(1, 1, 1);
                 SetWindowLong(m_hWnd, GWL_EXSTYLE, GetWindowLong(m_hWnd, GWL_EXSTYLE) | WS_EX_LAYERED);
                 SetLayeredWindowAttributes(keyClr, 0, LWA_COLORKEY);
             }
@@ -1042,6 +1047,9 @@ void CTaskBarDlg::SetBackOpacityLive(int opacityPct, bool save_config)
     // If explicitly picking a non-zero background opacity while color-key transparency is active, turn transparency off so the color & opacity show immediately
     if (theApp.m_taskbar_data.IsTaskbarTransparent() && clamped > 0)
         theApp.m_taskbar_data.SetTaskabrTransparent(false);
+    // Automatically enable Direct2D alpha rendering when opacity < 100 so translucency works for any color
+    if (clamped < 100 && theApp.m_taskbar_data.disable_d2d)
+        theApp.m_taskbar_data.disable_d2d = false;
     theApp.m_taskbar_data.back_opacity = clamped;
 
     bool needsReopen = (!theApp.m_taskbar_data.auto_set_background_color && !theApp.m_taskbar_data.disable_d2d && clamped < 100 && !IsUsingAlphaRenderer());
@@ -1252,7 +1260,6 @@ void CTaskBarDlg::OnRButtonUp(UINT nFlags, CPoint point)
             rcTaskbar = rcTbWnd;
         HMONITOR hMon = ::MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST);
         MONITORINFO mi{ sizeof(mi) };
-        ::SetForegroundWindow(m_hWnd);
         if (hMon && ::GetMonitorInfoW(hMon, &mi))
         {
             SIZE menuSz = DarkMode::MeasurePopupMenuSize(pMenu->GetSafeHmenu(), m_hWnd);
@@ -1311,6 +1318,7 @@ void CTaskBarDlg::OnRButtonUp(UINT nFlags, CPoint point)
             pMenu->TrackPopupMenu(TPM_LEFTALIGN | TPM_BOTTOMALIGN | TPM_RIGHTBUTTON, rcTbWnd.left, rcTbWnd.top, this);
         }
     }
+    m_menu_popuped = false;
     CDialogEx::OnRButtonUp(nFlags, point1);
 }
 
@@ -1657,13 +1665,11 @@ void CTaskBarDlg::OnTimer(UINT_PTR nIDEvent)
     // TODO: Add message handler code here and/or call default
     if (nIDEvent == TASKBAR_TIMER)
     {
-        if (m_menu_popuped)     //Do not show tooltip when the context menu is open
+        if (!m_menu_popuped)
         {
-            m_tool_tips.Pop();
+            //Recalculate window width every second
+            CalculateWindowSize();
         }
-        
-        //Recalculate window width every second
-        CalculateWindowSize();
     }
 
     CDialogEx::OnTimer(nIDEvent);

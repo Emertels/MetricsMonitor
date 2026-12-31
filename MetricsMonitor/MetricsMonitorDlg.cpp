@@ -2154,7 +2154,7 @@ void CMetricsMonitorDlg::OnTimer(UINT_PTR nIDEvent)
             }
         }
 
-        if (m_timer_cnt % 2 == 1)       //Get screen region every 2 seconds
+        if (m_timer_cnt % 2 == 1 && !m_menu_popuped)       //Get screen region every 2 seconds (never disturb open popup menu)
         {
             GetScreenSize();
             CheckWindowPos();
@@ -2425,7 +2425,7 @@ void CMetricsMonitorDlg::OnTimer(UINT_PTR nIDEvent)
             }
         }
 
-        if (IsTaskbarWndValid())
+        if (IsTaskbarWndValid() && !m_tBarDlg->IsMenuPopuped())
         {
             //When the main window is hidden at startup, dpichange messages cannot be received, so check manually
             //Check screen DPI every 100ms*10, minimizing OS version checks

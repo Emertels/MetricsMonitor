@@ -197,6 +197,7 @@ public:
     void SetTooltipOpacityLive(int opacityPct, bool save_config = true);
     void SetBackOpacityLive(int opacityPct, bool save_config = true);
     bool IsUsingAlphaRenderer() const { return m_supported_render_enums.GetAutoFitEnum() != DrawCommonHelper::RenderType::DEFAULT; }
+    bool IsMenuPopuped() const { return m_menu_popuped; }
 
     bool GetCannotInsertToTaskBar() const { return m_connot_insert_to_task_bar; }
     int GetErrorCode() const { return m_error_code; }

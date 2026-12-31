@@ -129,10 +129,10 @@ void CTaskBarSettingsDlg::EnableControl()
     //On Win11, disable "Display taskbar window on left side of taskbar" when taskbar is left-aligned
     EnableDlgCtrl(IDC_TASKBAR_WND_ON_LEFT_CHECK, !theApp.IsWindows11Taskbar() || CWindowsSettingHelper::IsTaskbarCenterAlign());
     EnableDlgCtrl(IDC_ENABLE_COLOR_EMOJI_CHECK, !m_data.disable_d2d);
-    bool bgOpacityEnabled = (!m_data.IsTaskbarTransparent() && !m_data.auto_set_background_color && !m_data.disable_d2d);
-    if (m_lbl_tb_bg_opacity.GetSafeHwnd()) m_lbl_tb_bg_opacity.EnableWindow(bgOpacityEnabled);
-    if (m_slider_tb_bg_opacity.GetSafeHwnd()) m_slider_tb_bg_opacity.EnableWindow(bgOpacityEnabled);
-    if (m_lbl_tb_bg_opacity_val.GetSafeHwnd()) m_lbl_tb_bg_opacity_val.EnableWindow(bgOpacityEnabled);
+    // Keep background opacity slider always enabled (sharp label, draggable even while Transparent or GDI is active)
+    if (m_lbl_tb_bg_opacity.GetSafeHwnd()) m_lbl_tb_bg_opacity.EnableWindow(TRUE);
+    if (m_slider_tb_bg_opacity.GetSafeHwnd()) m_slider_tb_bg_opacity.EnableWindow(TRUE);
+    if (m_lbl_tb_bg_opacity_val.GetSafeHwnd()) m_lbl_tb_bg_opacity_val.EnableWindow(TRUE);
     EnableDlgCtrl(IDC_WIN11_SETTINGS_BUTTON, theApp.IsWindows11Taskbar());
 }
 
@@ -1668,6 +1668,8 @@ void CTaskBarSettingsDlg::SyncTooltipOpacityLive()
     }
     int bgPct = (std::max)(0, (std::min)(100, theApp.m_taskbar_data.back_opacity));
     m_data.back_opacity = bgPct;
+    m_data.disable_d2d = theApp.m_taskbar_data.disable_d2d;
+    CheckRadioButton(IDC_GDI_RADIO, IDC_D2D_RADIO, m_data.disable_d2d ? IDC_GDI_RADIO : IDC_D2D_RADIO);
     m_data.transparent_color = theApp.m_taskbar_data.transparent_color;
     m_background_transparent_chk.SetCheck(m_data.IsTaskbarTransparent());
     if (m_slider_tb_bg_opacity.GetSafeHwnd() && m_lbl_tb_bg_opacity_val.GetSafeHwnd())
@@ -1706,6 +1708,20 @@ void CTaskBarSettingsDlg::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScroll
         wchar_t b[16]{};
         swprintf_s(b, L"%d%%", bgPct);
         m_lbl_tb_bg_opacity_val.SetWindowTextW(b);
+        // Auto-turn off Transparent (for >0%) and auto-enable Direct2D (for <100%) so the slider always works visibly for any color
+        if (m_data.IsTaskbarTransparent() && bgPct > 0)
+        {
+            m_data.SetTaskabrTransparent(false);
+            theApp.m_taskbar_data.SetTaskabrTransparent(false);
+            m_background_transparent_chk.SetCheck(BST_UNCHECKED);
+        }
+        if (bgPct < 100 && m_data.disable_d2d)
+        {
+            m_data.disable_d2d = false;
+            theApp.m_taskbar_data.disable_d2d = false;
+            CheckRadioButton(IDC_GDI_RADIO, IDC_D2D_RADIO, IDC_D2D_RADIO);
+            EnableDlgCtrl(IDC_ENABLE_COLOR_EMOJI_CHECK, TRUE);
+        }
         theApp.m_taskbar_data.back_opacity = bgPct;
         m_data.back_opacity = bgPct;
         if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
