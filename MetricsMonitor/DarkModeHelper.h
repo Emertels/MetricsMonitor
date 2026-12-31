@@ -2871,6 +2871,9 @@ namespace DarkMode
             if (hTip == nullptr || !::IsWindow(hTip))
                 return;
             int clamped = (std::max)(10, (std::min)(100, opacityPct));
+            LONG_PTR tipStyle = ::GetWindowLongPtrW(hTip, GWL_STYLE);
+            if ((tipStyle & (TTS_NOFADE | TTS_NOANIMATE)) != (TTS_NOFADE | TTS_NOANIMATE))
+                ::SetWindowLongPtrW(hTip, GWL_STYLE, tipStyle | TTS_NOFADE | TTS_NOANIMATE);
             LONG_PTR exStyle = ::GetWindowLongPtrW(hTip, GWL_EXSTYLE);
             if (clamped >= 100)
             {
@@ -2878,15 +2881,22 @@ namespace DarkMode
                 {
                     ::SetLayeredWindowAttributes(hTip, 0, 255, LWA_ALPHA);
                     ::SetWindowLongPtrW(hTip, GWL_EXSTYLE, exStyle & ~WS_EX_LAYERED);
+                    ::SetWindowPos(hTip, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
                 }
                 return;
             }
+            bool toggledLayered = false;
             if (!(exStyle & WS_EX_LAYERED))
+            {
                 ::SetWindowLongPtrW(hTip, GWL_EXSTYLE, exStyle | WS_EX_LAYERED);
+                ::SetWindowPos(hTip, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+                toggledLayered = true;
+            }
             BYTE target = static_cast<BYTE>(std::lround(static_cast<double>(clamped) * 255.0 / 100.0));
             BYTE curAlpha = 255;
             DWORD curFlags = 0;
-            if (!::GetLayeredWindowAttributes(hTip, nullptr, &curAlpha, &curFlags)
+            if (toggledLayered
+                || !::GetLayeredWindowAttributes(hTip, nullptr, &curAlpha, &curFlags)
                 || !(curFlags & LWA_ALPHA)
                 || curAlpha != target)
             {

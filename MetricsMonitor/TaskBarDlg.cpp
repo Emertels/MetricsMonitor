@@ -18,8 +18,8 @@
 
 namespace
 {
-    constexpr UINT ID_TB_TIP_OPACITY_BASE = 0x7750; // 11 steps: 10, 20, ..., 90, 95, 100
-    constexpr int kTbTipOpacitySteps[11] = { 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100 };
+    constexpr UINT ID_TB_TIP_OPACITY_BASE = 0x7750; // 10 steps: 10, 20, ..., 90, 100
+    constexpr int kTbTipOpacitySteps[10] = { 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
     constexpr UINT ID_TB_BACK_OPACITY_BASE = 0x7760; // 11 steps: 0, 10, ..., 100
     constexpr int kTbBackOpacitySteps[11] = { 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
 }
@@ -1453,7 +1453,7 @@ void CTaskBarDlg::OnInitMenu(CMenu* pMenu)
                             hBgOpSub = hSub;
                             break;
                         }
-                        if (scid == (ID_TB_TIP_OPACITY_BASE + 10))
+                        if (scid == (ID_TB_TIP_OPACITY_BASE + 9))
                         {
                             tipOpPos = idx;
                             hTipOpSub = hSub;
@@ -1531,7 +1531,7 @@ void CTaskBarDlg::OnInitMenu(CMenu* pMenu)
                 while (::GetMenuItemCount(hTipOpSub) > 0)
                     ::DeleteMenu(hTipOpSub, 0, MF_BYPOSITION);
                 UINT checkedId = 0;
-                for (int i = 10; i >= 0; --i)
+                for (int i = 9; i >= 0; --i)
                 {
                     UINT stepId = ID_TB_TIP_OPACITY_BASE + static_cast<UINT>(i);
                     wchar_t label[16]{};
@@ -1541,8 +1541,8 @@ void CTaskBarDlg::OnInitMenu(CMenu* pMenu)
                         checkedId = stepId;
                 }
                 if (checkedId != 0)
-                    ::CheckMenuRadioItem(hTipOpSub, ID_TB_TIP_OPACITY_BASE, ID_TB_TIP_OPACITY_BASE + 10, checkedId, MF_BYCOMMAND);
-                CMenuIcon::ApplyBlueRadioMarks(hTipOpSub, ID_TB_TIP_OPACITY_BASE, ID_TB_TIP_OPACITY_BASE + 10, false);
+                    ::CheckMenuRadioItem(hTipOpSub, ID_TB_TIP_OPACITY_BASE, ID_TB_TIP_OPACITY_BASE + 9, checkedId, MF_BYCOMMAND);
+                CMenuIcon::ApplyBlueRadioMarks(hTipOpSub, ID_TB_TIP_OPACITY_BASE, ID_TB_TIP_OPACITY_BASE + 9, false);
             }
         }
     }
@@ -1679,7 +1679,7 @@ BOOL CTaskBarDlg::OnCommand(WPARAM wParam, LPARAM lParam)
 {
     // TODO: Add specialized code here and/or call the base class
     UINT uMsg = LOWORD(wParam);
-    if (uMsg >= ID_TB_TIP_OPACITY_BASE && uMsg <= ID_TB_TIP_OPACITY_BASE + 10)
+    if (uMsg >= ID_TB_TIP_OPACITY_BASE && uMsg <= ID_TB_TIP_OPACITY_BASE + 9)
     {
         SetTooltipOpacityLive(kTbTipOpacitySteps[uMsg - ID_TB_TIP_OPACITY_BASE]);
         return TRUE;

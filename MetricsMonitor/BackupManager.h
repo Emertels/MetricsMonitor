@@ -934,9 +934,9 @@ namespace BackupManager
         if (theApp.m_cfg_data.m_transparency < 10 || theApp.m_cfg_data.m_transparency > 100)
             theApp.m_cfg_data.m_transparency = 80;
         if (theApp.m_cfg_data.m_widget_tooltip_opacity < 10 || theApp.m_cfg_data.m_widget_tooltip_opacity > 100)
-            theApp.m_cfg_data.m_widget_tooltip_opacity = 95;
+            theApp.m_cfg_data.m_widget_tooltip_opacity = 90;
         if (theApp.m_taskbar_data.tooltip_opacity < 10 || theApp.m_taskbar_data.tooltip_opacity > 100)
-            theApp.m_taskbar_data.tooltip_opacity = 95;
+            theApp.m_taskbar_data.tooltip_opacity = 90;
         if (theApp.m_taskbar_data.back_opacity < 0 || theApp.m_taskbar_data.back_opacity > 100)
             theApp.m_taskbar_data.back_opacity = 100;
         // Taskbar dark-only mode: never reactivate removed light-theme or taskbar-color auto-adapt flags

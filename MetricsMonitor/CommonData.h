@@ -187,7 +187,7 @@ struct LanguageInfo
 struct MainConfigData
 {
     int m_transparency{ 80 };           //Window transparency
-    int m_widget_tooltip_opacity{ 95 }; // Independent Desktop Widget hover tooltip opacity (10..100)
+    int m_widget_tooltip_opacity{ 90 }; // Independent Desktop Widget hover tooltip opacity (10..100)
     bool m_show_more_info{ true };      //Show more info (default: full widget including temperatures)
     bool m_show_task_bar_wnd{ true };   //Show taskbar window by default
     bool m_hide_main_window;            //Hide main window
@@ -259,7 +259,7 @@ struct PublicSettingData
     bool speed_short_mode{ false };     //Compact network speed display mode (fewer decimal places, omit "B" in unit)
     bool separate_value_unit_with_space{ true };    //Separate network speed value and unit with a space
     bool show_tool_tip{ true };         //Show tooltip
-    int tooltip_opacity{ 95 };          // Independent Taskbar hover tooltip opacity (10..100)
+    int tooltip_opacity{ 90 };          // Independent Taskbar hover tooltip opacity (10..100)
     int back_opacity{ 100 };            // Taskbar background color opacity (0..100, default 100% solid)
     MemoryDisplay memory_display{ MemoryDisplay::USAGE_PERCENTAGE };    //Memory display mode
 

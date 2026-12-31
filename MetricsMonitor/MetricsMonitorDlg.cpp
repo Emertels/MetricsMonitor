@@ -35,8 +35,8 @@ namespace
 {
     constexpr UINT ID_TOGGLE_COMPACT_TEXT = 0x7710;
     constexpr UINT ID_OPACITY_STEP_BASE = 0x7720; // 0x7720 = 10%, ..., 0x7729 = 100%
-    constexpr UINT ID_WIDGET_TIP_OPACITY_BASE = 0x7730; // 11 steps: 10, 20, ..., 90, 95, 100
-    constexpr int kTipOpacitySteps[11] = { 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100 };
+    constexpr UINT ID_WIDGET_TIP_OPACITY_BASE = 0x7730; // 10 steps: 10, 20, ..., 90, 100
+    constexpr int kTipOpacitySteps[10] = { 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
     constexpr UINT ID_OPEN_TASKBAR_TEXT_SETTINGS = 0x7712;
     constexpr UINT ID_OPEN_MAIN_TEXT_SETTINGS = 0x7713;
     constexpr UINT ID_OPEN_TASKBAR_COLOR_SETTINGS = 0x7714;
@@ -2724,7 +2724,7 @@ BOOL CMetricsMonitorDlg::OnCommand(WPARAM wParam, LPARAM lParam)
         SetOpacityLive(pct);
         return TRUE;
     }
-    if (uMsg >= ID_WIDGET_TIP_OPACITY_BASE && uMsg <= ID_WIDGET_TIP_OPACITY_BASE + 10)
+    if (uMsg >= ID_WIDGET_TIP_OPACITY_BASE && uMsg <= ID_WIDGET_TIP_OPACITY_BASE + 9)
     {
         SetWidgetTooltipOpacityLive(kTipOpacitySteps[uMsg - ID_WIDGET_TIP_OPACITY_BASE]);
         return TRUE;
@@ -2981,7 +2981,7 @@ void CMetricsMonitorDlg::OnInitMenu(CMenu* pMenu)
                     UINT scid = ::GetMenuItemID(hSub, j);
                     if (scid == ID_TRANSPARENCY_100 || scid == (ID_OPACITY_STEP_BASE + 9))
                         opacityPos = idx;
-                    else if (scid == (ID_WIDGET_TIP_OPACITY_BASE + 10))
+                    else if (scid == (ID_WIDGET_TIP_OPACITY_BASE + 9))
                     {
                         tipOpPos = idx;
                         hTipOpSub = hSub;
@@ -3013,7 +3013,7 @@ void CMetricsMonitorDlg::OnInitMenu(CMenu* pMenu)
                 while (::GetMenuItemCount(hTipOpSub) > 0)
                     ::DeleteMenu(hTipOpSub, 0, MF_BYPOSITION);
                 UINT checkedId = 0;
-                for (int i = 10; i >= 0; --i)
+                for (int i = 9; i >= 0; --i)
                 {
                     UINT stepId = ID_WIDGET_TIP_OPACITY_BASE + static_cast<UINT>(i);
                     wchar_t label[16]{};
@@ -3023,8 +3023,8 @@ void CMetricsMonitorDlg::OnInitMenu(CMenu* pMenu)
                         checkedId = stepId;
                 }
                 if (checkedId != 0)
-                    ::CheckMenuRadioItem(hTipOpSub, ID_WIDGET_TIP_OPACITY_BASE, ID_WIDGET_TIP_OPACITY_BASE + 10, checkedId, MF_BYCOMMAND);
-                CMenuIcon::ApplyBlueRadioMarks(hTipOpSub, ID_WIDGET_TIP_OPACITY_BASE, ID_WIDGET_TIP_OPACITY_BASE + 10, false);
+                    ::CheckMenuRadioItem(hTipOpSub, ID_WIDGET_TIP_OPACITY_BASE, ID_WIDGET_TIP_OPACITY_BASE + 9, checkedId, MF_BYCOMMAND);
+                CMenuIcon::ApplyBlueRadioMarks(hTipOpSub, ID_WIDGET_TIP_OPACITY_BASE, ID_WIDGET_TIP_OPACITY_BASE + 9, false);
             }
         }
     }
