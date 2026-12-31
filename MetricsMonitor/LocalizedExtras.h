@@ -4093,123 +4093,123 @@ namespace LocalizedExtras
     {
         const std::wstring bcp = CurrentBcp47();
         if (bcp == L"pt-BR") return {
-            L"Opacidade ao passar o mouse (Widget):",
+            L"Opacidade das sobreposições (Widget):",
             L"Ajusta a opacidade (10% a 100%) das informações sobrepostas exibidas ao passar o mouse sobre o widget (independente da barra de tarefas).",
-            L"Opacidade ao passar o mouse (Barra de tarefas):",
+            L"Opacidade das sobreposições (Barra de tarefas):",
             L"Ajusta a opacidade (10% a 100%) das informações sobrepostas exibidas ao passar o mouse sobre as métricas da barra de tarefas (independente do widget)."
         };
         if (bcp == L"pt-PT") return {
-            L"Opacidade ao passar o rato (Widget):",
+            L"Opacidade das sobreposições (Widget):",
             L"Ajusta a opacidade (10% a 100%) das informações sobrepostas ao passar o rato sobre o widget (independente da barra de tarefas).",
-            L"Opacidade ao passar o rato (Barra de tarefas):",
+            L"Opacidade das sobreposições (Barra de tarefas):",
             L"Ajusta a opacidade (10% a 100%) das informações sobrepostas ao passar o rato sobre a barra de tarefas (independente do widget)."
         };
         if (bcp.rfind(L"es", 0) == 0) return {
-            L"Opacidad al pasar el cursor (Widget):",
+            L"Opacidad de las superposiciones (Widget):",
             L"Ajusta la opacidad (10% a 100%) de la información emergente al pasar el cursor sobre el widget (independiente de la barra de tareas).",
-            L"Opacidad al pasar el cursor (Barra de tareas):",
+            L"Opacidad de las superposiciones (Barra de tareas):",
             L"Ajusta la opacidad (10% a 100%) de la información emergente al pasar el cursor sobre la barra de tareas (independiente del widget)."
         };
         if (bcp.rfind(L"fr", 0) == 0) return {
-            L"Opacité au survol (Widget) :",
+            L"Opacité des superpositions (Widget) :",
             L"Règle l'opacité (10% à 100%) de l'infobulle affichée au survol du widget (indépendant de la barre des tâches).",
-            L"Opacité au survol (Barre des tâches) :",
+            L"Opacité des superpositions (Barre des tâches) :",
             L"Règle l'opacité (10% à 100%) de l'infobulle affichée au survol de la barre des tâches (indépendant du widget)."
         };
         if (bcp.rfind(L"de", 0) == 0) return {
-            L"Hover-Deckkraft (Widget):",
+            L"Deckkraft der Einblendungen (Widget):",
             L"Stellt die Deckkraft (10% bis 100%) der eingeblendeten Infos beim Überfahren des Widgets ein (unabhängig von der Taskleiste).",
-            L"Hover-Deckkraft (Taskleiste):",
+            L"Deckkraft der Einblendungen (Taskleiste):",
             L"Stellt die Deckkraft (10% bis 100%) der eingeblendeten Infos beim Überfahren der Taskleiste ein (unabhängig vom Widget)."
         };
         if (bcp.rfind(L"it", 0) == 0) return {
-            L"Opacità al passaggio del mouse (Widget):",
+            L"Opacità delle sovrapposizioni (Widget):",
             L"Regola l'opacità (10%–100%) delle informazioni in sovrimpressione sul widget (indipendente dalla barra).",
-            L"Opacità al passaggio del mouse (Barra delle applicazioni):",
+            L"Opacità delle sovrapposizioni (Barra delle applicazioni):",
             L"Regola l'opacità (10%–100%) delle informazioni in sovrimpressione sulla barra delle applicazioni (indipendente dal widget)."
         };
         if (bcp.rfind(L"nl", 0) == 0) return {
-            L"Zweefdekking (Widget):",
+            L"Dekking van overlays (Widget):",
             L"Past de dekking (10%–100%) aan van de tooltip boven de widget (onafhankelijk van de taakbalk).",
-            L"Zweefdekking (Taakbalk):",
+            L"Dekking van overlays (Taakbalk):",
             L"Past de dekking (10%–100%) aan van de tooltip boven de taakbalk (onafhankelijk van de widget)."
         };
         if (bcp.rfind(L"ru", 0) == 0) return {
-            L"Непрозрачность при наведении (Виджет):",
+            L"Непрозрачность наложений (Виджет):",
             L"Настраивает непрозрачность (10%–100%) всплывающей подсказки виджета (независимо от панели задач).",
-            L"Непрозрачность при наведении (Панель задач):",
+            L"Непрозрачность наложений (Панель задач):",
             L"Настраивает непрозрачность (10%–100%) всплывающей подсказки панели задач (независимо от виджета)."
         };
         if (bcp.rfind(L"uk", 0) == 0) return {
-            L"Непрозорість при наведенні (Віджет):",
+            L"Непрозорість накладень (Віджет):",
             L"Налаштовує непрозорість (10%–100%) спливаючої підказки віджета (незалежно від панелі завдань).",
-            L"Непрозорість при наведенні (Панель завдань):",
+            L"Непрозорість накладень (Панель завдань):",
             L"Налаштовує непрозорість (10%–100%) спливаючої підказки панелі завдань (незалежно від віджета)."
         };
         if (bcp.rfind(L"pl", 0) == 0) return {
-            L"Krycie po najechaniu (Widżet):",
+            L"Krycie nakładek (Widżet):",
             L"Reguluje krycie (10%–100%) podpowiedzi po najechaniu na widżet (niezależnie od paska zadań).",
-            L"Krycie po najechaniu (Pasek zadań):",
+            L"Krycie nakładek (Pasek zadań):",
             L"Reguluje krycie (10%–100%) podpowiedzi po najechaniu na pasek zadań (niezależnie od widżetu)."
         };
         if (bcp.rfind(L"tr", 0) == 0) return {
-            L"Üzerine gelince opaklık (Widget):",
+            L"Kaplama opaklığı (Widget):",
             L"Widget üzerine gelindiğinde açılan bilgi panelinin opaklığını ayarlar (%10–%100, görev çubuğundan bağımsız).",
-            L"Üzerine gelince opaklık (Görev çubuğu):",
+            L"Kaplama opaklığı (Görev çubuğu):",
             L"Görev çubuğu üzerine gelindiğinde açılan bilgi panelinin opaklığını ayarlar (%10–%100, widget'tan bağımsız)."
         };
         if (bcp.rfind(L"hu", 0) == 0) return {
-            L"Átlátszóság rámutatáskor (Widget):",
+            L"Átfedések átlátszósága (Widget):",
             L"A widget fölé húzva megjelenő súgó átlátszóságát állítja (10%–100%, független a tálcától).",
-            L"Átlátszóság rámutatáskor (Tálca):",
+            L"Átfedések átlátszósága (Tálca):",
             L"A tálca fölé húzva megjelenő súgó átlátszóságát állítja (10%–100%, független a widgettől)."
         };
         if (bcp.rfind(L"sl", 0) == 0) return {
-            L"Prosojnost ob lebdenju (Gradnik):",
+            L"Prosojnost prekrivanj (Gradnik):",
             L"Prilagodi prosojnost (10%–100%) oblačka nad gradnikom (neodvisno od opravilne vrstice).",
-            L"Prosojnost ob lebdenju (Opravilna vrstica):",
+            L"Prosojnost prekrivanj (Opravilna vrstica):",
             L"Prilagodi prosojnost (10%–100%) oblačka nad opravilno vrstico (neodvisno od gradnika)."
         };
         if (bcp.rfind(L"he", 0) == 0) return {
-            L"שקיפות בריחוף (ווידג'ט):",
+            L"שקיפות השכבות (ווידג'ט):",
             L"מכוונן את השקיפות (10%–100%) של חלונית הריחוף בווידג'ט (ללא תלות בשורת המשימות).",
-            L"שקיפות בריחוף (שורת המשימות):",
+            L"שקיפות השכבות (שורת המשימות):",
             L"מכוונן את השקיפות (10%–100%) של חלונית הריחוף בשורת המשימות (ללא תלות בווידג'ט)."
         };
         if (bcp.rfind(L"vi", 0) == 0) return {
-            L"Độ mờ khi di chuột (Widget):",
+            L"Độ mờ lớp phủ (Widget):",
             L"Chỉnh độ mờ (10%–100%) của bảng thông tin khi di chuột qua widget (độc lập với thanh tác vụ).",
-            L"Độ mờ khi di chuột (Thanh tác vụ):",
+            L"Độ mờ lớp phủ (Thanh tác vụ):",
             L"Chỉnh độ mờ (10%–100%) của bảng thông tin khi di chuột qua thanh tác vụ (độc lập với widget)."
         };
         if (bcp.rfind(L"ja", 0) == 0) return {
-            L"ホバー時の不透明度 (ウィジェット):",
+            L"オーバーレイの不透明度 (ウィジェット):",
             L"ウィジェット上にマウスを合わせた際の情報パネルの不透明度（10%–100%、タスクバーと独立）。",
-            L"ホバー時の不透明度 (タスクバー):",
+            L"オーバーレイの不透明度 (タスクバー):",
             L"タスクバー上にマウスを合わせた際の情報パネルの不透明度（10%–100%、ウィジェットと独立）。"
         };
         if (bcp.rfind(L"ko", 0) == 0) return {
-            L"마우스 오버 투명도 (위젯):",
+            L"오버레이 투명도 (위젯):",
             L"위젯 위에 마우스를 올렸을 때 표시되는 정보 패널 투명도를 조절합니다(10%–100%, 작업 표시줄과 독립).",
-            L"마우스 오버 투명도 (작업 표시줄):",
+            L"오버레이 투명도 (작업 표시줄):",
             L"작업 표시줄 위에 마우스를 올렸을 때 표시되는 정보 패널 투명도를 조절합니다(10%–100%, 위젯과 독립)."
         };
         if (bcp == L"zh-CN") return {
-            L"悬停不透明度 (小组件):",
+            L"浮层不透明度 (小组件):",
             L"调整鼠标悬停在小组件上时浮窗信息的不透明度（10%–100%，与任务栏独立）。",
-            L"悬停不透明度 (任务栏):",
+            L"浮层不透明度 (任务栏):",
             L"调整鼠标悬停在任务栏上时浮窗信息的不透明度（10%–100%，与小组件独立）。"
         };
         if (bcp == L"zh-TW") return {
-            L"懸停不透明度 (小工具):",
+            L"浮層不透明度 (小工具):",
             L"調整滑鼠懸停在小工具上時浮窗資訊的不透明度（10%–100%，與工作列獨立）。",
-            L"懸停不透明度 (工作列):",
+            L"浮層不透明度 (工作列):",
             L"調整滑鼠懸停在工作列上時浮窗資訊的不透明度（10%–100%，與小工具獨立）。"
         };
         return {
-            L"Hover opacity (Widget):",
+            L"Overlay opacity (Widget):",
             L"Adjust opacity (10% to 100%) of the overlay tooltip shown when hovering over the widget (independent from the taskbar).",
-            L"Hover opacity (Taskbar):",
+            L"Overlay opacity (Taskbar):",
             L"Adjust opacity (10% to 100%) of the overlay tooltip shown when hovering over the taskbar metrics (independent from the widget)."
         };
     }
@@ -4220,6 +4220,10 @@ namespace LocalizedExtras
         std::wstring s = is_desktop ? tx.lbl_widget : tx.lbl_taskbar;
         while (!s.empty() && (s.back() == L':' || s.back() == L'\xFF1A' || s.back() == L' '))
             s.pop_back();
+        // Keep right-click menu labels concise by stripping the trailing "(Widget)" / "(Taskbar)" scope suffix
+        size_t pPos = s.rfind(L" (");
+        if (pPos != std::wstring::npos && s.back() == L')')
+            s.erase(pPos);
         return s;
     }
 
