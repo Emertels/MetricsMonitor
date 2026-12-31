@@ -1148,14 +1148,16 @@ void CHistoryTrafficListDlg::LayoutToolbar()
     const int topY = m_toolbar_base_top;
 
     const int wGrpA = wTypeLbl + gap + needTypeCmb;
-    const int wGrpB = hasSort ? (wSortLbl + gap + needSortCmb + (hasDir ? (gap + dirBtnW) : 0)) : 0;
+    const int wGrpB = hasSort ? (wSortLbl + gap + needSortCmb) : 0;
     const int wGrpC = wScaleLbl + gap + needScaleCmb;
-    const int singleRowNeed = wGrpA + groupGap + (hasSort ? (wGrpB + groupGap) : 0) + wGrpC;
-    const bool wrapTwoRows = hasSort && (singleRowNeed > listW);
+    const int wDir  = hasDir ? dirBtnW : 0;
+    const int singleRowNeed = wGrpA + groupGap + (hasSort ? (wGrpB + groupGap) : 0) + wGrpC + (hasDir ? (groupGap + wDir) : 0);
+    const bool wrapTwoRows = (hasSort || hasDir) && (singleRowNeed > listW);
     m_toolbar_wrapped = wrapTwoRows;
 
     if (!wrapTwoRows)
     {
+        // Order: View type -> Sort by -> Chart scale -> [↓ Recente / ↑ Antiga] (always last on the right)
         int x = listL;
         ::SetWindowPos(hTypeLbl, nullptr, x, topY + lblOffY, wTypeLbl, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
         x += wTypeLbl + gap;
@@ -1167,57 +1169,68 @@ void CHistoryTrafficListDlg::LayoutToolbar()
             m_sort_by_label.SetWindowPos(nullptr, x, topY + lblOffY, wSortLbl, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
             x += wSortLbl + gap;
             m_sort_by_combo.SetWindowPos(nullptr, x, topY, needSortCmb, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
-            x += needSortCmb;
-            if (hasDir)
-            {
-                x += gap;
-                m_sort_dir_btn.SetWindowPos(nullptr, x, topY, dirBtnW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
-                x += dirBtnW;
-            }
-            x += groupGap;
+            x += needSortCmb + groupGap;
         }
 
         ::SetWindowPos(hScaleLbl, nullptr, x, topY + lblOffY, wScaleLbl, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
         x += wScaleLbl + gap;
-        int scaleW = (std::max)(S(80), (std::min)(needScaleCmb, listR - x));
+        int maxScale = hasDir ? (listR - x - groupGap - wDir) : (listR - x);
+        int scaleW = (std::max)(S(80), (std::min)(needScaleCmb, maxScale));
         m_view_scale_combo.SetWindowPos(nullptr, x, topY, scaleW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+        x += scaleW;
+
+        if (hasDir)
+        {
+            x += groupGap;
+            m_sort_dir_btn.SetWindowPos(nullptr, x, topY, wDir, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+        }
     }
     else
     {
-        // Row 1: View type + Chart scale (both stay intact with crisp borders even when compacted)
+        // Row 1: View type + Sort by
         int typeW = needTypeCmb;
-        int scaleW = needScaleCmb;
-        const int r1Fixed = wTypeLbl + gap + groupGap + wScaleLbl + gap;
-        const int r1Avail = (std::max)(S(120), listW - r1Fixed);
-        if (typeW + scaleW > r1Avail)
+        int sortW = needSortCmb;
+        if (hasSort)
         {
-            double factor = static_cast<double>(r1Avail) / static_cast<double>(typeW + scaleW);
-            typeW = (std::max)(S(54), static_cast<int>(std::floor(needTypeCmb * factor)));
-            scaleW = (std::max)(S(66), r1Avail - typeW);
+            const int r1Fixed = wTypeLbl + gap + groupGap + wSortLbl + gap;
+            const int r1Avail = (std::max)(S(120), listW - r1Fixed);
+            if (typeW + sortW > r1Avail)
+            {
+                double factor = static_cast<double>(r1Avail) / static_cast<double>(typeW + sortW);
+                typeW = (std::max)(S(54), static_cast<int>(std::floor(needTypeCmb * factor)));
+                sortW = (std::max)(S(60), r1Avail - typeW);
+            }
+        }
+        else
+        {
+            typeW = (std::max)(S(54), (std::min)(typeW, listW - wTypeLbl - gap));
         }
         int x1 = listL;
         ::SetWindowPos(hTypeLbl, nullptr, x1, topY + lblOffY, wTypeLbl, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
         x1 += wTypeLbl + gap;
         m_view_type_combo.SetWindowPos(nullptr, x1, topY, typeW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
         x1 += typeW + groupGap;
-        ::SetWindowPos(hScaleLbl, nullptr, x1, topY + lblOffY, wScaleLbl, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
-        x1 += wScaleLbl + gap;
-        scaleW = (std::max)(S(60), (std::min)(scaleW, listR - x1));
-        m_view_scale_combo.SetWindowPos(nullptr, x1, topY, scaleW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+        if (hasSort)
+        {
+            m_sort_by_label.SetWindowPos(nullptr, x1, topY + lblOffY, wSortLbl, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
+            x1 += wSortLbl + gap;
+            sortW = (std::max)(S(56), (std::min)(sortW, listR - x1));
+            m_sort_by_combo.SetWindowPos(nullptr, x1, topY, sortW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+        }
 
-        // Row 2: Sort by + direction button
+        // Row 2: Chart scale -> [↓ Recente / ↑ Antiga] (always last on the right)
         int y2 = topY + rowH + S(6);
-        int sortFixed = wSortLbl + gap + (hasDir ? (gap + dirBtnW) : 0);
-        int sortW = (std::max)(S(64), (std::min)(needSortCmb, listW - sortFixed));
+        int r2Fixed = wScaleLbl + gap + (hasDir ? (groupGap + wDir) : 0);
+        int scaleW = (std::max)(S(66), (std::min)(needScaleCmb, listW - r2Fixed));
         int x2 = listL;
-        m_sort_by_label.SetWindowPos(nullptr, x2, y2 + lblOffY, wSortLbl, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
-        x2 += wSortLbl + gap;
-        m_sort_by_combo.SetWindowPos(nullptr, x2, y2, sortW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
-        x2 += sortW;
+        ::SetWindowPos(hScaleLbl, nullptr, x2, y2 + lblOffY, wScaleLbl, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
+        x2 += wScaleLbl + gap;
+        m_view_scale_combo.SetWindowPos(nullptr, x2, y2, scaleW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+        x2 += scaleW;
         if (hasDir)
         {
-            x2 += gap;
-            int dW = (std::max)(S(56), (std::min)(dirBtnW, listR - x2));
+            x2 += groupGap;
+            int dW = (std::max)(S(56), (std::min)(wDir, listR - x2));
             m_sort_dir_btn.SetWindowPos(nullptr, x2, y2, dW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
         }
     }
