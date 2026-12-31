@@ -356,6 +356,9 @@ void CMetricsMonitorApp::LoadConfig()
     if (m_cfg_data.m_history_sort_col < 0 || m_cfg_data.m_history_sort_col > 3)
         m_cfg_data.m_history_sort_col = 0;
     m_cfg_data.m_history_sort_asc = ini.GetBool(_T("histroy_traffic"), _T("sort_asc"), m_cfg_data.m_history_oldest_first);
+    m_cfg_data.m_history_hidden_cols = ini.GetInt(_T("histroy_traffic"), _T("hidden_columns"), 0) & 0x1F;
+    if (m_cfg_data.m_history_hidden_cols == 0x1F)
+        m_cfg_data.m_history_hidden_cols = 0;
     m_cfg_data.m_view_type = static_cast<HistoryTrafficViewType>(ini.GetInt(_T("histroy_traffic"), _T("view_type"), static_cast<int>(HistoryTrafficViewType::HV_DAY)));
 
     m_notify_interval = ini.GetInt(_T("other"), _T("notify_interval"), 60);
@@ -547,6 +550,7 @@ void CMetricsMonitorApp::SaveConfig()
     ini.WriteBool(L"histroy_traffic", L"oldest_first", m_cfg_data.m_history_oldest_first);
     ini.WriteInt(L"histroy_traffic", L"sort_col", m_cfg_data.m_history_sort_col);
     ini.WriteBool(L"histroy_traffic", L"sort_asc", m_cfg_data.m_history_sort_asc);
+    ini.WriteInt(L"histroy_traffic", L"hidden_columns", m_cfg_data.m_history_hidden_cols & 0x1F);
     ini.WriteInt(L"histroy_traffic", L"view_type", static_cast<int>(m_cfg_data.m_view_type));
 
     ini.WriteBool(_T("other"), _T("no_multistart_warning"), m_no_multistart_warning);

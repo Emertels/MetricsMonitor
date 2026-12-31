@@ -240,6 +240,7 @@ struct MainConfigData
     bool m_history_oldest_first{ false };   //Default false = newest first in Traffic History list
     int m_history_sort_col{ 0 };            //0=Date, 1=Upload, 2=Download, 3=Total Traffic
     bool m_history_sort_asc{ false };       //false=descending (largest/newest first), true=ascending
+    int m_history_hidden_cols{ 0 };         //Bitmask: bit0=Date, bit1=Upload, bit2=Download, bit3=Total, bit4=Chart
     StringSet plugin_disabled;      //Disabled plugins
 
 };

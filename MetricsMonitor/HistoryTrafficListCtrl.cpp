@@ -51,7 +51,8 @@ void CHistoryTrafficListCtrl::OnNMCustomdraw(NMHDR *pNMHDR, LRESULT *pResult)
 			*pResult = CDRF_NOTIFYPOSTPAINT;
 			break;
 		case CDDS_ITEMPOSTPAINT:
-			if (nmcd.dwItemSpec >= 0 && nmcd.dwItemSpec < m_item_rage_data.size())
+			if ((m_hidden_col_mask & (1 << m_draw_item_range_row)) == 0
+				&& nmcd.dwItemSpec >= 0 && nmcd.dwItemSpec < m_item_rage_data.size())
 			{
 				double range = m_item_rage_data[nmcd.dwItemSpec].data_value;
 				CDC* pDC = CDC::FromHandle(nmcd.hdc);

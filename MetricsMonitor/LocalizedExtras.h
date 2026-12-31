@@ -4715,4 +4715,96 @@ namespace LocalizedExtras
             L"\u2022 Tip: Right-click any row (or press Enter / Ctrl+C / Delete) for details, copy, or delete; the Chart column is not sortable."
         };
     }
+
+    struct HistoryColumnTexts
+    {
+        const wchar_t* btn_columns;
+        const wchar_t* menu_show_all;
+        const wchar_t* tip_columns;
+    };
+
+    inline HistoryColumnTexts GetHistoryColumnTexts()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR") return {
+            L"Colunas \u25BE", L"Mostrar todas as colunas",
+            L"Escolha quais colunas exibir ou ocultar no Hist\u00F3rico de Tr\u00E1fego (ao menos uma permanece vis\u00EDvel)."
+        };
+        if (bcp == L"pt-PT") return {
+            L"Colunas \u25BE", L"Mostrar todas as colunas",
+            L"Escolha quais colunas mostrar ou ocultar no Hist\u00F3rico de Tr\u00E1fego (pelo menos uma fica vis\u00EDvel)."
+        };
+        if (bcp.rfind(L"es", 0) == 0) return {
+            L"Columnas \u25BE", L"Mostrar todas las columnas",
+            L"Elige qu\u00E9 columnas mostrar u ocultar en el Historial de Tr\u00E1fico (al menos una sigue visible)."
+        };
+        if (bcp.rfind(L"fr", 0) == 0) return {
+            L"Colonnes \u25BE", L"Afficher toutes les colonnes",
+            L"Choisissez les colonnes \u00E0 afficher ou masquer dans l'Historique du trafic (au moins une reste visible)."
+        };
+        if (bcp.rfind(L"de", 0) == 0) return {
+            L"Spalten \u25BE", L"Alle Spalten anzeigen",
+            L"W\u00E4hlen Sie, welche Spalten im Datenverkehrsverlauf angezeigt oder ausgeblendet werden (mindestens eine bleibt sichtbar)."
+        };
+        if (bcp.rfind(L"it", 0) == 0) return {
+            L"Colonne \u25BE", L"Mostra tutte le colonne",
+            L"Scegli quali colonne mostrare o nascondere nella Cronologia traffico (almeno una resta visibile)."
+        };
+        if (bcp.rfind(L"nl", 0) == 0) return {
+            L"Kolommen \u25BE", L"Alle kolommen tonen",
+            L"Kies welke kolommen worden getoond of verborgen in de Verkeersgeschiedenis (minstens \u00E9\u00E9n blijft zichtbaar)."
+        };
+        if (bcp.rfind(L"ru", 0) == 0) return {
+            L"\u0421\u0442\u043E\u043B\u0431\u0446\u044B \u25BE", L"\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u044C \u0432\u0441\u0435 \u0441\u0442\u043E\u043B\u0431\u0446\u044B",
+            L"\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435, \u043A\u0430\u043A\u0438\u0435 \u0441\u0442\u043E\u043B\u0431\u0446\u044B \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C \u0432 \u0438\u0441\u0442\u043E\u0440\u0438\u0438 \u0442\u0440\u0430\u0444\u0438\u043A\u0430 (\u043C\u0438\u043D\u0438\u043C\u0443\u043C \u043E\u0434\u0438\u043D \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0432\u0438\u0434\u0438\u043C\u044B\u043C)."
+        };
+        if (bcp.rfind(L"uk", 0) == 0) return {
+            L"\u0421\u0442\u043E\u0432\u043F\u0446\u0456 \u25BE", L"\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u0438 \u0432\u0441\u0456 \u0441\u0442\u043E\u0432\u043F\u0446\u0456",
+            L"\u0412\u0438\u0431\u0435\u0440\u0456\u0442\u044C \u0441\u0442\u043E\u0432\u043F\u0446\u0456 \u0434\u043B\u044F \u043F\u043E\u043A\u0430\u0437\u0443 \u0432 \u0456\u0441\u0442\u043E\u0440\u0456\u0457 \u0442\u0440\u0430\u0444\u0456\u043A\u0443 (\u0449\u043E\u043D\u0430\u0439\u043C\u0435\u043D\u0448\u0435 \u043E\u0434\u0438\u043D \u0437\u0430\u043B\u0438\u0448\u0430\u0454\u0442\u044C\u0441\u044F \u0432\u0438\u0434\u0438\u043C\u0438\u043C)."
+        };
+        if (bcp.rfind(L"pl", 0) == 0) return {
+            L"Kolumny \u25BE", L"Poka\u017C wszystkie kolumny",
+            L"Wybierz kolumny do pokazania lub ukrycia w Historii ruchu (co najmniej jedna pozostanie widoczna)."
+        };
+        if (bcp.rfind(L"tr", 0) == 0) return {
+            L"S\u00FCtunlar \u25BE", L"T\u00FCm s\u00FCtunlar\u0131 g\u00F6ster",
+            L"Trafik ge\u00E7mi\u015Finde hangi s\u00FCtunlar\u0131n g\u00F6sterilece\u011Fini se\u00E7in (en az biri g\u00F6r\u00FCn\u00FCr kal\u0131r)."
+        };
+        if (bcp.rfind(L"hu", 0) == 0) return {
+            L"Oszlopok \u25BE", L"Minden oszlop megjelen\u00EDt\u00E9se",
+            L"V\u00E1lassza ki a Forgalmi el\u0151zm\u00E9nyek l\u00E1that\u00F3 oszlopait (legal\u00E1bb egy l\u00E1that\u00F3 marad)."
+        };
+        if (bcp.rfind(L"sl", 0) == 0) return {
+            L"Stolpci \u25BE", L"Prika\u017Ei vse stolpce",
+            L"Izberite stolpce za prikaz ali skrivanje v zgodovini prometa (vsaj eden ostane viden)."
+        };
+        if (bcp.rfind(L"he", 0) == 0) return {
+            L"\u05E2\u05DE\u05D5\u05D3\u05D5\u05EA \u25BE", L"\u05D4\u05E6\u05D2 \u05D0\u05EA \u05DB\u05DC \u05D4\u05E2\u05DE\u05D5\u05D3\u05D5\u05EA",
+            L"\u05D1\u05D7\u05E8 \u05D0\u05D9\u05D6\u05D5 \u05E2\u05DE\u05D5\u05D3\u05D5\u05EA \u05DC\u05D4\u05E6\u05D9\u05D2 \u05D0\u05D5 \u05DC\u05D4\u05E1\u05EA\u05D9\u05E8 (\u05DC\u05E4\u05D7\u05D5\u05EA \u05D0\u05D7\u05EA \u05E0\u05E9\u05D0\u05E8\u05EA \u05D2\u05DC\u05D5\u05D9\u05D4)."
+        };
+        if (bcp.rfind(L"vi", 0) == 0) return {
+            L"C\u1ED9t \u25BE", L"Hi\u1EC7n t\u1EA5t c\u1EA3 c\u00E1c c\u1ED9t",
+            L"Ch\u1ECDn c\u1ED9t hi\u1EC3n th\u1ECB ho\u1EB7c \u1EA9n trong L\u1ECBch s\u1EED l\u01B0u l\u01B0\u1EE3ng (\u00EDt nh\u1EA5t m\u1ED9t c\u1ED9t lu\u00F4n hi\u1EC3n th\u1ECB)."
+        };
+        if (bcp.rfind(L"ja", 0) == 0) return {
+            L"\u5217 \u25BE", L"\u3059\u3079\u3066\u306E\u5217\u3092\u8868\u793A",
+            L"\u901A\u4FE1\u5C65\u6B74\u3067\u8868\u793A/\u975E\u8868\u793A\u306B\u3059\u308B\u5217\u3092\u9078\u629E\u3057\u307E\u3059\uFF08\u6700\u4F4E 1 \u5217\u306F\u8868\u793A\uFF09\u3002"
+        };
+        if (bcp.rfind(L"ko", 0) == 0) return {
+            L"\uC5F4 \u25BE", L"\uBAA8\uB4E0 \uC5F4 \uD45C\uC2DC",
+            L"\uD2B8\uB798\uD53D \uAE30\uB85D\uC5D0\uC11C \uD45C\uC2DC\uD558\uAC70\uB098 \uC228\uAE38 \uC5F4\uC744 \uC120\uD0DD\uD569\uB2C8\uB2E4(\uCD5C\uC18C 1\uAC1C \uC720\uC9C0)."
+        };
+        if (bcp == L"zh-CN") return {
+            L"\u5217 \u25BE", L"\u663E\u793A\u6240\u6709\u5217",
+            L"\u9009\u62E9\u5728\u5386\u53F2\u6D41\u91CF\u4E2D\u663E\u793A\u6216\u9690\u85CF\u7684\u5217\uFF08\u81F3\u5C11\u4FDD\u7559\u4E00\u5217\u53EF\u89C1\uFF09\u3002"
+        };
+        if (bcp == L"zh-TW") return {
+            L"\u6B04 \u25BE", L"\u986F\u793A\u6240\u6709\u6B04",
+            L"\u9078\u64C7\u5728\u6B77\u53F2\u6D41\u91CF\u4E2D\u986F\u793A\u6216\u96B1\u85CF\u7684\u6B04\uFF08\u81F3\u5C11\u4FDD\u7559\u4E00\u6B04\u53EF\u898B\uFF09\u3002"
+        };
+        return {
+            L"Columns \u25BE", L"Show all columns",
+            L"Choose which columns to show or hide in Traffic History (at least one remains visible)."
+        };
+    }
 }

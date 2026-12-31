@@ -29,6 +29,7 @@ protected:
 
     CTabCtrl m_tab;
     CButton m_chk_oldest_first;
+    CButton m_btn_columns;
     CToolTipCtrl m_toolTip;
     int m_tab_selected;
 
@@ -45,4 +46,5 @@ public:
     afx_msg void OnTcnSelchangeTab1(NMHDR* pNMHDR, LRESULT* pResult);
     afx_msg void OnSize(UINT nType, int cx, int cy);
     afx_msg void OnBnClickedOldestFirst();
+    afx_msg void OnBnClickedColumns();
 };

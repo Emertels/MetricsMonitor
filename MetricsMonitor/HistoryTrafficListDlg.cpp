@@ -96,6 +96,8 @@ namespace
     constexpr UINT ID_HIST_SORT_ASC    = 0x7789;
     constexpr UINT ID_HIST_SCALE_LIN   = 0x778A;
     constexpr UINT ID_HIST_SCALE_LOG   = 0x778B;
+    constexpr UINT ID_HIST_COL_BASE    = 0x7790; // +0..4 = Date, Upload, Download, Total, Chart
+    constexpr UINT ID_HIST_COL_SHOWALL = 0x7796;
 
     int MeasureMaxComboTextW(const CComboBox& cmb)
     {
@@ -164,19 +166,115 @@ bool CHistoryTrafficListDlg::CalculateColumeWidth(std::vector<int>& widths)
     if (rect.Width() <= 0)
         return false;
     const int MAX_COLUME{ 5 };
-    int width_date = rect.Width() * 3 / 11;
-    int width0 = rect.Width() * 2 / 11;
-    if (width_date > theApp.DPI(150))
-        width_date = theApp.DPI(150);
-    if (width0 > theApp.DPI(120))
-        width0 = theApp.DPI(120);
-    // Fill exact client width so the Chart header/bars reach cleanly to the scrollbar edge
-    int width1 = (std::max)(theApp.DPI(60), static_cast<int>(rect.Width()) - (MAX_COLUME - 2) * width0 - width_date);
-    widths.resize(MAX_COLUME);
-    widths[0] = width_date;
-    widths[1] = widths[2] = widths[3] = width0;
-    widths[4] = width1;
+    widths.assign(MAX_COLUME, 0);
+    const int mask = m_hidden_cols_mask & 0x1F;
+    const int weights[MAX_COLUME] = { 3, 2, 2, 2, 2 };
+    const int maxW[MAX_COLUME] = { theApp.DPI(150), theApp.DPI(120), theApp.DPI(120), theApp.DPI(120), 0 };
+    int totalW = static_cast<int>(rect.Width());
+
+    int sumWeight = 0;
+    int lastVisible = -1;
+    for (int i = 0; i < MAX_COLUME; ++i)
+    {
+        if ((mask & (1 << i)) == 0)
+        {
+            sumWeight += weights[i];
+            lastVisible = i;
+        }
+    }
+    if (sumWeight <= 0 || lastVisible < 0)
+    {
+        sumWeight = 11;
+        lastVisible = 4;
+    }
+
+    int used = 0;
+    for (int i = 0; i < MAX_COLUME; ++i)
+    {
+        if ((mask & (1 << i)) != 0 || i == lastVisible)
+            continue;
+        int w = totalW * weights[i] / sumWeight;
+        if (maxW[i] > 0 && w > maxW[i])
+            w = maxW[i];
+        if (w < theApp.DPI(42))
+            w = (std::min)(theApp.DPI(42), (std::max)(0, totalW - used));
+        widths[i] = w;
+        used += w;
+    }
+    widths[lastVisible] = (std::max)(theApp.DPI(52), totalW - used);
     return true;
+}
+
+void CHistoryTrafficListDlg::ApplyColumnWidths()
+{
+    if (!::IsWindow(m_history_list.GetSafeHwnd()))
+        return;
+    m_history_list.SetHiddenColumnMask(m_hidden_cols_mask);
+    std::vector<int> widths;
+    if (CalculateColumeWidth(widths))
+    {
+        m_history_list.SetRedraw(FALSE);
+        for (size_t i = 0; i < widths.size(); i++)
+            m_history_list.SetColumnWidth(static_cast<int>(i), widths[i]);
+        m_history_list.SetRedraw(TRUE);
+        m_history_list.Invalidate(FALSE);
+        if (CHeaderCtrl* pHdr = m_history_list.GetHeaderCtrl())
+            pHdr->Invalidate(FALSE);
+    }
+}
+
+void CHistoryTrafficListDlg::ToggleColumnVisibility(int col)
+{
+    if (col < 0 || col > 4)
+        return;
+    const int bit = (1 << col);
+    int next = m_hidden_cols_mask ^ bit;
+    // Always keep at least one column visible so the table can never become empty/unrecoverable
+    if ((next & 0x1F) == 0x1F)
+        return;
+    m_hidden_cols_mask = next & 0x1F;
+    theApp.m_cfg_data.m_history_hidden_cols = m_hidden_cols_mask;
+    theApp.SaveConfig();
+    ApplyColumnWidths();
+}
+
+void CHistoryTrafficListDlg::ShowAllColumns()
+{
+    m_hidden_cols_mask = 0;
+    theApp.m_cfg_data.m_history_hidden_cols = 0;
+    theApp.SaveConfig();
+    ApplyColumnWidths();
+}
+
+void CHistoryTrafficListDlg::PopulateColumnsMenu(CMenu& menu) const
+{
+    int visibleCount = 0;
+    for (int i = 0; i < 5; ++i)
+        if ((m_hidden_cols_mask & (1 << i)) == 0) ++visibleCount;
+
+    for (int i = 0; i < 5; ++i)
+    {
+        const bool visible = ((m_hidden_cols_mask & (1 << i)) == 0);
+        UINT flags = MF_STRING | (visible ? MF_CHECKED : MF_UNCHECKED);
+        if (visible && visibleCount <= 1)
+            flags |= MF_GRAYED;
+        menu.AppendMenuW(flags, ID_HIST_COL_BASE + static_cast<UINT>(i), m_col_base_names[i]);
+    }
+    menu.AppendMenuW(MF_SEPARATOR, 0, L"");
+    auto colTx = LocalizedExtras::GetHistoryColumnTexts();
+    menu.AppendMenuW(MF_STRING | (m_hidden_cols_mask != 0 ? MF_ENABLED : MF_GRAYED), ID_HIST_COL_SHOWALL, colTx.menu_show_all);
+}
+
+void CHistoryTrafficListDlg::ShowColumnsPopupMenu(CPoint screenPt)
+{
+    CMenu menu;
+    menu.CreatePopupMenu();
+    PopulateColumnsMenu(menu);
+    UINT cmd = static_cast<UINT>(menu.TrackPopupMenu(TPM_RETURNCMD | TPM_RIGHTBUTTON, screenPt.x, screenPt.y, this));
+    if (cmd >= ID_HIST_COL_BASE && cmd < ID_HIST_COL_BASE + 5)
+        ToggleColumnVisibility(static_cast<int>(cmd - ID_HIST_COL_BASE));
+    else if (cmd == ID_HIST_COL_SHOWALL)
+        ShowAllColumns();
 }
 
 void CHistoryTrafficListDlg::AddListRow(const ListRowData& data, unsigned __int64 max_traffic)
@@ -631,10 +729,29 @@ void CHistoryTrafficListDlg::ShowRowContextMenu(CPoint screenPt)
         scaleLbl.pop_back();
     menu.AppendMenuW(MF_POPUP, reinterpret_cast<UINT_PTR>(scaleSub.GetSafeHmenu()), scaleLbl.c_str());
 
+    CMenu colSub;
+    colSub.CreatePopupMenu();
+    PopulateColumnsMenu(colSub);
+    auto colTx = LocalizedExtras::GetHistoryColumnTexts();
+    std::wstring colLbl = colTx.btn_columns;
+    while (!colLbl.empty() && (colLbl.back() == L'\u25BE' || colLbl.back() == L' '))
+        colLbl.pop_back();
+    menu.AppendMenuW(MF_POPUP, reinterpret_cast<UINT_PTR>(colSub.GetSafeHmenu()), colLbl.c_str());
+
     menu.AppendMenuW(MF_SEPARATOR, 0, L"");
     menu.AppendMenuW(MF_STRING | (selCount >= 1 ? MF_ENABLED : MF_GRAYED), ID_HIST_ROW_DELETE, tx.menu_delete);
 
     UINT cmd = static_cast<UINT>(menu.TrackPopupMenu(TPM_RETURNCMD | TPM_RIGHTBUTTON, screenPt.x, screenPt.y, this));
+    if (cmd >= ID_HIST_COL_BASE && cmd < ID_HIST_COL_BASE + 5)
+    {
+        ToggleColumnVisibility(static_cast<int>(cmd - ID_HIST_COL_BASE));
+        return;
+    }
+    if (cmd == ID_HIST_COL_SHOWALL)
+    {
+        ShowAllColumns();
+        return;
+    }
     switch (cmd)
     {
     case ID_HIST_ROW_DETAILS: ShowSelectedRowDetails(); break;
@@ -706,6 +823,9 @@ BOOL CHistoryTrafficListDlg::OnInitDialog()
     m_history_list.SetDrawItemRangeRow(4);
     m_history_list.SetDrawItemRangMargin(theApp.DPI(4));
     m_history_list.SetDrawItemRangInLogScale(theApp.m_cfg_data.m_use_log_scale);
+    m_hidden_cols_mask = theApp.m_cfg_data.m_history_hidden_cols & 0x1F;
+    if (m_hidden_cols_mask == 0x1F) m_hidden_cols_mask = 0;
+    m_history_list.SetHiddenColumnMask(m_hidden_cols_mask);
 
     // Initialize existing toolbar combos
     m_view_type_combo.AddString(CCommon::LoadText(IDS_DAY_VIEW));
@@ -759,6 +879,7 @@ BOOL CHistoryTrafficListDlg::OnInitDialog()
 
     ShowListData();
     LayoutToolbar();
+    ApplyColumnWidths();
 
     CCommon::LoadMenuResource(m_menu, IDR_HISTORY_TRAFFIC_MENU);
 	return TRUE;
@@ -792,6 +913,16 @@ BOOL CHistoryTrafficListDlg::PreTranslateMessage(MSG* pMsg)
 BOOL CHistoryTrafficListDlg::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult)
 {
 	LPNMHDR lpnmhdr = reinterpret_cast<LPNMHDR>(lParam);
+	if (lpnmhdr && (lpnmhdr->code == HDN_BEGINTRACKW || lpnmhdr->code == HDN_BEGINTRACKA
+		|| lpnmhdr->code == HDN_DIVIDERDBLCLICKW || lpnmhdr->code == HDN_DIVIDERDBLCLICKA))
+	{
+		auto* pHdr = reinterpret_cast<LPNMHEADER>(lParam);
+		if (pHdr && pHdr->iItem >= 0 && pHdr->iItem < 5 && (m_hidden_cols_mask & (1 << pHdr->iItem)) != 0)
+		{
+			if (pResult) *pResult = TRUE;
+			return TRUE;
+		}
+	}
 	if (lpnmhdr && lpnmhdr->code == NM_RCLICK)
 	{
 		CPoint point;
@@ -802,14 +933,32 @@ BOOL CHistoryTrafficListDlg::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pRe
 		CHeaderCtrl* pHeader = m_history_list.GetHeaderCtrl();
 		if (pHeader && pWnd && pWnd->GetSafeHwnd() == pHeader->GetSafeHwnd())
 		{
-			CRect item_rect;
-			pHeader->GetItemRect(4, item_rect);
-			if (item_rect.PtInRect(point))
+			CPoint hdrPt = screenPt;
+			pHeader->ScreenToClient(&hdrPt);
+			CRect chartRect{};
+			bool onChart = (pHeader->GetItemRect(4, chartRect) && chartRect.Width() > 0 && chartRect.PtInRect(hdrPt));
+
+			CMenu hdrMenu;
+			hdrMenu.CreatePopupMenu();
+			PopulateColumnsMenu(hdrMenu);
+			if (onChart)
 			{
-				CMenu* pMenu = m_menu.GetSubMenu(0);
-				if (pMenu)
-					pMenu->TrackPopupMenu(TPM_RIGHTBUTTON, screenPt.x, screenPt.y, this);
+				hdrMenu.AppendMenuW(MF_SEPARATOR, 0, L"");
+				hdrMenu.AppendMenuW(MF_STRING, ID_HIST_SCALE_LIN, CCommon::LoadText(IDS_LINEAR_SCALE));
+				hdrMenu.AppendMenuW(MF_STRING, ID_HIST_SCALE_LOG, CCommon::LoadText(IDS_LOG_SCALE));
+				hdrMenu.CheckMenuRadioItem(ID_HIST_SCALE_LIN, ID_HIST_SCALE_LOG,
+					theApp.m_cfg_data.m_use_log_scale ? ID_HIST_SCALE_LOG : ID_HIST_SCALE_LIN, MF_BYCOMMAND);
+				CMenuIcon::ApplyBlueRadioMarks(hdrMenu.GetSafeHmenu(), ID_HIST_SCALE_LIN, ID_HIST_SCALE_LOG, false);
 			}
+			UINT cmd = static_cast<UINT>(hdrMenu.TrackPopupMenu(TPM_RETURNCMD | TPM_RIGHTBUTTON, screenPt.x, screenPt.y, this));
+			if (cmd >= ID_HIST_COL_BASE && cmd < ID_HIST_COL_BASE + 5)
+				ToggleColumnVisibility(static_cast<int>(cmd - ID_HIST_COL_BASE));
+			else if (cmd == ID_HIST_COL_SHOWALL)
+				ShowAllColumns();
+			else if (cmd == ID_HIST_SCALE_LIN)
+				OnUseLinearScale();
+			else if (cmd == ID_HIST_SCALE_LOG)
+				OnUseLogScale();
 			return TRUE;
 		}
 		if (lpnmhdr->hwndFrom == m_history_list.GetSafeHwnd())
@@ -988,54 +1137,96 @@ void CHistoryTrafficListDlg::LayoutToolbar()
         dirBtnW = (std::max)(S(74), dirBtnW);
     }
 
-    int fixedOverhead = wTypeLbl + gap + wScaleLbl + gap + groupGap
-        + (hasSort ? (wSortLbl + gap + groupGap + (hasDir ? (gap + dirBtnW) : 0)) : 0);
-    int availCombos = (std::max)(S(170), listW - fixedOverhead);
-    int sumNeed = needTypeCmb + needSortCmb + needScaleCmb;
-    int typeW = needTypeCmb;
-    int sortW = needSortCmb;
-    int scaleW = needScaleCmb;
-    if (sumNeed > availCombos)
+    if (m_toolbar_base_top < 0)
     {
-        double factor = static_cast<double>(availCombos) / static_cast<double>(sumNeed);
-        typeW = (std::max)(S(58), static_cast<int>(std::floor(needTypeCmb * factor)));
-        sortW = hasSort ? (std::max)(S(64), static_cast<int>(std::floor(needSortCmb * factor))) : 0;
-        scaleW = (std::max)(S(80), availCombos - typeW - sortW);
+        m_toolbar_base_top = rcTC.top;
+        m_toolbar_row_h = (std::max)(rcTC.Height(), S(22));
     }
+    const int rowH = m_toolbar_row_h;
+    const int lblH = rcT.Height();
+    const int lblOffY = (rowH - lblH) / 2;
+    const int topY = m_toolbar_base_top;
 
-    int x = listL;
-    ::SetWindowPos(hTypeLbl, nullptr, x, rcT.top, wTypeLbl, rcT.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-    x += wTypeLbl + gap;
-    m_view_type_combo.SetWindowPos(nullptr, x, rcTC.top, typeW, rcTC.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-    x += typeW + groupGap;
+    const int wGrpA = wTypeLbl + gap + needTypeCmb;
+    const int wGrpB = hasSort ? (wSortLbl + gap + needSortCmb + (hasDir ? (gap + dirBtnW) : 0)) : 0;
+    const int wGrpC = wScaleLbl + gap + needScaleCmb;
+    const int singleRowNeed = wGrpA + groupGap + (hasSort ? (wGrpB + groupGap) : 0) + wGrpC;
+    const bool wrapTwoRows = hasSort && (singleRowNeed > listW);
+    m_toolbar_wrapped = wrapTwoRows;
 
-    if (hasSort)
+    if (!wrapTwoRows)
     {
-        m_sort_by_label.SetWindowPos(nullptr, x, rcT.top, wSortLbl, rcT.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-        x += wSortLbl + gap;
-        m_sort_by_combo.SetWindowPos(nullptr, x, rcTC.top, sortW, rcTC.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-        x += sortW;
+        int x = listL;
+        ::SetWindowPos(hTypeLbl, nullptr, x, topY + lblOffY, wTypeLbl, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
+        x += wTypeLbl + gap;
+        m_view_type_combo.SetWindowPos(nullptr, x, topY, needTypeCmb, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+        x += needTypeCmb + groupGap;
+
+        if (hasSort)
+        {
+            m_sort_by_label.SetWindowPos(nullptr, x, topY + lblOffY, wSortLbl, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
+            x += wSortLbl + gap;
+            m_sort_by_combo.SetWindowPos(nullptr, x, topY, needSortCmb, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+            x += needSortCmb;
+            if (hasDir)
+            {
+                x += gap;
+                m_sort_dir_btn.SetWindowPos(nullptr, x, topY, dirBtnW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+                x += dirBtnW;
+            }
+            x += groupGap;
+        }
+
+        ::SetWindowPos(hScaleLbl, nullptr, x, topY + lblOffY, wScaleLbl, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
+        x += wScaleLbl + gap;
+        int scaleW = (std::max)(S(80), (std::min)(needScaleCmb, listR - x));
+        m_view_scale_combo.SetWindowPos(nullptr, x, topY, scaleW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    else
+    {
+        // Row 1: View type + Chart scale (both stay intact with crisp borders even when compacted)
+        int typeW = needTypeCmb;
+        int scaleW = needScaleCmb;
+        const int r1Fixed = wTypeLbl + gap + groupGap + wScaleLbl + gap;
+        const int r1Avail = (std::max)(S(120), listW - r1Fixed);
+        if (typeW + scaleW > r1Avail)
+        {
+            double factor = static_cast<double>(r1Avail) / static_cast<double>(typeW + scaleW);
+            typeW = (std::max)(S(54), static_cast<int>(std::floor(needTypeCmb * factor)));
+            scaleW = (std::max)(S(66), r1Avail - typeW);
+        }
+        int x1 = listL;
+        ::SetWindowPos(hTypeLbl, nullptr, x1, topY + lblOffY, wTypeLbl, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
+        x1 += wTypeLbl + gap;
+        m_view_type_combo.SetWindowPos(nullptr, x1, topY, typeW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+        x1 += typeW + groupGap;
+        ::SetWindowPos(hScaleLbl, nullptr, x1, topY + lblOffY, wScaleLbl, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
+        x1 += wScaleLbl + gap;
+        scaleW = (std::max)(S(60), (std::min)(scaleW, listR - x1));
+        m_view_scale_combo.SetWindowPos(nullptr, x1, topY, scaleW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+
+        // Row 2: Sort by + direction button
+        int y2 = topY + rowH + S(6);
+        int sortFixed = wSortLbl + gap + (hasDir ? (gap + dirBtnW) : 0);
+        int sortW = (std::max)(S(64), (std::min)(needSortCmb, listW - sortFixed));
+        int x2 = listL;
+        m_sort_by_label.SetWindowPos(nullptr, x2, y2 + lblOffY, wSortLbl, lblH, SWP_NOZORDER | SWP_NOACTIVATE);
+        x2 += wSortLbl + gap;
+        m_sort_by_combo.SetWindowPos(nullptr, x2, y2, sortW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
+        x2 += sortW;
         if (hasDir)
         {
-            x += gap;
-            m_sort_dir_btn.SetWindowPos(nullptr, x, rcTC.top, dirBtnW, rcTC.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-            x += dirBtnW;
+            x2 += gap;
+            int dW = (std::max)(S(56), (std::min)(dirBtnW, listR - x2));
+            m_sort_dir_btn.SetWindowPos(nullptr, x2, y2, dW, rowH, SWP_NOZORDER | SWP_NOACTIVATE);
         }
-        x += groupGap;
     }
 
-    ::SetWindowPos(hScaleLbl, nullptr, x, rcS.top, wScaleLbl, rcS.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-    x += wScaleLbl + gap;
-    int remain = listR - x;
-    if (remain >= S(70))
-        scaleW = (std::min)(scaleW, remain);
-    m_view_scale_combo.SetWindowPos(nullptr, x, rcSC.top, scaleW, rcSC.Height(), SWP_NOZORDER | SWP_NOACTIVATE);
-
-    // Position ListView cleanly above the 3 blue tips card at the bottom
+    // Position ListView cleanly below 1-row or 2-row toolbar and above the 3 blue tips card
     int tipsH = MeasureTipsCardHeight(listW);
-    int listTop = rcList.top;
+    int listTop = wrapTwoRows ? (topY + rowH * 2 + S(14)) : (topY + rowH + S(8));
     int bottomPad = S(8);
-    int listBot = (std::max)(listTop + S(100), static_cast<int>(rcClient.bottom) - bottomPad - tipsH - S(8));
+    int listBot = (std::max)(listTop + S(80), static_cast<int>(rcClient.bottom) - bottomPad - tipsH - S(8));
     m_history_list.SetWindowPos(nullptr, listL, listTop, listW, listBot - listTop, SWP_NOZORDER | SWP_NOACTIVATE);
     if (m_tips_card.GetSafeHwnd())
     {
@@ -1043,9 +1234,14 @@ void CHistoryTrafficListDlg::LayoutToolbar()
         m_tips_card.Invalidate(FALSE);
     }
 
+    InvalidateRect(CRect(0, 0, rcClient.right, listTop), TRUE);
     ::InvalidateRect(hTypeLbl, nullptr, TRUE);
     if (hasSort) ::InvalidateRect(m_sort_by_label.GetSafeHwnd(), nullptr, TRUE);
     ::InvalidateRect(hScaleLbl, nullptr, TRUE);
+    m_view_type_combo.Invalidate(TRUE);
+    m_view_scale_combo.Invalidate(TRUE);
+    if (hasSort) m_sort_by_combo.Invalidate(TRUE);
+    if (hasDir) m_sort_dir_btn.Invalidate(TRUE);
 }
 
 void CHistoryTrafficListDlg::OnSize(UINT nType, int cx, int cy)
@@ -1054,12 +1250,7 @@ void CHistoryTrafficListDlg::OnSize(UINT nType, int cx, int cy)
     if (nType != SIZE_MINIMIZED)
     {
         LayoutToolbar();
-        std::vector<int> widths;
-        if (CalculateColumeWidth(widths))
-        {
-            for (size_t i = 0; i < widths.size(); i++)
-                m_history_list.SetColumnWidth(static_cast<int>(i), widths[i]);
-        }
+        ApplyColumnWidths();
     }
 }
 

@@ -11,6 +11,7 @@
 namespace
 {
     constexpr UINT IDC_HIST_OLDEST_FIRST_CHK = 0x7719;
+    constexpr UINT IDC_HIST_COLUMNS_BTN      = 0x771E;
 }
 
 
@@ -72,10 +73,24 @@ void CHistoryTrafficDlg::LayoutFooterControls()
         topY = rcOk.top + (rcOk.Height() - h) / 2;
         maxRight = rcOk.left - theApp.DPI(10);
     }
-    int w = (std::min)((std::max)(theApp.DPI(80), maxRight - leftX),
+    int chkW = (std::min)((std::max)(theApp.DPI(80), maxRight - leftX),
         DarkMode::MeasureControlTextWidth(m_chk_oldest_first.GetSafeHwnd()) + theApp.DPI(28));
-    m_chk_oldest_first.SetWindowPos(nullptr, leftX, topY, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+    m_chk_oldest_first.SetWindowPos(nullptr, leftX, topY, chkW, h, SWP_NOZORDER | SWP_NOACTIVATE);
     m_chk_oldest_first.ShowWindow(m_tab_selected == 0 ? SW_SHOW : SW_HIDE);
+
+    if (::IsWindow(m_btn_columns.GetSafeHwnd()))
+    {
+        int btnX = leftX + chkW + theApp.DPI(10);
+        int btnW = DarkMode::MeasureControlTextWidth(m_btn_columns.GetSafeHwnd()) + theApp.DPI(22);
+        btnW = (std::max)(theApp.DPI(78), btnW);
+        int btnH = (pOk && ::IsWindow(pOk->GetSafeHwnd())) ? rcOk.Height() : theApp.DPI(24);
+        int btnY = (pOk && ::IsWindow(pOk->GetSafeHwnd())) ? rcOk.top : topY;
+        if (btnX + btnW <= maxRight)
+            m_btn_columns.SetWindowPos(nullptr, btnX, btnY, btnW, btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+        else
+            m_btn_columns.SetWindowPos(nullptr, btnX, btnY, (std::max)(theApp.DPI(40), maxRight - btnX), btnH, SWP_NOZORDER | SWP_NOACTIVATE);
+        m_btn_columns.ShowWindow(m_tab_selected == 0 ? SW_SHOW : SW_HIDE);
+    }
 }
 
 BEGIN_MESSAGE_MAP(CHistoryTrafficDlg, CBaseDialog)
@@ -83,6 +98,7 @@ BEGIN_MESSAGE_MAP(CHistoryTrafficDlg, CBaseDialog)
     ON_NOTIFY(TCN_SELCHANGE, IDC_TAB1, &CHistoryTrafficDlg::OnTcnSelchangeTab1)
     ON_WM_SIZE()
     ON_BN_CLICKED(IDC_HIST_OLDEST_FIRST_CHK, &CHistoryTrafficDlg::OnBnClickedOldestFirst)
+    ON_BN_CLICKED(IDC_HIST_COLUMNS_BTN, &CHistoryTrafficDlg::OnBnClickedColumns)
 END_MESSAGE_MAP()
 
 
@@ -129,6 +145,14 @@ BOOL CHistoryTrafficDlg::OnInitDialog()
         DarkMode::ApplyToTooltip(m_toolTip.GetSafeHwnd());
         m_toolTip.SetMaxTipWidth(theApp.DPI(420));
         m_toolTip.AddTool(&m_chk_oldest_first, tx.tip);
+
+        auto colTx = LocalizedExtras::GetHistoryColumnTexts();
+        m_btn_columns.Create(colTx.btn_columns, WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+            CRect(0, 0, 92, 24), this, IDC_HIST_COLUMNS_BTN);
+        if (CFont* pF = GetFont())
+            m_btn_columns.SetFont(pF);
+        DarkMode::ApplyToControl(m_btn_columns.GetSafeHwnd());
+        m_toolTip.AddTool(&m_btn_columns, colTx.tip_columns);
     }
 
     // Auto-size initial width & height across all 21 languages so controls and 3 blue tips fit with zero clipping
@@ -218,4 +242,11 @@ void CHistoryTrafficDlg::OnBnClickedOldestFirst()
     theApp.m_cfg_data.m_history_oldest_first = checked;
     theApp.SaveConfig();
     m_tab1_dlg.SetOldestFirst(checked);
+}
+
+void CHistoryTrafficDlg::OnBnClickedColumns()
+{
+    CRect rc{};
+    m_btn_columns.GetWindowRect(&rc);
+    m_tab1_dlg.ShowColumnsPopupMenu(CPoint(rc.left, rc.top));
 }

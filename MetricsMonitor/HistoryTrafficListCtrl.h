@@ -14,6 +14,7 @@ public:
 	void SetDrawItemRangeData(int item, double range, COLORREF color);			//Set data size (range 1~1000) and color of an item in a row
 	void SetDrawItemRangMargin(int margin) { m_margin = margin; }			//Set margin between drawn rectangle edge and cell border; larger values make the rectangle thinner, but cannot exceed half the list row height
 	void SetDrawItemRangInLogScale(bool log_scale);				//Set whether to use a logarithmic scale when drawing rectangles representing numeric magnitude; otherwise use linear scale
+	void SetHiddenColumnMask(int mask) { m_hidden_col_mask = mask & 0x1F; }
 
 protected:
 	struct ItemData
@@ -24,6 +25,7 @@ protected:
 	bool m_draw_item_range{ false };		//Whether to draw a rectangle representing value magnitude in a column cell
 	int m_draw_item_range_row{};		//Column that requires drawing rectangles representing numeric magnitude
 	int m_margin{};
+	int m_hidden_col_mask{ 0 };
 	vector<ItemData> m_item_rage_data;	//Represents the data size and drawing color for each item
 	bool m_use_log_scale{ false };		//If true, draw rectangles using a logarithmic scale; otherwise use a linear scale
 
