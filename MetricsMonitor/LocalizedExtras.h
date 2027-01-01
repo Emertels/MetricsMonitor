@@ -1500,6 +1500,30 @@ namespace LocalizedExtras
         return L"Metric Color Settings...";
     }
 
+    inline const wchar_t* GetOpenAppFolderMenuLabel()
+    {
+        const std::wstring bcp = CurrentBcp47();
+        if (bcp == L"pt-BR" || bcp == L"pt-PT") return L"Abrir Pasta do MetricsMonitor";
+        if (bcp.rfind(L"es", 0) == 0) return L"Abrir Carpeta de MetricsMonitor";
+        if (bcp.rfind(L"fr", 0) == 0) return L"Ouvrir le Dossier MetricsMonitor";
+        if (bcp.rfind(L"de", 0) == 0) return L"MetricsMonitor-Ordner Öffnen";
+        if (bcp.rfind(L"it", 0) == 0) return L"Apri Cartella MetricsMonitor";
+        if (bcp.rfind(L"nl", 0) == 0) return L"MetricsMonitor-Map Openen";
+        if (bcp.rfind(L"ru", 0) == 0) return L"Открыть Папку MetricsMonitor";
+        if (bcp.rfind(L"uk", 0) == 0) return L"Відкрити Папку MetricsMonitor";
+        if (bcp.rfind(L"pl", 0) == 0) return L"Otwórz Folder MetricsMonitor";
+        if (bcp.rfind(L"tr", 0) == 0) return L"MetricsMonitor Klasörünü Aç";
+        if (bcp.rfind(L"hu", 0) == 0) return L"MetricsMonitor Mappa Megnyitása";
+        if (bcp.rfind(L"sl", 0) == 0) return L"Odpri Mapo MetricsMonitor";
+        if (bcp.rfind(L"he", 0) == 0) return L"פתח תיקיית MetricsMonitor";
+        if (bcp.rfind(L"vi", 0) == 0) return L"Mở Thư Mục MetricsMonitor";
+        if (bcp == L"zh-CN") return L"打开 MetricsMonitor 文件夹";
+        if (bcp == L"zh-TW") return L"開啟 MetricsMonitor 資料夾";
+        if (bcp.rfind(L"ja", 0) == 0) return L"MetricsMonitor フォルダを開く";
+        if (bcp.rfind(L"ko", 0) == 0) return L"MetricsMonitor 폴더 열기";
+        return L"Open MetricsMonitor Folder";
+    }
+
     struct BackupTexts
     {
         const wchar_t* btn_label;

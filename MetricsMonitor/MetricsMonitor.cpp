@@ -1239,17 +1239,23 @@ BOOL CMetricsMonitorApp::InitInstance()
     //Application config file path in AppData
     m_config_path = m_config_dir + L"config.ini";
     m_history_traffic_path = m_config_dir + L"history_traffic.dat";
-    wstring log_dir = m_config_dir + L"erro_log\\";
-    ::CreateDirectoryW(log_dir.c_str(), nullptr);
-    m_log_path = log_dir + L"error.log";
-    // Migrate legacy root error.log into erro_log\error.log if not moved yet
+    m_log_path = m_config_dir + L"error_log.txt";
+    // Migrate legacy erro_log\error.log or error.log into root error_log.txt, then clean empty erro_log\ folder
     {
-        wstring legacy_log = m_config_dir + L"error.log";
-        if (::GetFileAttributesW(legacy_log.c_str()) != INVALID_FILE_ATTRIBUTES)
+        wstring legacy_dir = m_config_dir + L"erro_log";
+        wstring legacy_sub = legacy_dir + L"\\error.log";
+        wstring legacy_pt = m_config_dir + L"erro_log.txt";
+        wstring legacy_root = m_config_dir + L"error.log";
+        if (::GetFileAttributesW(m_log_path.c_str()) == INVALID_FILE_ATTRIBUTES)
         {
-            if (::GetFileAttributesW(m_log_path.c_str()) == INVALID_FILE_ATTRIBUTES)
-                ::MoveFileExW(legacy_log.c_str(), m_log_path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED);
+            if (::GetFileAttributesW(legacy_sub.c_str()) != INVALID_FILE_ATTRIBUTES)
+                ::MoveFileExW(legacy_sub.c_str(), m_log_path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED);
+            else if (::GetFileAttributesW(legacy_pt.c_str()) != INVALID_FILE_ATTRIBUTES)
+                ::MoveFileExW(legacy_pt.c_str(), m_log_path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED);
+            else if (::GetFileAttributesW(legacy_root.c_str()) != INVALID_FILE_ATTRIBUTES)
+                ::MoveFileExW(legacy_root.c_str(), m_log_path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED);
         }
+        ::RemoveDirectoryW(legacy_dir.c_str()); // succeeds only if empty
     }
 
     // Automatically recover config.ini from config.ini.bak if missing, empty, or corrupted

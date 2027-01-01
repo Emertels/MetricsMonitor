@@ -575,7 +575,7 @@ void CMetricsMonitorDlg::IniConnection()
             log_str += (const char*)m_pIfTable->table[i].bDescr;
             log_str += _T("\n");
         }
-        CCommon::WriteLog(log_str, (theApp.m_config_dir + L"erro_log\\connections.log").c_str());
+        CCommon::WriteLog(log_str, (theApp.m_config_dir + L"connections.log").c_str());
     }
 
     //if (m_connection_selected < 0 || m_connection_selected >= m_connections.size() || m_auto_select)
@@ -1813,7 +1813,7 @@ void CMetricsMonitorDlg::DoMonitorAcquisition()
                 log_str += descr.c_str();
                 log_str += _T("\r\nm_connection_name: ");
                 log_str += theApp.m_cfg_data.m_connection_name.c_str();
-                CCommon::WriteLog(log_str, (theApp.m_config_dir + L"erro_log\\connections.log").c_str());
+                CCommon::WriteLog(log_str, (theApp.m_config_dir + L"connections.log").c_str());
             }
 
             IniConnection();
@@ -3288,63 +3288,8 @@ afx_msg LRESULT CMetricsMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
         trayMenu.AppendMenuW(MF_SEPARATOR);
 
         // 4. System (4-4-4-4 symmetrical non-redundant layout across all 21 languages)
-        auto titleCaseMenuLabel = [](const std::wstring& raw) -> std::wstring {
-            std::wstring out;
-            out.reserve(raw.size());
-            for (size_t i = 0; i < raw.size(); ++i)
-            {
-                if (raw[i] == L'(' && i + 3 < raw.size() && raw[i + 1] == L'&' && raw[i + 3] == L')')
-                {
-                    i += 3;
-                    continue;
-                }
-                if (raw[i] == L'&')
-                    continue;
-                out.push_back(raw[i]);
-            }
-            // Title Case across all Latin/Cyrillic/etc. languages, keeping minor connectors lowercase
-            auto isMinor = [](const std::wstring& w) -> bool {
-                std::wstring lo = w;
-                if (!lo.empty()) ::CharLowerBuffW(&lo[0], static_cast<DWORD>(lo.size()));
-                static const wchar_t* const kMinor[] = {
-                    L"de", L"da", L"do", L"das", L"dos", L"e",
-                    L"of", L"in", L"to", L"for", L"and",
-                    L"le", L"la", L"les", L"des", L"du", L"et",
-                    L"und", L"di", L"с", L"в", L"і", L"з"
-                };
-                for (const wchar_t* m : kMinor)
-                    if (lo == m) return true;
-                return false;
-            };
-            size_t pos = 0;
-            bool firstWord = true;
-            while (pos < out.size())
-            {
-                while (pos < out.size() && (out[pos] == L' ' || out[pos] == L'\t' || out[pos] == L'-'))
-                    ++pos;
-                size_t end = pos;
-                while (end < out.size() && out[end] != L' ' && out[end] != L'\t' && out[end] != L'-')
-                    ++end;
-                if (end > pos)
-                {
-                    std::wstring word = out.substr(pos, end - pos);
-                    if (firstWord || !isMinor(word))
-                    {
-                        wchar_t ch[2] = { out[pos], L'\0' };
-                        ::CharUpperBuffW(ch, 1);
-                        out[pos] = ch[0];
-                    }
-                    firstWord = false;
-                }
-                pos = end;
-            }
-            return out;
-        };
-        std::wstring openCfgLbl = titleCaseMenuLabel(theApp.m_str_table.LoadText(L"TXT_OPEN_CONFIG_PATH_BUTTON"));
-        if (openCfgLbl.empty())
-            openCfgLbl = L"Open Configuration File Directory";
         trayMenu.AppendMenuW(MF_STRING, ID_OPTIONS, getCmdStr(pMainRoot, ID_OPTIONS, L"General Options...").c_str());
-        trayMenu.AppendMenuW(MF_STRING, ID_TRAY_OPEN_CONFIG_DIR, openCfgLbl.c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_TRAY_OPEN_CONFIG_DIR, LocalizedExtras::GetOpenAppFolderMenuLabel());
         trayMenu.AppendMenuW(MF_POPUP, reinterpret_cast<UINT_PTR>(helpMenu.GetSafeHmenu()), helpTitle.c_str());
         trayMenu.AppendMenuW(MF_STRING, ID_APP_EXIT, getCmdStr(pMainRoot, ID_APP_EXIT, L"Exit").c_str());
 

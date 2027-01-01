@@ -415,8 +415,8 @@ namespace UpdateDlg
             ps += L"}\r\n";
             ps += L"Start-Sleep -Milliseconds 400\r\n";
             ps += L"Write-UpdLog 'PROCESSES_EXITED'\r\n";
-            ps += L"$skipRootFiles = @('config.ini','config.ini.bak','config.ini.tmp','history_traffic.dat','history_traffic.dat.bak','error.log','connections.log')\r\n";
-            ps += L"$skipRootDirs = @('config-backup','plugins','erro_log')\r\n";
+            ps += L"$skipRootFiles = @('config.ini','config.ini.bak','config.ini.tmp','history_traffic.dat','history_traffic.dat.bak','error_log.txt','erro_log.txt','error.log','connections.log')\r\n";
+            ps += L"$skipRootDirs = @('config-backup','plugins')\r\n";
             ps += L"function Copy-WithRetry([string]$s, [string]$d) {\r\n";
             ps += L"    $parent = Split-Path -Parent $d\r\n";
             ps += L"    if ($parent -and -not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }\r\n";
