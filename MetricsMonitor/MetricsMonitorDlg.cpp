@@ -3201,18 +3201,36 @@ afx_msg LRESULT CMetricsMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
 
 void CMetricsMonitorDlg::OnShowNotifyIcon()
 {
-    // TODO: Add command handler code here
-    if (theApp.m_general_data.show_notify_icon)
-    {
-        DeleteNotifyIcon();
-        theApp.m_general_data.show_notify_icon = false;
-    }
-    else
+    SetNotifyIconVisibleLive(!theApp.m_general_data.show_notify_icon);
+}
+
+void CMetricsMonitorDlg::SetNotifyIconVisibleLive(bool visible)
+{
+    if (!visible && theApp.IsForceShowNotifyIcon())
+        visible = true;
+    if (visible)
     {
         AddNotifyIcon();
         theApp.m_general_data.show_notify_icon = true;
     }
+    else
+    {
+        DeleteNotifyIcon();
+        theApp.m_general_data.show_notify_icon = false;
+    }
     theApp.SaveConfig();
+
+    // Sync open OptionsDlg -> General Settings checkbox immediately
+    HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+    if (hOpt != NULL && ::IsWindow(hOpt))
+    {
+        if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+        {
+            pOpt->m_tab3_dlg.m_data.show_notify_icon = visible;
+            pOpt->m_tab3_dlg.CheckDlgButton(IDC_SHOW_NOTIFY_ICON_CHECK, visible ? BST_CHECKED : BST_UNCHECKED);
+            pOpt->SnapshotSavedData();
+        }
+    }
 }
 
 

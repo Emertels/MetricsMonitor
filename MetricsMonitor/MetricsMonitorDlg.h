@@ -175,6 +175,7 @@ public:
     void RefreshLanguageLive();
     size_t DeleteHistoryTrafficDates(const std::vector<std::tuple<int, int, int>>& dates);
     void LoadHistoryTraffic();
+    void SetNotifyIconVisibleLive(bool visible);
 protected:
     void UpdateNotifyIconTip();     //Update notification area icon tooltip
 

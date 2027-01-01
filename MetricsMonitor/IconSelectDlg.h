@@ -29,6 +29,7 @@ public:
 protected:
     CPictureStatic m_preview_pic;
     CComboBox m_icon_select_combo;
+    CButton m_hide_icon_chk;
 
     int m_icon_selected{};
 
@@ -37,6 +38,7 @@ protected:
     virtual CString GetDialogName() const override;
     virtual bool InitializeControls() override;
 
+    void UpdatePreviewBitmap();
     void DrawPreviewIcon(CDC* pDC);
     void EnsureMinimumSizeForLanguage();
     void LayoutControls();
@@ -49,6 +51,7 @@ public:
     afx_msg void OnGetMinMaxInfo(MINMAXINFO* lpMMI);
     //afx_msg void OnTimer(UINT_PTR nIDEvent);
     afx_msg void OnCbnSelchangeCombo1();
+    afx_msg void OnBnClickedHideIconCheck();
 protected:
     afx_msg LRESULT OnControlRepaint(WPARAM wParam, LPARAM lParam);
 public:

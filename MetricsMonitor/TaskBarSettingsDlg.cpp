@@ -288,7 +288,10 @@ void CTaskBarSettingsDlg::PostResizeLayout()
 
     CRect rcClient{};
     GetClientRect(&rcClient);
-    int leftX = S(10);
+    // Match the exact (7, 7) DLU top/left margin used by General Settings and Desktop Widget tabs
+    CRect rcDlu(7, 7, 0, 0);
+    MapDialogRect(&rcDlu);
+    int leftX = rcDlu.left;
     // Reserve clean clearance left of the 10px ThinScroll overlay so right-side controls/percentages never clip
     int rightLimit = (std::max)(leftX + S(360), static_cast<int>(rcClient.right) - S(16));
     int totalW = rightLimit - leftX;
@@ -332,7 +335,7 @@ void CTaskBarSettingsDlg::PostResizeLayout()
     };
 
     // Deterministic top-to-bottom layout starting from scroll offset (zero cumulative drift!)
-    int y = S(4) - m_last_pos;
+    int y = rcDlu.top - m_last_pos;
 
     // ------------------------------------------------------------------
     // 1. Barra de Tarefas

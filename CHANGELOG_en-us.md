@@ -9,6 +9,9 @@ Official changelog for this independent portable x64 edition, consolidating impr
 ## V1.1.0 (2026/12/31)
 
 ### Interface and Modular Layout
+- **Taskbar Metrics top alignment & `Show Notify Icon` toggle in `Change Notify Icon` (`TaskBarSettingsDlg.cpp`, `IconSelectDlg.h/.cpp`, `MetricsMonitorDlg.h/.cpp`, `resource.h`, `MetricsMonitor.rc`):**
+  - **Exact Options tab parity:** replaced hardcoded `TaskBarSettingsDlg::PostResizeLayout()` offsets (`leftX = S(10)`, `y = S(4)`) with `MapDialogRect(CRect(7, 7, 0, 0))`, matching **`General Settings`** and **`Desktop Widget`** pixel-for-pixel.
+  - **`Show Notify Icon` checkbox in `Change Notify Icon`:** added bottom-left checkbox reusing `TXT_SHOW_NOTIFY_ICON_CHECK` across all `21` locales (checked by default = visible, uncheck hides live, synced with **`General Settings`**, guarded by `IsForceShowNotifyIcon()`), with seamless dark and light hidden-tray previews (`400×80` `notify_preview_hidden.bmp` and `notify_preview_light_hidden.bmp`, 5 icons).
 - **Factory reset Widget fix and full Backup audit (`CommonData.h`, `BackupManager.h`, `BackupDlg.cpp`):**
   - **Full Desktop Widget by default:** `MainConfigData::GetDefaultWidgetHiddenItems()` now returns an empty set (`bitmask 0`), showing **all `9/9` metrics and all 4 temperature icons** on first launch and factory reset (eliminating the blank lower half on `Skin 00`); the **Taskbar** remains at **`5/13` default metrics** (`UP`, `DOWN`, `CPU`, `GPU`, `MEM`).
   - **Key-level Backup scoping (`KeyScope()`):** `BackupManager.h` now routes `[general] abbreviate_metric_names` → Widget, `[config] show_task_bar_wnd` → Taskbar, `[config] show_notify_icon` / `notify_icon_selected` / `plugin_disabled` → General Settings, and `[histroy_traffic]` → Traffic History, using key-level merging during partial restores so unrelated scopes are never overwritten.
