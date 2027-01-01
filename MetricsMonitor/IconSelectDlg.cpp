@@ -201,9 +201,9 @@ void CIconSelectDlg::EnsureMinimumSizeForLanguage()
         theApp.DPI(238),
         pad + lblW + gap + cmbW + pad,
         pad + PREVIEW_WIDTH + pad,
-        pad + hideChkW + gap + okW + cancelW + pad
+        pad + hideChkW + theApp.DPI(14) + okW + cancelW + pad
     });
-    int needClientH = pad + theApp.DPI(24) + theApp.DPI(10) + theApp.DPI(18) + theApp.DPI(6) + PREVIEW_HEIGHT + theApp.DPI(14) + theApp.DPI(26) + pad;
+    int needClientH = pad + theApp.DPI(24) + theApp.DPI(10) + theApp.DPI(22) + PREVIEW_HEIGHT + theApp.DPI(14) + theApp.DPI(26) + pad;
 
     CRect rcW{}, rcC{};
     GetWindowRect(&rcW);
@@ -224,6 +224,8 @@ void CIconSelectDlg::EnsureMinimumSizeForLanguage()
         if (targetW > maxW) targetW = maxW;
         if (targetH > maxH) targetH = maxH;
     }
+    m_min_track_w = targetW;
+    m_min_track_h = targetH;
     SetWindowPos(nullptr, 0, 0, targetW, targetH, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
@@ -267,7 +269,8 @@ void CIconSelectDlg::LayoutControls()
     }
 
     int footerH = theApp.DPI(26);
-    int footerY = rcC.bottom - pad - footerH;
+    int minFooterY = y + PREVIEW_HEIGHT + theApp.DPI(10);
+    int footerY = (std::max)(minFooterY, static_cast<int>(rcC.bottom) - pad - footerH);
     CWnd* pCancel = GetDlgItem(IDCANCEL);
     CWnd* pOk = GetDlgItem(IDOK);
     int rightBound = rcC.right - pad;
@@ -325,7 +328,10 @@ void CIconSelectDlg::OnSize(UINT nType, int cx, int cy)
 {
     CBaseDialog::OnSize(nType, cx, cy);
     if (nType != SIZE_MINIMIZED)
+    {
         LayoutControls();
+        Invalidate(TRUE);
+    }
 }
 
 void CIconSelectDlg::OnGetMinMaxInfo(MINMAXINFO* lpMMI)
@@ -333,8 +339,8 @@ void CIconSelectDlg::OnGetMinMaxInfo(MINMAXINFO* lpMMI)
     CBaseDialog::OnGetMinMaxInfo(lpMMI);
     if (lpMMI)
     {
-        lpMMI->ptMinTrackSize.x = theApp.DPI(248);
-        lpMMI->ptMinTrackSize.y = theApp.DPI(176);
+        lpMMI->ptMinTrackSize.x = (std::max)(theApp.DPI(248), m_min_track_w);
+        lpMMI->ptMinTrackSize.y = (std::max)(theApp.DPI(176), m_min_track_h);
     }
 }
 

@@ -32,6 +32,8 @@ protected:
     CButton m_hide_icon_chk;
 
     int m_icon_selected{};
+    int m_min_track_w{};
+    int m_min_track_h{};
 
 protected:
     virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
