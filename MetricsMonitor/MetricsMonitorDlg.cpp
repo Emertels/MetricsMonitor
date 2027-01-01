@@ -44,6 +44,7 @@ namespace
     constexpr UINT ID_OPEN_MAIN_DISPLAY_SETTINGS = 0x7715;
     constexpr UINT ID_OPEN_MAIN_COLOR_SETTINGS = 0x7716;
     constexpr UINT ID_TRAY_OPEN_BACKUP = 0x7740;
+    constexpr UINT ID_TRAY_OPEN_CONFIG_DIR = 0x7741;
 }
 
 #ifdef _DEBUG
@@ -3253,6 +3254,7 @@ afx_msg LRESULT CMetricsMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
         static HICON s_iconHelpAbout = DarkMode::CreateMonochromeMenuIcon(2, iconSz);
         static HICON s_iconHelpUpd = DarkMode::CreateMonochromeMenuIcon(3, iconSz);
         static HICON s_iconBackup = DarkMode::CreateMonochromeMenuIcon(8, iconSz);
+        static HICON s_iconFolder = DarkMode::CreateMonochromeMenuIcon(13, iconSz);
         CMenuIcon::AddIconToMenuItem(helpMenu.GetSafeHmenu(), ID_HELP, FALSE, theApp.GetMenuIcon(IDI_HELP));
         CMenuIcon::AddIconToMenuItem(helpMenu.GetSafeHmenu(), ID_FREQUENTY_ASKED_QUESTIONS, FALSE, s_iconHelpFaq);
         CMenuIcon::AddIconToMenuItem(helpMenu.GetSafeHmenu(), ID_UPDATE_LOG, FALSE, s_iconHelpLog);
@@ -3285,9 +3287,28 @@ afx_msg LRESULT CMetricsMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
         trayMenu.AppendMenuW(MF_STRING, ID_TRAY_OPEN_BACKUP, bkTx.btn_label);
         trayMenu.AppendMenuW(MF_SEPARATOR);
 
-        // 4. System (4-4-4-4 symmetrical layout across all 21 languages)
+        // 4. System (4-4-4-4 symmetrical non-redundant layout across all 21 languages)
+        auto cleanLabel = [](const std::wstring& raw) -> std::wstring {
+            std::wstring out;
+            out.reserve(raw.size());
+            for (size_t i = 0; i < raw.size(); ++i)
+            {
+                if (raw[i] == L'(' && i + 3 < raw.size() && raw[i + 1] == L'&' && raw[i + 3] == L')')
+                {
+                    i += 3;
+                    continue;
+                }
+                if (raw[i] == L'&')
+                    continue;
+                out.push_back(raw[i]);
+            }
+            return out;
+        };
+        std::wstring openCfgLbl = cleanLabel(theApp.m_str_table.LoadText(L"TXT_OPEN_CONFIG_PATH_BUTTON"));
+        if (openCfgLbl.empty())
+            openCfgLbl = L"Open configuration file directory";
         trayMenu.AppendMenuW(MF_STRING, ID_OPTIONS, getCmdStr(pMainRoot, ID_OPTIONS, L"General Options...").c_str());
-        trayMenu.AppendMenuW(MF_STRING, ID_CHECK_UPDATE, getCmdStr(&helpMenu, ID_CHECK_UPDATE, L"Check for Update...").c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_TRAY_OPEN_CONFIG_DIR, openCfgLbl.c_str());
         trayMenu.AppendMenuW(MF_POPUP, reinterpret_cast<UINT_PTR>(helpMenu.GetSafeHmenu()), helpTitle.c_str());
         trayMenu.AppendMenuW(MF_STRING, ID_APP_EXIT, getCmdStr(pMainRoot, ID_APP_EXIT, L"Exit").c_str());
 
@@ -3306,7 +3327,7 @@ afx_msg LRESULT CMetricsMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
         CMenuIcon::AddIconToMenuItem(hRoot, ID_PLUGIN_MANAGE, FALSE, theApp.GetMenuIcon(IDI_PLUGINS));
         CMenuIcon::AddIconToMenuItem(hRoot, ID_TRAY_OPEN_BACKUP, FALSE, s_iconBackup);
         CMenuIcon::AddIconToMenuItem(hRoot, ID_OPTIONS, FALSE, theApp.GetMenuIcon(IDI_SETTINGS));
-        CMenuIcon::AddIconToMenuItem(hRoot, ID_CHECK_UPDATE, FALSE, s_iconHelpUpd);
+        CMenuIcon::AddIconToMenuItem(hRoot, ID_TRAY_OPEN_CONFIG_DIR, FALSE, s_iconFolder);
         CMenuIcon::AddIconToMenuItem(hRoot, 17, TRUE, theApp.GetMenuIcon(IDI_HELP));
         CMenuIcon::AddIconToMenuItem(hRoot, ID_APP_EXIT, FALSE, theApp.GetMenuIcon(IDI_EXIT));
 
@@ -3314,6 +3335,8 @@ afx_msg LRESULT CMetricsMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
         ::PostMessageW(m_hWnd, WM_NULL, 0, 0);
         if (cmd == ID_TRAY_OPEN_BACKUP)
             CBackupManagerDlg::OpenOrFocus();
+        else if (cmd == ID_TRAY_OPEN_CONFIG_DIR)
+            ::ShellExecuteW(nullptr, L"explore", theApp.m_config_dir.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
         else if (cmd != 0)
             SendMessage(WM_COMMAND, cmd, 0);
         CheckWindowPos();

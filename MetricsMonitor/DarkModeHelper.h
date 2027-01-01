@@ -868,7 +868,7 @@ namespace DarkMode
 
     inline HICON CreateMonochromeMenuIcon(int kind, int size)
     {
-        // kind: 0 = FAQ bubble, 1 = Update Log document, 2 = Info circle (About), 3 = Refresh arrows (Check Update)
+        // kind: 0 = FAQ bubble, 1 = Update Log document, 2 = Info circle (About), 3 = Refresh arrows (Check Update), 13 = Config Folder
         if (size < 12) size = 16;
         static std::map<int, HICON> s_cache;
         int cacheKey = (kind << 16) | size;
@@ -1096,6 +1096,24 @@ namespace DarkMode
                 addRR(ox + q + gap, oy, true);
                 addRR(ox, oy + q + gap, false);
                 addRR(ox + q + gap, oy + q + gap, false);
+            }
+            else if (kind == 13)
+            {
+                // Open Config Folder: crisp Fluent-style folder outline
+                Gdiplus::Pen fp(fg, (std::max)(1.2f, s * 0.08f));
+                fp.SetLineJoin(Gdiplus::LineJoinRound);
+                fp.SetStartCap(Gdiplus::LineCapRound);
+                fp.SetEndCap(Gdiplus::LineCapRound);
+                Gdiplus::PointF pts[6] = {
+                    { s * 0.12f, s * 0.24f },
+                    { s * 0.40f, s * 0.24f },
+                    { s * 0.48f, s * 0.34f },
+                    { s * 0.88f, s * 0.34f },
+                    { s * 0.88f, s * 0.80f },
+                    { s * 0.12f, s * 0.80f }
+                };
+                g.DrawPolygon(&fp, pts, 6);
+                g.DrawLine(&fp, s * 0.12f, s * 0.42f, s * 0.88f, s * 0.42f);
             }
             else
             {
