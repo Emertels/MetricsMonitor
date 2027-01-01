@@ -145,7 +145,7 @@ Portable Windows network and hardware monitor (**complete standard x64 edition**
         <img src="./change-icon-showcase.png" alt="MetricsMonitor — Change Notify Icon dialog" height="198" />
       </a>
       <br /><strong>Change Notify Icon</strong>
-      <br /><sub>Compact dialog with updated Windows 11 tray preview (7 icons, including microphone).</sub>
+      <br /><sub>Compact dialog with updated Windows 11 tray preview (7 icons, including microphone) and <strong>Show Notify Icon</strong> toggle.</sub>
     </td>
   </tr>
 </table>

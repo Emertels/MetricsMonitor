@@ -145,7 +145,7 @@ Monitor portátil de rede e hardware para Windows (**versão completa x64**, sem
         <img src="./change-icon-showcase.png" alt="MetricsMonitor — Janela Trocar Ícone da bandeja" height="198" />
       </a>
       <br /><strong>Trocar Ícone</strong>
-      <br /><sub>Diálogo compacto com prévia atualizada em estilo Windows 11 (7 ícones, incluindo microfone).</sub>
+      <br /><sub>Diálogo compacto com prévia atualizada em estilo Windows 11 (7 ícones, incluindo microfone) e opção para exibir ou ocultar o ícone na bandeja.</sub>
     </td>
   </tr>
 </table>
