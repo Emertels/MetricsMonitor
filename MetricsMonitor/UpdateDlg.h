@@ -132,6 +132,39 @@ namespace UpdateDlg
             return out;
         }
 
+        inline std::wstring ExtractEnglishNotes(const std::wstring& normalized)
+        {
+            // Releases ship both Portuguese (BR) and English separated by a standalone "## English" heading.
+            // In-app updater displays only the English changelog section when present.
+            size_t pos = 0;
+            while (pos < normalized.size())
+            {
+                size_t lineEnd = normalized.find(L"\r\n", pos);
+                std::wstring line = (lineEnd == std::wstring::npos) ? normalized.substr(pos) : normalized.substr(pos, lineEnd - pos);
+                size_t first = line.find_first_not_of(L" \t");
+                if (first != std::wstring::npos)
+                {
+                    std::wstring trimmed = line.substr(first);
+                    std::wstring lo = trimmed;
+                    if (!lo.empty()) ::CharLowerBuffW(&lo[0], static_cast<DWORD>(lo.size()));
+                    if (lo == L"## english" || lo.rfind(L"## english ", 0) == 0 || lo.rfind(L"## english(", 0) == 0
+                        || lo == L"# english" || lo.rfind(L"# english ", 0) == 0)
+                    {
+                        size_t start = (lineEnd == std::wstring::npos) ? normalized.size() : (lineEnd + 2);
+                        while (start < normalized.size() && (normalized[start] == L'\r' || normalized[start] == L'\n' || normalized[start] == L' ' || normalized[start] == L'\t'))
+                            ++start;
+                        if (start < normalized.size())
+                            return normalized.substr(start);
+                        break;
+                    }
+                }
+                if (lineEnd == std::wstring::npos)
+                    break;
+                pos = lineEnd + 2;
+            }
+            return normalized;
+        }
+
         inline std::wstring FormatBytes(unsigned long long bytes)
         {
             wchar_t buf[64]{};
@@ -1679,7 +1712,7 @@ namespace UpdateDlg
                 if (!stCur->busy)
                 {
                     stCur->info = info;
-                    std::wstring notes = Detail::NormalizeNewlines(info.notes);
+                    std::wstring notes = Detail::ExtractEnglishNotes(Detail::NormalizeNewlines(info.notes));
                     if (notes.empty())
                         notes = info.is_update_available ? stCur->tx.status_available : stCur->tx.status_uptodate;
                     if (stCur->hNotes && ::IsWindow(stCur->hNotes))
@@ -1773,7 +1806,7 @@ namespace UpdateDlg
 
         // Release notes (multiline read-only dark edit; pass empty text to CreateWindowExW + EM_LIMITTEXT(0)
         // because lpWindowName truncates/empties strings > 32,767 UTF-16 chars via UNICODE_STRING!)
-        std::wstring notes = Detail::NormalizeNewlines(info.notes);
+        std::wstring notes = Detail::ExtractEnglishNotes(Detail::NormalizeNewlines(info.notes));
         if (notes.empty())
             notes = info.is_update_available ? st->tx.status_available : st->tx.status_uptodate;
         st->hNotes = ::CreateWindowExW(0, L"EDIT", L"",
