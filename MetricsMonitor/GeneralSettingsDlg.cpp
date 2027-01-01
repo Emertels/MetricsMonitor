@@ -856,7 +856,7 @@ BOOL CGeneralSettingsDlg::OnInitDialog()
 
     m_toolTip.Create(this);
     DarkMode::ApplyToTooltip(m_toolTip.GetSafeHwnd());
-    m_toolTip.SetMaxTipWidth(theApp.DPI(900));
+    m_toolTip.SetMaxTipWidth(theApp.DPI(320));
     m_toolTip.AddTool(GetDlgItem(IDC_SHOW_ALL_CONNECTION_CHECK), CCommon::LoadText(IDS_SHOW_ALL_INFO_TIP));
     m_toolTip.AddTool(GetDlgItem(IDC_SAVE_TO_APPDATA_RADIO), theApp.m_appdata_dir.c_str());
     m_toolTip.AddTool(GetDlgItem(IDC_SAVE_TO_PROGRAM_DIR_RADIO), theApp.m_module_dir.c_str());

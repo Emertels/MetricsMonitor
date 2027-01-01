@@ -1118,7 +1118,7 @@ BOOL CMainWndSettingsDlg::OnInitDialog()
 
     m_toolTip.Create(this);
     DarkMode::ApplyToTooltip(m_toolTip.GetSafeHwnd());
-    m_toolTip.SetMaxTipWidth(theApp.DPI(900));
+    m_toolTip.SetMaxTipWidth(theApp.DPI(320));
     m_toolTip.AddTool(GetDlgItem(IDC_SPEED_SHORT_MODE_CHECK2), CCommon::LoadText(IDS_SPEED_SHORT_MODE_TIP));
 
     if (m_data.unit_byte)

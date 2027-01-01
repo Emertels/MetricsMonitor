@@ -3236,6 +3236,49 @@ namespace DarkMode
                 }
                 wp->flags |= SWP_NOACTIVATE;
             }
+            else if (!useHardAutoPop && !(wp->flags & SWP_NOMOVE))
+            {
+                auto itSt = Detail::GetAutoPopTipStates().find(hWnd);
+                HWND hOwnerWnd = (itSt != Detail::GetAutoPopTipStates().end()) ? itSt->second.hOwner : ::GetWindow(hWnd, GW_OWNER);
+                HWND hRoot = (hOwnerWnd && ::IsWindow(hOwnerWnd)) ? ::GetAncestor(hOwnerWnd, GA_ROOT) : nullptr;
+                RECT rcRoot{};
+                if (hRoot && ::IsWindow(hRoot) && ::GetWindowRect(hRoot, &rcRoot))
+                {
+                    int dpi = static_cast<int>(::GetDpiForWindow(hWnd));
+                    if (dpi <= 0) dpi = 96;
+                    int rootW = rcRoot.right - rcRoot.left;
+                    int rootH = rcRoot.bottom - rcRoot.top;
+                    if (rootW >= ::MulDiv(260, dpi, 96) && rootH >= ::MulDiv(120, dpi, 96))
+                    {
+                        int curW = (wp->flags & SWP_NOSIZE) ? 0 : wp->cx;
+                        int curH = (wp->flags & SWP_NOSIZE) ? 0 : wp->cy;
+                        if (wp->flags & SWP_NOSIZE)
+                        {
+                            RECT rcNow{};
+                            if (::GetWindowRect(hWnd, &rcNow))
+                            {
+                                curW = rcNow.right - rcNow.left;
+                                curH = rcNow.bottom - rcNow.top;
+                            }
+                        }
+                        const int pad = ::MulDiv(10, dpi, 96);
+                        if (curW > 0 && rootW > curW + pad * 2)
+                        {
+                            if (wp->x + curW > rcRoot.right - pad)
+                                wp->x = rcRoot.right - pad - curW;
+                            if (wp->x < rcRoot.left + pad)
+                                wp->x = rcRoot.left + pad;
+                        }
+                        if (curH > 0 && rootH > curH + pad * 2)
+                        {
+                            if (wp->y + curH > rcRoot.bottom - pad)
+                                wp->y = rcRoot.bottom - pad - curH;
+                            if (wp->y < rcRoot.top + pad)
+                                wp->y = rcRoot.top + pad;
+                        }
+                    }
+                }
+            }
         }
         if (uMsg == WM_PAINT)
         {
@@ -3371,12 +3414,19 @@ namespace DarkMode
         if (dpi <= 0) dpi = 96;
         RECT rcMargin{ ::MulDiv(10, dpi, 96), ::MulDiv(7, dpi, 96), ::MulDiv(14, dpi, 96), ::MulDiv(10, dpi, 96) };
         ::SendMessageW(hTip, TTM_SETMARGIN, 0, reinterpret_cast<LPARAM>(&rcMargin));
-        if (autoPopMs > 0 && autoPopMs < 30000)
         {
             auto& st = Detail::GetAutoPopTipStates()[hTip];
             st.hOwner = hOwner ? hOwner : ::GetWindow(hTip, GW_OWNER);
-            st.timerArmed = false;
-            st.mutedUntilLeave = false;
+            if (autoPopMs > 0 && autoPopMs < 30000)
+            {
+                st.timerArmed = false;
+                st.mutedUntilLeave = false;
+            }
+            else
+            {
+                // Default readable wrapping width (2-3 lines) so tips stay inside their parent window
+                ::SendMessageW(hTip, TTM_SETMAXTIPWIDTH, 0, static_cast<LPARAM>(::MulDiv(320, dpi, 96)));
+            }
         }
         ::SetWindowSubclass(hTip, DarkTooltipSubclassProc, 0x77A1, static_cast<DWORD_PTR>(autoPopMs));
     }
@@ -4212,7 +4262,8 @@ namespace DarkMode
             wc.lpfnWndProc = LicenseWndDetail::WndProc;
             wc.hInstance = ::GetModuleHandleW(nullptr);
             wc.hCursor = ::LoadCursorW(nullptr, IDC_ARROW);
-            wc.hIcon = ::LoadIconW(nullptr, IDI_APPLICATION);
+            wc.hIcon = CreateMonochromeMenuIcon(1, 32);
+            wc.hIconSm = CreateMonochromeMenuIcon(1, 16);
             wc.lpszClassName = kCls;
             wc.hbrBackground = nullptr;
             ::RegisterClassExW(&wc);

@@ -867,7 +867,7 @@ BOOL CHistoryTrafficListDlg::OnInitDialog()
 
     m_toolTip.Create(this);
     DarkMode::ApplyToTooltip(m_toolTip.GetSafeHwnd());
-    m_toolTip.SetMaxTipWidth(theApp.DPI(420));
+    m_toolTip.SetMaxTipWidth(theApp.DPI(320));
     m_toolTip.AddTool(&m_sort_by_label, tx.tip_sort);
     m_toolTip.AddTool(&m_sort_by_combo, tx.tip_sort);
     m_toolTip.AddTool(&m_sort_dir_btn, uiTx.tip_dir);

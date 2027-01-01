@@ -1063,6 +1063,11 @@ void CBackupManagerDlg::RestoreFromEntry(const BackupManager::BackupEntry& entry
                 pMain->GetTaskbarWindow()->UpdateWindow();
             }
             pMain->ShowWindow(theApp.m_cfg_data.m_hide_main_window ? SW_HIDE : SW_SHOW);
+            if (gd.backup_scope_general)
+            {
+                pMain->SetNotifyIconVisibleLive(theApp.m_general_data.show_notify_icon);
+                pMain->ApplyNotifyIconSelection(theApp.m_cfg_data.m_notify_icon_selected);
+            }
             if (gd.backup_scope_history)
                 pMain->LoadHistoryTraffic();
             pMain->SetWidgetTooltipOpacityLive(theApp.m_cfg_data.m_widget_tooltip_opacity, false);

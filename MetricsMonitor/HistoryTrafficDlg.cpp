@@ -143,7 +143,7 @@ BOOL CHistoryTrafficDlg::OnInitDialog()
         m_chk_oldest_first.SetCheck(theApp.m_cfg_data.m_history_oldest_first ? BST_CHECKED : BST_UNCHECKED);
         m_toolTip.Create(this);
         DarkMode::ApplyToTooltip(m_toolTip.GetSafeHwnd());
-        m_toolTip.SetMaxTipWidth(theApp.DPI(420));
+        m_toolTip.SetMaxTipWidth(theApp.DPI(320));
         m_toolTip.AddTool(&m_chk_oldest_first, tx.tip);
 
         auto colTx = LocalizedExtras::GetHistoryColumnTexts();

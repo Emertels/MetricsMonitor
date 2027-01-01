@@ -24,6 +24,7 @@
 #include "TaskbarColorDlg.h"
 #include "DisplayTextSettingDlg.h"
 #include "BackupManager.h"
+#include "BackupDlg.h"
 #include "UpdateDlg.h"
 #include "WidgetDisplayItemsDlg.h"
 #include "UnifiedMetricsDlg.h"
@@ -42,6 +43,7 @@ namespace
     constexpr UINT ID_OPEN_TASKBAR_COLOR_SETTINGS = 0x7714;
     constexpr UINT ID_OPEN_MAIN_DISPLAY_SETTINGS = 0x7715;
     constexpr UINT ID_OPEN_MAIN_COLOR_SETTINGS = 0x7716;
+    constexpr UINT ID_TRAY_OPEN_BACKUP = 0x7740;
 }
 
 #ifdef _DEBUG
@@ -3171,12 +3173,122 @@ afx_msg LRESULT CMetricsMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
     }
     if (uMsg == WM_RBUTTONUP)
     {
-        // Always allow right-click context menu on the tray icon, even while Options or another dialog is open
+        // Dedicated quick-hub context menu for the system tray icon (distinct from Widget and Taskbar menus)
         ::SetForegroundWindow(m_hWnd);
         CPoint point1;
         GetCursorPos(&point1);
-        theApp.m_main_menu.GetSubMenu(0)->SetDefaultItem(-1);
-        theApp.m_main_menu.GetSubMenu(0)->TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, point1.x, point1.y, this);
+
+        const int iconSz = theApp.DPI(16);
+        auto txt = [](const wchar_t* key, const wchar_t* fallback) -> std::wstring {
+            std::wstring s = theApp.m_str_table.LoadText(key);
+            return s.empty() ? std::wstring(fallback) : s;
+        };
+
+        CMenu trayMenu, connMenu, helpMenu;
+        trayMenu.CreatePopupMenu();
+        connMenu.CreatePopupMenu();
+        helpMenu.CreatePopupMenu();
+
+        // Populate network connections submenu using live adapter state
+        connMenu.AppendMenuW(MF_STRING, ID_SELETE_CONNECTION, txt(L"TXT_AUTO_SELECT", L"Auto Select").c_str());
+        connMenu.AppendMenuW(MF_STRING, ID_SELECT_ALL_CONNECTION, txt(L"TXT_SELECT_ALL", L"Select All").c_str());
+        IniConnectionMenu(&connMenu);
+        SetConnectionMenuState(&connMenu);
+
+        // Clone Help submenu items directly from main menu to avoid cross-section key collisions
+        if (CMenu* pMainRoot = theApp.m_main_menu.GetSubMenu(0))
+        {
+            const int mainCnt = pMainRoot->GetMenuItemCount();
+            for (int i = 0; i < mainCnt; ++i)
+            {
+                if (CMenu* pSub = pMainRoot->GetSubMenu(i))
+                {
+                    if (pSub->GetMenuState(ID_HELP, MF_BYCOMMAND) != static_cast<UINT>(-1))
+                    {
+                        const int hCnt = pSub->GetMenuItemCount();
+                        for (int j = 0; j < hCnt; ++j)
+                        {
+                            UINT hid = pSub->GetMenuItemID(j);
+                            if (hid == 0)
+                                helpMenu.AppendMenuW(MF_SEPARATOR);
+                            else if (hid != static_cast<UINT>(-1))
+                            {
+                                CString hLbl;
+                                pSub->GetMenuStringW(j, hLbl, MF_BYPOSITION);
+                                helpMenu.AppendMenuW(MF_STRING, hid, hLbl.GetString());
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        static HICON s_iconHelpFaq = DarkMode::CreateMonochromeMenuIcon(0, iconSz);
+        static HICON s_iconHelpLog = DarkMode::CreateMonochromeMenuIcon(1, iconSz);
+        static HICON s_iconHelpAbout = DarkMode::CreateMonochromeMenuIcon(2, iconSz);
+        static HICON s_iconHelpUpd = DarkMode::CreateMonochromeMenuIcon(3, iconSz);
+        static HICON s_iconBackup = DarkMode::CreateMonochromeMenuIcon(8, iconSz);
+        CMenuIcon::AddIconToMenuItem(helpMenu.GetSafeHmenu(), ID_HELP, FALSE, theApp.GetMenuIcon(IDI_HELP));
+        CMenuIcon::AddIconToMenuItem(helpMenu.GetSafeHmenu(), ID_FREQUENTY_ASKED_QUESTIONS, FALSE, s_iconHelpFaq);
+        CMenuIcon::AddIconToMenuItem(helpMenu.GetSafeHmenu(), ID_UPDATE_LOG, FALSE, s_iconHelpLog);
+        CMenuIcon::AddIconToMenuItem(helpMenu.GetSafeHmenu(), ID_APP_ABOUT, FALSE, s_iconHelpAbout);
+        CMenuIcon::AddIconToMenuItem(helpMenu.GetSafeHmenu(), ID_CHECK_UPDATE, FALSE, s_iconHelpUpd);
+
+        // 1. Monitoring & Network
+        trayMenu.AppendMenuW(MF_POPUP, reinterpret_cast<UINT_PTR>(connMenu.GetSafeHmenu()), txt(L"TXT_SELECT_CONNECTIONS", L"Select Connections").c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_NETWORK_INFO, txt(L"TXT_CONNECTION_DETAILS", L"Connection Details").c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_TRAFFIC_HISTORY, txt(L"TXT_HISTORY_TRAFFIC_STATISTICS", L"Historical Traffic Statistics").c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_OPEN_TASK_MANAGER, txt(L"TXT_TASK_MANAGER", L"Task Manager").c_str());
+        trayMenu.AppendMenuW(MF_SEPARATOR);
+
+        // 2. Display hub (quick toggles + Metric Options for both Taskbar and Widget)
+        const wchar_t* tbToggleLbl = LocalizedExtras::GetTaskbarMetricsToggleText(theApp.m_cfg_data.m_show_task_bar_wnd);
+        const wchar_t* wdToggleLbl = LocalizedExtras::GetDesktopWidgetsToggleText(!theApp.m_cfg_data.m_hide_main_window);
+        CString tbMetricsLbl = LocalizedExtras::GetMetricOptionsMenuLabel(false) + L"...";
+        CString wdMetricsLbl = LocalizedExtras::GetMetricOptionsMenuLabel(true) + L"...";
+        trayMenu.AppendMenuW(MF_STRING | (theApp.m_cfg_data.m_show_task_bar_wnd ? MF_CHECKED : MF_UNCHECKED), ID_SHOW_TASK_BAR_WND, tbToggleLbl);
+        trayMenu.AppendMenuW(MF_STRING | (!theApp.m_cfg_data.m_hide_main_window ? MF_CHECKED : MF_UNCHECKED), ID_SHOW_MAIN_WND, wdToggleLbl);
+        trayMenu.AppendMenuW(MF_STRING, ID_DISPLAY_SETTINGS, tbMetricsLbl.GetString());
+        trayMenu.AppendMenuW(MF_STRING, ID_OPEN_MAIN_DISPLAY_SETTINGS, wdMetricsLbl.GetString());
+        trayMenu.AppendMenuW(MF_SEPARATOR);
+
+        // 3. Customization & Tools
+        trayMenu.AppendMenuW(MF_STRING, ID_CHANGE_SKIN, txt(L"TXT_CHANGE_SKIN", L"Change Skin...").c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_CHANGE_NOTIFY_ICON, txt(L"TXT_CHANGE_NOTIFY_ICON", L"Change Notify Icon...").c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_PLUGIN_MANAGE, txt(L"TXT_PLUGIN_MANAGE", L"Plugin Management...").c_str());
+        auto bkTx = LocalizedExtras::GetBackupTexts();
+        trayMenu.AppendMenuW(MF_STRING, ID_TRAY_OPEN_BACKUP, bkTx.btn_label);
+        trayMenu.AppendMenuW(MF_SEPARATOR);
+
+        // 4. System
+        trayMenu.AppendMenuW(MF_STRING, ID_OPTIONS, txt(L"TXT_OPTIONS", L"General Options...").c_str());
+        trayMenu.AppendMenuW(MF_POPUP, reinterpret_cast<UINT_PTR>(helpMenu.GetSafeHmenu()), txt(L"TXT_HELP_MENU", L"Help").c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_APP_EXIT, txt(L"TXT_EXIT", L"Exit").c_str());
+
+        // Attach consistent dark icons
+        HMENU hRoot = trayMenu.GetSafeHmenu();
+        CMenuIcon::AddIconToMenuItem(hRoot, 0, TRUE, theApp.GetMenuIcon(IDI_CONNECTION));
+        CMenuIcon::AddIconToMenuItem(hRoot, ID_NETWORK_INFO, FALSE, theApp.GetMenuIcon(IDI_INFO));
+        CMenuIcon::AddIconToMenuItem(hRoot, ID_TRAFFIC_HISTORY, FALSE, theApp.GetMenuIcon(IDI_STATISTICS));
+        CMenuIcon::AddIconToMenuItem(hRoot, ID_OPEN_TASK_MANAGER, FALSE, theApp.GetMenuIcon(IDI_TASK_MANAGER));
+        CMenuIcon::AddIconToMenuItem(hRoot, ID_SHOW_TASK_BAR_WND, FALSE, theApp.GetMenuIcon(IDI_TASKBAR_WINDOW));
+        CMenuIcon::AddIconToMenuItem(hRoot, ID_SHOW_MAIN_WND, FALSE, theApp.GetMenuIcon(IDI_MAIN_WINDOW));
+        CMenuIcon::AddIconToMenuItem(hRoot, ID_DISPLAY_SETTINGS, FALSE, theApp.GetMenuIcon(IDI_ITEM));
+        CMenuIcon::AddIconToMenuItem(hRoot, ID_OPEN_MAIN_DISPLAY_SETTINGS, FALSE, theApp.GetMenuIcon(IDI_ITEM));
+        CMenuIcon::AddIconToMenuItem(hRoot, ID_CHANGE_SKIN, FALSE, theApp.GetMenuIcon(IDI_SKIN));
+        CMenuIcon::AddIconToMenuItem(hRoot, ID_CHANGE_NOTIFY_ICON, FALSE, theApp.GetMenuIcon(IDI_NOTIFY));
+        CMenuIcon::AddIconToMenuItem(hRoot, ID_PLUGIN_MANAGE, FALSE, theApp.GetMenuIcon(IDI_PLUGINS));
+        CMenuIcon::AddIconToMenuItem(hRoot, ID_TRAY_OPEN_BACKUP, FALSE, s_iconBackup);
+        CMenuIcon::AddIconToMenuItem(hRoot, ID_OPTIONS, FALSE, theApp.GetMenuIcon(IDI_SETTINGS));
+        CMenuIcon::AddIconToMenuItem(hRoot, 16, TRUE, theApp.GetMenuIcon(IDI_HELP));
+        CMenuIcon::AddIconToMenuItem(hRoot, ID_APP_EXIT, FALSE, theApp.GetMenuIcon(IDI_EXIT));
+
+        UINT cmd = static_cast<UINT>(trayMenu.TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON | TPM_RETURNCMD, point1.x, point1.y, this));
+        ::PostMessageW(m_hWnd, WM_NULL, 0, 0);
+        if (cmd == ID_TRAY_OPEN_BACKUP)
+            CBackupManagerDlg::OpenOrFocus();
+        else if (cmd != 0)
+            SendMessage(WM_COMMAND, cmd, 0);
         CheckWindowPos();
     }
     if (uMsg == WM_LBUTTONDBLCLK)

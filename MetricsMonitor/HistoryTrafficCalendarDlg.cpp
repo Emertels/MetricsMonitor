@@ -182,7 +182,7 @@ BOOL CHistoryTrafficCalendarDlg::OnInitDialog()
     //Initialize tooltip
     m_tool_tips.Create(this, TTS_ALWAYSTIP | TTS_NOPREFIX);
     DarkMode::ApplyToTooltip(m_tool_tips.GetSafeHwnd());
-    m_tool_tips.SetMaxTipWidth(800);        //Set a maximum width for the tooltip to allow line wrapping
+    m_tool_tips.SetMaxTipWidth(theApp.DPI(320));        //Set a maximum width for the tooltip to allow line wrapping
     m_tool_tips.AddTool(this, _T(""));
 
     CCommon::LoadMenuResource(m_menu, IDR_HISTORY_TRAFFIC_MENU);

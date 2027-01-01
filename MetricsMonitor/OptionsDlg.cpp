@@ -190,7 +190,7 @@ BOOL CAboutTabDlg::OnInitDialog()
     m_tool_tip.AddTool(&m_lhm_link, m_lhm_link.GetURL());
     m_tool_tip.AddTool(&m_tinyxml2_link, m_tinyxml2_link.GetURL());
     m_tool_tip.SetDelayTime(300);
-    m_tool_tip.SetMaxTipWidth(800);
+    m_tool_tip.SetMaxTipWidth(theApp.DPI(320));
 
     UpdateTexts();
 

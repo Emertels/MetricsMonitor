@@ -929,7 +929,7 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
 
     m_toolTip.Create(this);
     DarkMode::ApplyToTooltip(m_toolTip.GetSafeHwnd());
-    m_toolTip.SetMaxTipWidth(theApp.DPI(900));
+    m_toolTip.SetMaxTipWidth(theApp.DPI(320));
 
     // Create independent Taskbar hover-tooltip opacity slider inside "Unit Settings" lower area
     {

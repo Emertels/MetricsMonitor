@@ -206,7 +206,7 @@ BOOL CAboutDlg::OnInitDialog()
     m_tool_tip.AddTool(&m_tinyxml2_link, m_tinyxml2_link.GetURL());
 
     m_tool_tip.SetDelayTime(300);   //Set delay
-    m_tool_tip.SetMaxTipWidth(800);
+    m_tool_tip.SetMaxTipWidth(theApp.DPI(320));
 
     // Show curator credit highlight in place of translator static (same clean position right under compile date)
     CString curator = LocalizedExtras::GetCuratorCredit(false);
