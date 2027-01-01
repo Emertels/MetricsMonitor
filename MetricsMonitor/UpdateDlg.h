@@ -853,20 +853,21 @@ namespace UpdateDlg
             int notesH = (std::max)(S(64), notesBottom - y);
 
             st->rcNotesFrame = { pad, y, w - pad, y + notesH };
-            if (st->hNotes) ::MoveWindow(st->hNotes, pad + 1, y + 1, (std::max)(10, w - pad * 2 - 2), (std::max)(10, notesH - 2), TRUE);
+            constexpr UINT kMoveFlags = SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS;
+            if (st->hNotes) ::SetWindowPos(st->hNotes, nullptr, pad + 1, y + 1, (std::max)(10, w - pad * 2 - 2), (std::max)(10, notesH - 2), kMoveFlags);
             SyncNotesScroll(hWnd, st);
             if (st->hChkForce)
             {
                 ::ShowWindow(st->hChkForce, showForce ? SW_SHOW : SW_HIDE);
-                ::MoveWindow(st->hChkForce, pad, chkForceTop, w - pad * 2, chkH, TRUE);
+                ::SetWindowPos(st->hChkForce, nullptr, pad, chkForceTop, w - pad * 2, chkH, kMoveFlags);
             }
             if (st->hChkClose)
-                ::MoveWindow(st->hChkClose, pad, chkCloseTop, w - pad * 2, chkH, TRUE);
+                ::SetWindowPos(st->hChkClose, nullptr, pad, chkCloseTop, w - pad * 2, chkH, kMoveFlags);
             if (st->hChkRelaunch)
-                ::MoveWindow(st->hChkRelaunch, pad, chkRelaunchTop, w - pad * 2, chkH, TRUE);
+                ::SetWindowPos(st->hChkRelaunch, nullptr, pad, chkRelaunchTop, w - pad * 2, chkH, kMoveFlags);
 
             st->rcStatusText = { pad, statusTop, w - pad, statusTop + statusH };
-            if (st->hProgBar) ::MoveWindow(st->hProgBar, pad, progTop, w - pad * 2, progH, TRUE);
+            if (st->hProgBar) ::SetWindowPos(st->hProgBar, nullptr, pad, progTop, w - pad * 2, progH, kMoveFlags);
 
             int btnH = S(28);
             int btnY = footerTop + (footerH - btnH) / 2;
@@ -876,17 +877,17 @@ namespace UpdateDlg
             int cancelW = (std::max)(S(84), MeasureTextW(hWnd, st->hFont, st->tx.btn_cancel) + S(26));
             int closeW = (std::max)(S(84), MeasureTextW(hWnd, st->hFont, st->tx.btn_close) + S(26));
             int endW = st->busy ? cancelW : closeW;
-            if (st->hBtnCancel) ::MoveWindow(st->hBtnCancel, rightX - endW, btnY, endW, btnH, TRUE);
+            if (st->hBtnCancel) ::SetWindowPos(st->hBtnCancel, nullptr, rightX - endW, btnY, endW, btnH, kMoveFlags);
             rightX -= endW + gap;
 
             wchar_t priTxt[128]{};
             if (st->hBtnPrimary) ::GetWindowTextW(st->hBtnPrimary, priTxt, 128);
             int priW = (std::max)(S(136), MeasureTextW(hWnd, st->hBoldFont, priTxt) + S(32));
-            if (st->hBtnPrimary) ::MoveWindow(st->hBtnPrimary, rightX - priW, btnY, priW, btnH, TRUE);
+            if (st->hBtnPrimary) ::SetWindowPos(st->hBtnPrimary, nullptr, rightX - priW, btnY, priW, btnH, kMoveFlags);
 
             int leftX = pad;
             int ghW = (std::max)(S(106), MeasureTextW(hWnd, st->hFont, st->tx.btn_open_github) + S(24));
-            if (st->hBtnGitHub) ::MoveWindow(st->hBtnGitHub, leftX, btnY, ghW, btnH, TRUE);
+            if (st->hBtnGitHub) ::SetWindowPos(st->hBtnGitHub, nullptr, leftX, btnY, ghW, btnH, kMoveFlags);
             leftX += ghW + gap;
 
             if (st->hBtnFolder)
@@ -894,7 +895,7 @@ namespace UpdateDlg
                 bool showF = st->ready_to_apply;
                 ::ShowWindow(st->hBtnFolder, showF ? SW_SHOW : SW_HIDE);
                 int fW = (std::max)(S(92), MeasureTextW(hWnd, st->hFont, st->tx.btn_open_extracted) + S(24));
-                ::MoveWindow(st->hBtnFolder, leftX, btnY, fW, btnH, TRUE);
+                ::SetWindowPos(st->hBtnFolder, nullptr, leftX, btnY, fW, btnH, kMoveFlags);
             }
         }
 
@@ -1535,8 +1536,11 @@ namespace UpdateDlg
                 return 0;
             }
             case WM_SIZE:
-                Layout(hWnd, st);
-                ::InvalidateRect(hWnd, nullptr, TRUE);
+                if (wParam != SIZE_MINIMIZED)
+                {
+                    Layout(hWnd, st);
+                    ::RedrawWindow(hWnd, nullptr, nullptr, RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+                }
                 return 0;
             case WM_GETMINMAXINFO:
             {
@@ -1741,6 +1745,7 @@ namespace UpdateDlg
         {
             WNDCLASSEXW wc{};
             wc.cbSize = sizeof(wc);
+            wc.style = CS_HREDRAW | CS_VREDRAW;
             wc.lpfnWndProc = Detail::WndProc;
             wc.hInstance = ::GetModuleHandleW(nullptr);
             wc.hCursor = ::LoadCursorW(nullptr, IDC_ARROW);
