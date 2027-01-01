@@ -1098,7 +1098,11 @@ void CGeneralSettingsDlg::OnBnClickedShowAllConnectionCheck()
 {
     // TODO: Add control notification handler code here
     m_data.show_all_interface = (IsDlgButtonChecked(IDC_SHOW_ALL_CONNECTION_CHECK) != 0);
+    theApp.m_general_data.show_all_interface = m_data.show_all_interface;
     SetControlEnable();
+    if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+        pMain->IniConnection();
+    theApp.SaveConfig();
 }
 
 

@@ -532,14 +532,36 @@ void CMetricsMonitorDlg::IniConnection()
     //Get all current connections and store them in m_connections
     if (!theApp.m_general_data.show_all_interface)
     {
+        // Normalize and lowercase both sides so hidden adapters are always filtered accurately
+        auto normKey = [](std::wstring s) -> std::wstring {
+            CCommon::StringNormalize(s);
+            while (!s.empty() && s.front() == L'\"') s.erase(s.begin());
+            while (!s.empty() && s.back() == L'\"') s.pop_back();
+            CCommon::StringNormalize(s);
+            if (!s.empty())
+                ::CharLowerBuffW(&s[0], static_cast<DWORD>(s.size()));
+            return s;
+        };
+        std::set<std::wstring> normHide;
+        for (const auto& entry : theApp.m_general_data.connections_hide.data())
+        {
+            std::wstring k = normKey(entry);
+            if (!k.empty())
+                normHide.insert(std::move(k));
+        }
+
         m_connections.clear();
         vector<NetWorkConection> connections;
         CAdapterCommon::GetAdapterInfo(connections);
         for (const auto& item : connections)
         {
-            if (!theApp.m_general_data.connections_hide.Contains(CCommon::StrToUnicode(item.description.c_str())))
+            std::wstring descKey = normKey(CCommon::StrToUnicode(item.description.c_str()));
+            if (normHide.count(descKey) == 0)
                 m_connections.push_back(item);
         }
+        // Safety fallback if every available adapter got hidden (e.g., hardware change)
+        if (m_connections.empty() && !connections.empty())
+            m_connections.push_back(connections.front());
         CAdapterCommon::GetIfTableInfo(m_connections, m_pIfTable);
     }
     else
@@ -641,7 +663,10 @@ void CMetricsMonitorDlg::IniConnectionMenu(CMenu* pMenu)
     if (pMenu != nullptr)
     {
         //Delete all menu items after ID_SELECT_ALL_CONNECTION first
-        int start_pos = CCommon::GetMenuItemPosition(pMenu, ID_SELECT_ALL_CONNECTION) + 1;
+        int select_all_pos = CCommon::GetMenuItemPosition(pMenu, ID_SELECT_ALL_CONNECTION);
+        if (select_all_pos < 0)
+            return;
+        int start_pos = select_all_pos + 1;
         while (pMenu->GetMenuItemCount() > start_pos)
         {
             pMenu->DeleteMenu(start_pos, MF_BYPOSITION);
@@ -3026,6 +3051,9 @@ void CMetricsMonitorDlg::OnInitMenu(CMenu* pMenu)
         }
     }
 
+    // Rebuild connection submenus live so Select Connections changes always match General Settings in real time
+    IniConnectionMenu(theApp.m_main_menu.GetSubMenu(0)->GetSubMenu(0));
+    IniConnectionMenu(theApp.m_main_menu_plugin.GetSubMenu(0)->GetSubMenu(0));
     //Set radio check state of items under the "Select Connection" submenu
     SetConnectionMenuState(theApp.m_main_menu.GetSubMenu(0)->GetSubMenu(0));
     SetConnectionMenuState(theApp.m_main_menu_plugin.GetSubMenu(0)->GetSubMenu(0));
@@ -3842,6 +3870,8 @@ void CMetricsMonitorDlg::ResetWidgetPositionLive()
 
 afx_msg LRESULT CMetricsMonitorDlg::OnTaskbarMenuPopedUp(WPARAM wParam, LPARAM lParam)
 {
+    // Rebuild Taskbar connection submenus live so Select Connections changes always match General Settings
+    IniTaskBarConnectionMenu();
     //Set radio check state of items under the "Select Connection" submenu
     SetConnectionMenuState(theApp.m_taskbar_menu.GetSubMenu(0)->GetSubMenu(0));
     SetConnectionMenuState(theApp.m_taskbar_menu_plugin.GetSubMenu(0)->GetSubMenu(0));

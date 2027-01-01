@@ -97,6 +97,14 @@ void CMetricsMonitorApp::LoadConfig()
     m_general_data.backup_last_run_unix = _wcstoi64(ini.GetString(L"backup", L"backup_last_run_unix", L"0").c_str(), nullptr, 10);
     std::vector<std::wstring> connections_hide;
     ini.GetStringList(L"general", L"connections_hide", connections_hide, std::vector<std::wstring>{});
+    for (auto& name : connections_hide)
+    {
+        CCommon::StringNormalize(name);
+        while (!name.empty() && name.front() == L'\"') name.erase(name.begin());
+        while (!name.empty() && name.back() == L'\"') name.pop_back();
+        CCommon::StringNormalize(name);
+    }
+    connections_hide.erase(std::remove_if(connections_hide.begin(), connections_hide.end(), [](const std::wstring& s) { return s.empty(); }), connections_hide.end());
     m_general_data.connections_hide.FromVector(connections_hide);
 
     //Windows10 color mode settings

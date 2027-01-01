@@ -501,16 +501,22 @@ wstring CIniHelper::MergeStringList(const vector<wstring>& values)
 
 void CIniHelper::SplitStringList(vector<wstring>& values, const wstring& str_value)
 {
+    values.clear();
+    if (str_value.empty())
+        return;
     CCommon::StringSplit(str_value, wstring(L"\",\""), values);
     if (!values.empty())
     {
-        // Safely strip surrounding quotes and whitespace from every parsed entry
-        if (!values.front().empty() && values.front().front() == L'\"')
-            values.front().erase(values.front().begin());
-        if (!values.back().empty() && values.back().back() == L'\"')
-            values.back().pop_back();
+        // Safely strip surrounding quotes and whitespace/control chars from every parsed entry
         for (auto& item : values)
+        {
             CCommon::StringNormalize(item);
+            while (!item.empty() && item.front() == L'\"')
+                item.erase(item.begin());
+            while (!item.empty() && item.back() == L'\"')
+                item.pop_back();
+            CCommon::StringNormalize(item);
+        }
         values.erase(std::remove_if(values.begin(), values.end(), [](const wstring& s) { return s.empty(); }), values.end());
     }
 }
