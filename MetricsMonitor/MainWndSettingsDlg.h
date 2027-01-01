@@ -98,6 +98,7 @@ protected:
 public:
     afx_msg void OnBnClickedSpecifyEachItemColorCheck();
     afx_msg void OnCbnSelchangeDoubleClickCombo();
+    afx_msg void OnCbnCloseupDoubleClickCombo();
     afx_msg void OnBnClickedSeparateValueUnitCheck();
     afx_msg void OnBnClickedUnitByteRadio();
     afx_msg void OnBnClickedUnitBitRadio();

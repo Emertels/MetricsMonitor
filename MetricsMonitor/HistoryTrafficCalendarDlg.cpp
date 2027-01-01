@@ -768,3 +768,9 @@ void CHistoryTrafficCalendarDlg::RefreshData()
     CalculateMonthTotalTraffic();
     Invalidate(FALSE);
 }
+
+void CHistoryTrafficCalendarDlg::RefreshLanguage()
+{
+    CTabDlg::RefreshLanguage();
+    Invalidate(TRUE);
+}

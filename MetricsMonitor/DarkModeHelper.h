@@ -3218,20 +3218,80 @@ namespace DarkMode
                     MONITORINFO mi{ sizeof(mi) };
                     if (hMon && ::GetMonitorInfoW(hMon, &mi))
                     {
-                        // Keep tooltip above the cursor when near the bottom edge so it never overlaps the cursor or taskbar
-                        int margin = ::MulDiv(12, dpi, 96);
-                        if (wp->y + newH > mi.rcMonitor.bottom - 2 || (pt.y >= wp->y && pt.y <= wp->y + newH))
+                        const int gap = ::MulDiv(8, dpi, 96);
+                        const int edgePad = ::MulDiv(4, dpi, 96);
+                        auto itSt = Detail::GetAutoPopTipStates().find(hWnd);
+                        HWND hOwn = (itSt != Detail::GetAutoPopTipStates().end()) ? itSt->second.hOwner : ::GetWindow(hWnd, GW_OWNER);
+                        RECT rcOwn{};
+                        if (hOwn && ::IsWindow(hOwn) && ::GetWindowRect(hOwn, &rcOwn))
                         {
-                            int aboveY = pt.y - newH - margin;
-                            if (aboveY >= mi.rcMonitor.top + 2)
-                                wp->y = aboveY;
+                            const int ownW = rcOwn.right - rcOwn.left;
+                            const int ownH = rcOwn.bottom - rcOwn.top;
+                            // Detect whether the owner lies inside the Windows taskbar band (outside work area)
+                            const bool onBottomBar = (rcOwn.bottom > mi.rcWork.bottom + 2 && ownH <= ::MulDiv(76, dpi, 96));
+                            const bool onTopBar = (rcOwn.top < mi.rcWork.top - 2 && ownH <= ::MulDiv(76, dpi, 96));
+                            const bool onLeftBar = (rcOwn.left < mi.rcWork.left - 2 && ownW <= ::MulDiv(120, dpi, 96));
+                            const bool onRightBar = (rcOwn.right > mi.rcWork.right + 2 && ownW <= ::MulDiv(120, dpi, 96));
+
+                            if (onBottomBar)
+                            {
+                                wp->x = rcOwn.left + (ownW - newW) / 2;
+                                wp->y = rcOwn.top - newH - gap;
+                            }
+                            else if (onTopBar)
+                            {
+                                wp->x = rcOwn.left + (ownW - newW) / 2;
+                                wp->y = rcOwn.bottom + gap;
+                            }
+                            else if (onLeftBar)
+                            {
+                                wp->x = rcOwn.right + gap;
+                                wp->y = rcOwn.top + (ownH - newH) / 2;
+                            }
+                            else if (onRightBar)
+                            {
+                                wp->x = rcOwn.left - newW - gap;
+                                wp->y = rcOwn.top + (ownH - newH) / 2;
+                            }
                             else
-                                wp->y = (std::max)(mi.rcMonitor.top + 2, mi.rcMonitor.bottom - newH - 2);
+                            {
+                                // Desktop Widget: never cover the Widget — prefer RIGHT side, flip cleanly to LEFT near right edge
+                                const int rightSpace = mi.rcWork.right - rcOwn.right - gap - edgePad;
+                                const int leftSpace = rcOwn.left - mi.rcWork.left - gap - edgePad;
+                                if (rightSpace >= newW)
+                                    wp->x = rcOwn.right + gap;
+                                else if (leftSpace >= newW)
+                                    wp->x = rcOwn.left - newW - gap;
+                                else if (leftSpace > rightSpace)
+                                    wp->x = rcOwn.left - newW - gap;
+                                else
+                                    wp->x = rcOwn.right + gap;
+                                wp->y = rcOwn.top + (ownH - newH) / 2;
+                            }
+                            // Clamp safely inside monitor bounds
+                            if (wp->x + newW > mi.rcWork.right - edgePad)
+                                wp->x = mi.rcWork.right - edgePad - newW;
+                            if (wp->x < mi.rcWork.left + edgePad)
+                                wp->x = mi.rcWork.left + edgePad;
+                            if (wp->y + newH > mi.rcWork.bottom - edgePad)
+                                wp->y = mi.rcWork.bottom - edgePad - newH;
+                            if (wp->y < mi.rcWork.top + edgePad)
+                                wp->y = mi.rcWork.top + edgePad;
                         }
-                        if (wp->x + newW > mi.rcMonitor.right - 2)
-                            wp->x = (std::max)(mi.rcMonitor.left + 2, mi.rcMonitor.right - newW - 2);
-                        if (wp->x < mi.rcMonitor.left + 2)
-                            wp->x = mi.rcMonitor.left + 2;
+                        else
+                        {
+                            // Fallback cursor placement when no owner rect is available
+                            int margin = ::MulDiv(12, dpi, 96);
+                            if (wp->y + newH > mi.rcMonitor.bottom - 2 || (pt.y >= wp->y && pt.y <= wp->y + newH))
+                            {
+                                int aboveY = pt.y - newH - margin;
+                                wp->y = (aboveY >= mi.rcMonitor.top + 2) ? aboveY : (std::max)(mi.rcMonitor.top + 2, mi.rcMonitor.bottom - newH - 2);
+                            }
+                            if (wp->x + newW > mi.rcMonitor.right - 2)
+                                wp->x = (std::max)(mi.rcMonitor.left + 2, mi.rcMonitor.right - newW - 2);
+                            if (wp->x < mi.rcMonitor.left + 2)
+                                wp->x = mi.rcMonitor.left + 2;
+                        }
                     }
                 }
                 wp->flags |= SWP_NOACTIVATE;

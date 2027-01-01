@@ -355,14 +355,41 @@ void CTaskBarSettingsDlg::PostResizeLayout()
         HWND hExeLbl = hwndOf(IDC_EXE_PATH_STATIC);
         HWND hExeEdit = hwndOf(IDC_EXE_PATH_EDIT);
         HWND hBrowse = hwndOf(IDC_BROWSE_BUTTON);
-        int sharedLblW = (std::max)({ measW(hMonLbl), measW(hDblLbl), measW(hExeLbl) }) + S(6);
-        int maxLblW = grpInnerW / 2;
+        auto measureComboW = [&](HWND hCmb, int minW, int maxW) -> int {
+            int best = S(minW);
+            if (hCmb && ::IsWindow(hCmb))
+            {
+                if (HDC hdc = ::GetDC(hCmb))
+                {
+                    HFONT hF = reinterpret_cast<HFONT>(::SendMessageW(hCmb, WM_GETFONT, 0, 0));
+                    HGDIOBJ oldF = hF ? ::SelectObject(hdc, hF) : nullptr;
+                    int cnt = static_cast<int>(::SendMessageW(hCmb, CB_GETCOUNT, 0, 0));
+                    for (int i = 0; i < cnt; ++i)
+                    {
+                        int len = static_cast<int>(::SendMessageW(hCmb, CB_GETLBTEXTLEN, i, 0));
+                        if (len > 0 && len < 256)
+                        {
+                            wchar_t buf[256]{};
+                            ::SendMessageW(hCmb, CB_GETLBTEXT, i, reinterpret_cast<LPARAM>(buf));
+                            RECT rcM{};
+                            ::DrawTextW(hdc, buf, len, &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+                            best = (std::max)(best, static_cast<int>(rcM.right - rcM.left) + S(34));
+                        }
+                    }
+                    if (oldF) ::SelectObject(hdc, oldF);
+                    ::ReleaseDC(hCmb, hdc);
+                }
+            }
+            return (std::min)(maxW, best);
+        };
+        int sharedLblW = (std::max)({ measW(hMonLbl), measW(hDblLbl), measW(hExeLbl) }) + S(10);
+        int maxLblW = (std::max)(S(120), grpInnerW - S(150));
         if (sharedLblW > maxLblW) sharedLblW = maxLblW;
-        int fieldX = grpInnerL + sharedLblW + S(6);
-        int fieldW = (std::max)(S(100), grpInnerR - fieldX);
+        int fieldX = grpInnerL + sharedLblW + S(8);
+        int maxFieldW = (std::max)(S(110), grpInnerR - fieldX);
 
         place(hMonLbl, grpInnerL, cy + (ctrlH - lblH) / 2, sharedLblW, lblH);
-        place(hMonCmb, fieldX, cy, fieldW, ctrlH);
+        place(hMonCmb, fieldX, cy, measureComboW(hMonCmb, 110, maxFieldW), ctrlH);
         cy += ctrlH + rowGap;
 
         HWND hWin11 = hwndOf(IDC_WIN11_SETTINGS_BUTTON);
@@ -370,7 +397,7 @@ void CTaskBarSettingsDlg::PostResizeLayout()
         cy += btnH + rowGap;
 
         place(hDblLbl, grpInnerL, cy + (ctrlH - lblH) / 2, sharedLblW, lblH);
-        place(hDblCmb, fieldX, cy, fieldW, ctrlH);
+        place(hDblCmb, fieldX, cy, measureComboW(hDblCmb, 120, maxFieldW), ctrlH);
         if (m_data.double_click_action == DoubleClickAction::SEPCIFIC_APP)
         {
             cy += ctrlH + rowGap;
@@ -497,9 +524,38 @@ void CTaskBarSettingsDlg::PostResizeLayout()
     {
         int grpTop = y;
         int colGap = S(10);
-        int rightW = (std::max)(S(168), (std::min)(S(224), totalW * 38 / 100));
+        int rightNeedW = measW(hwndOf(IDC_HIDE_UNIT_CHECK)) + S(32) + innerPadX * 2;
+        int rightW = (std::max)(S(178), (std::min)(S(260), (std::max)(rightNeedW, totalW * 38 / 100)));
         int leftW = totalW - colGap - rightW;
         int rightX = leftX + leftW + colGap;
+
+        auto measureComboColW = [&](HWND hCmb, int minW, int maxW) -> int {
+            int best = S(minW);
+            if (hCmb && ::IsWindow(hCmb))
+            {
+                if (HDC hdc = ::GetDC(hCmb))
+                {
+                    HFONT hF = reinterpret_cast<HFONT>(::SendMessageW(hCmb, WM_GETFONT, 0, 0));
+                    HGDIOBJ oldF = hF ? ::SelectObject(hdc, hF) : nullptr;
+                    int cnt = static_cast<int>(::SendMessageW(hCmb, CB_GETCOUNT, 0, 0));
+                    for (int i = 0; i < cnt; ++i)
+                    {
+                        int len = static_cast<int>(::SendMessageW(hCmb, CB_GETLBTEXTLEN, i, 0));
+                        if (len > 0 && len < 256)
+                        {
+                            wchar_t buf[256]{};
+                            ::SendMessageW(hCmb, CB_GETLBTEXT, i, reinterpret_cast<LPARAM>(buf));
+                            RECT rcM{};
+                            ::DrawTextW(hdc, buf, len, &rcM, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+                            best = (std::max)(best, static_cast<int>(rcM.right - rcM.left) + S(34));
+                        }
+                    }
+                    if (oldF) ::SelectObject(hdc, oldF);
+                    ::ReleaseDC(hCmb, hdc);
+                }
+            }
+            return (std::min)(maxW, best);
+        };
 
         int lInL = leftX + innerPadX;
         int lInR = leftX + leftW - innerPadX;
@@ -546,7 +602,7 @@ void CTaskBarSettingsDlg::PostResizeLayout()
         placeChk(hwndOf(IDC_SEPARATE_VALUE_UNIT_CHECK), lInL, ly, lInW); ly += chkH + S(2);
         placeChk(hwndOf(IDC_SHOW_TOOL_TIP_CHK), lInL, ly, lInW); ly += chkH + rowGap;
 
-        // Modo de exibição de memória: [combo]
+        // Modo de exibição de memória: [combo] (modular width hugging widest localized item)
         {
             HWND hMemLbl = hwndOf(TXT_MEMORY_DISPLAY_MODE);
             HWND hMemCmb = hwndOf(IDC_MEMORY_DISPLAY_COMBO);
@@ -554,7 +610,8 @@ void CTaskBarSettingsDlg::PostResizeLayout()
             int maxLbl = lInW * 55 / 100;
             if (lblW > maxLbl) lblW = maxLbl;
             int cmbX = lInL + lblW + S(6);
-            int cmbW = (std::max)(S(88), lInR - cmbX);
+            int maxCmbW = (std::max)(S(88), lInR - cmbX);
+            int cmbW = measureComboColW(hMemCmb, 96, maxCmbW);
             place(hMemLbl, lInL, ly + (ctrlH - lblH) / 2, lblW, lblH);
             place(hMemCmb, cmbX, ly, cmbW, ctrlH);
             ly += ctrlH + rowGap;
@@ -601,7 +658,7 @@ void CTaskBarSettingsDlg::PostResizeLayout()
             place(m_lbl_unit_selection, rInL, ry, rInW, lblH);
             ry += lblH + S(4);
         }
-        place(hwndOf(IDC_UNIT_COMBO), rInL, ry, rInW, ctrlH); ry += ctrlH + rowGap;
+        place(hwndOf(IDC_UNIT_COMBO), rInL, ry, measureComboColW(hwndOf(IDC_UNIT_COMBO), 96, rInW), ctrlH); ry += ctrlH + rowGap;
 
         placeChk(hwndOf(IDC_HIDE_UNIT_CHECK), rInL, ry, rInW); ry += chkH + S(4);
         placeChk(hwndOf(IDC_HIDE_PERCENTAGE_CHECK), rInL, ry, rInW); ry += chkH + grpBotPad;
@@ -738,7 +795,7 @@ void CTaskBarSettingsDlg::PostResizeLayout()
     }
 
     m_desired_height = y + m_last_pos + S(8);
-    Invalidate(FALSE);
+    RedrawWindow(nullptr, nullptr, RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN);
 }
 
 bool CTaskBarSettingsDlg::InitializeControls()
@@ -843,6 +900,7 @@ BEGIN_MESSAGE_MAP(CTaskBarSettingsDlg, CTabDlg)
     ON_MESSAGE(WM_STATIC_CLICKED, &CTaskBarSettingsDlg::OnStaticClicked)
     ON_BN_CLICKED(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK, &CTaskBarSettingsDlg::OnBnClickedSpecifyEachItemColorCheck)
     ON_CBN_SELCHANGE(IDC_DOUBLE_CLICK_COMBO, &CTaskBarSettingsDlg::OnCbnSelchangeDoubleClickCombo)
+    ON_CBN_CLOSEUP(IDC_DOUBLE_CLICK_COMBO, &CTaskBarSettingsDlg::OnCbnCloseupDoubleClickCombo)
     ON_BN_CLICKED(IDC_HORIZONTAL_ARRANGE_CHECK, &CTaskBarSettingsDlg::OnBnClickedHorizontalArrangeCheck)
     ON_BN_CLICKED(IDC_SHOW_STATUS_BAR_CHECK, &CTaskBarSettingsDlg::OnBnClickedShowStatusBarCheck)
     ON_BN_CLICKED(IDC_SEPARATE_VALUE_UNIT_CHECK, &CTaskBarSettingsDlg::OnBnClickedSeparateValueUnitCheck)
@@ -1358,16 +1416,24 @@ afx_msg LRESULT CTaskBarSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
             [this, hSelf, st, applyLive](COLORREF picked) {
                 if (!::IsWindow(hSelf))
                     return;
-                bool background_transparent = m_data.IsTaskbarTransparent();
                 COLORREF newBack = picked;
                 COLORREF newTrans = m_data.transparent_color;
-                if (background_transparent)
+                // Explicitly picking a background color makes it visible immediately (uncheck Transparent if it was active)
+                if (m_data.IsTaskbarTransparent() || m_data.back_opacity == 0)
                 {
-                    TaskBarSettingData tmp = m_data;
-                    tmp.back_color = newBack;
-                    tmp.SetTaskabrTransparent(true);
-                    newBack = tmp.back_color;
-                    newTrans = tmp.transparent_color;
+                    m_data.SetTaskabrTransparent(false);
+                    theApp.m_taskbar_data.SetTaskabrTransparent(false);
+                    m_data.back_opacity = 100;
+                    theApp.m_taskbar_data.back_opacity = 100;
+                    m_background_transparent_chk.SetCheck(BST_UNCHECKED);
+                    if (::IsWindow(m_slider_tb_bg_opacity.GetSafeHwnd()))
+                    {
+                        m_updating_tb_tip_opacity = true;
+                        m_slider_tb_bg_opacity.SetPos(100);
+                        m_lbl_tb_bg_opacity_val.SetWindowTextW(L"100%");
+                        m_lbl_tb_bg_opacity_val.RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+                        m_updating_tb_tip_opacity = false;
+                    }
                 }
                 st->back = newBack;
                 st->trans = newTrans;
@@ -1380,6 +1446,8 @@ afx_msg LRESULT CTaskBarSettingsDlg::OnStaticClicked(WPARAM wParam, LPARAM lPara
                 DrawStaticColor();
                 m_style_modified = true;
                 theApp.SaveConfig();
+                if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(GetParentWindow()))
+                    pOpt->SnapshotSavedData();
             },
             [st, applyLive]() {
                 if (!st->dirty) return;
@@ -1494,7 +1562,12 @@ void CTaskBarSettingsDlg::OnCbnSelchangeDoubleClickCombo()
     EnableControl();
     PostResizeLayout();
     SetScrollbarInfo(m_last_page, m_desired_height);
-    Invalidate(TRUE);
+    RedrawWindow(nullptr, nullptr, RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN);
+}
+
+void CTaskBarSettingsDlg::OnCbnCloseupDoubleClickCombo()
+{
+    RedrawWindow(nullptr, nullptr, RDW_ERASE | RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
 }
 
 
@@ -1599,18 +1672,40 @@ void CTaskBarSettingsDlg::OnBnClickedCMGraphBarRadio()
 
 void CTaskBarSettingsDlg::OnBnClickedBackgroundTransparentCheck()
 {
-    // TODO: Add control notification handler code here
+    // Single source of truth linking Transparent background <-> Background opacity slider (0% = transparent, >0% = visible color)
     bool checked = (m_background_transparent_chk.GetCheck() != 0);
     m_data.SetTaskabrTransparent(checked);
-    // Avoid click-through GDI LWA_COLORKEY when enabling transparency: auto-select Direct2D when supported
-    if (checked && m_data.disable_d2d && CTaskBarDlgDrawCommonSupport::CheckSupport())
+    theApp.m_taskbar_data.SetTaskabrTransparent(checked);
+    int newBgPct = checked ? 0 : ((m_data.back_opacity <= 0) ? 100 : m_data.back_opacity);
+    m_data.back_opacity = newBgPct;
+    theApp.m_taskbar_data.back_opacity = newBgPct;
+    if (::IsWindow(m_slider_tb_bg_opacity.GetSafeHwnd()))
+    {
+        m_updating_tb_tip_opacity = true;
+        m_slider_tb_bg_opacity.SetPos(newBgPct);
+        wchar_t b[16]{};
+        swprintf_s(b, L"%d%%", newBgPct);
+        m_lbl_tb_bg_opacity_val.SetWindowTextW(b);
+        m_lbl_tb_bg_opacity_val.RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+        m_updating_tb_tip_opacity = false;
+    }
+    // Auto-select Direct2D whenever transparent or translucent so clicks never pass through to Windows taskbar
+    if ((checked || newBgPct < 100) && m_data.disable_d2d && CTaskBarDlgDrawCommonSupport::CheckSupport())
     {
         m_data.disable_d2d = false;
+        theApp.m_taskbar_data.disable_d2d = false;
         CheckRadioButton(IDC_GDI_RADIO, IDC_D2D_RADIO, IDC_D2D_RADIO);
         EnableDlgCtrl(IDC_ENABLE_COLOR_EMOJI_CHECK, TRUE);
     }
     m_style_modified = true;
     EnableControl();
+    if (CMetricsMonitorDlg* pMain = CMetricsMonitorDlg::Instance())
+    {
+        if (CTaskBarDlg* pTB = pMain->GetTaskbarWindow())
+            pTB->SetBackOpacityLive(newBgPct, true);
+        else
+            theApp.SaveConfig();
+    }
 }
 
 
@@ -1998,14 +2093,15 @@ void CTaskBarSettingsDlg::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScroll
         swprintf_s(b, L"%d%%", bgPct);
         m_lbl_tb_bg_opacity_val.SetWindowTextW(b);
         m_lbl_tb_bg_opacity_val.RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
-        // Auto-turn off Transparent (for >0%) and auto-enable Direct2D (for <100%) so the slider always works visibly for any color
-        if (m_data.IsTaskbarTransparent() && bgPct > 0)
+        // Single source of truth: 0% automatically checks Transparent, >0% unchecks it, <100% activates Direct2D
+        const bool nowTrans = (bgPct == 0);
+        if (m_data.IsTaskbarTransparent() != nowTrans)
         {
-            m_data.SetTaskabrTransparent(false);
-            theApp.m_taskbar_data.SetTaskabrTransparent(false);
-            m_background_transparent_chk.SetCheck(BST_UNCHECKED);
+            m_data.SetTaskabrTransparent(nowTrans);
+            theApp.m_taskbar_data.SetTaskabrTransparent(nowTrans);
+            m_background_transparent_chk.SetCheck(nowTrans ? BST_CHECKED : BST_UNCHECKED);
         }
-        if (bgPct < 100 && m_data.disable_d2d)
+        if (bgPct < 100 && m_data.disable_d2d && CTaskBarDlgDrawCommonSupport::CheckSupport())
         {
             m_data.disable_d2d = false;
             theApp.m_taskbar_data.disable_d2d = false;

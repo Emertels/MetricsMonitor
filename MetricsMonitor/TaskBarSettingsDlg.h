@@ -113,6 +113,7 @@ protected:
 public:
     afx_msg void OnBnClickedSpecifyEachItemColorCheck();
     afx_msg void OnCbnSelchangeDoubleClickCombo();
+    afx_msg void OnCbnCloseupDoubleClickCombo();
     afx_msg void OnBnClickedHorizontalArrangeCheck();
     afx_msg void OnBnClickedShowStatusBarCheck();
     afx_msg void OnBnClickedSeparateValueUnitCheck();

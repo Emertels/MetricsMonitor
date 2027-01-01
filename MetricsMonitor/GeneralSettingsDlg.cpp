@@ -1662,15 +1662,29 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     theApp.m_taskbar_data.display_item = CTaskbarItemOrderHelper::GetDefaultDisplayItems();
     theApp.m_taskbar_data.item_order.SetOrder(CTaskbarItemOrderHelper::GetDefaultItemOrder());
     theApp.m_taskbar_data.plugin_display_item = StringSet();
+    theApp.m_taskbar_data.back_color = 0;
+    theApp.m_taskbar_data.transparent_color = 0;
+    theApp.m_taskbar_data.specify_each_item_color = false;
+    theApp.m_taskbar_data.auto_adapt_light_theme = false;
+    theApp.m_taskbar_data.auto_set_background_color = false;
     theApp.m_taskbar_data.SetTaskabrTransparent(true);
     theApp.m_taskbar_data.disable_d2d = !CTaskBarDlgDrawCommonSupport::CheckSupport();
     theApp.m_main_wnd_data.font.size = 10;
     theApp.m_taskbar_data.font.size = 10;
     theApp.m_cfg_data.m_widget_tooltip_opacity = 90;
     theApp.m_taskbar_data.tooltip_opacity = 90;
-    theApp.m_taskbar_data.back_opacity = 100;
+    theApp.m_taskbar_data.back_opacity = 0; // Matches Transparent background = true (single source of truth)
     theApp.m_taskbar_data.show_status_bar = false;
     theApp.m_taskbar_data.show_netspeed_figure = false;
+    theApp.m_cfg_data.m_notify_icon_selected = 0;
+    theApp.m_general_data.show_notify_icon = true;
+    theApp.m_cfg_data.m_use_log_scale = true;
+    theApp.m_cfg_data.m_sunday_first = true;
+    theApp.m_cfg_data.m_history_oldest_first = false;
+    theApp.m_cfg_data.m_history_sort_col = 0;
+    theApp.m_cfg_data.m_history_sort_asc = false;
+    theApp.m_cfg_data.m_history_hidden_cols = 0;
+    theApp.m_cfg_data.m_view_type = HistoryTrafficViewType::HV_DAY;
     theApp.m_general_data.hardware_monitor_item = HI_CPU | HI_GPU | HI_HDD | HI_MBD;
     theApp.m_general_data.backup_auto_enable = true;
     theApp.m_general_data.backup_max_count = 10;
@@ -1681,7 +1695,7 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
     CMFCColorDialogEx::CloseActiveModeless();
     CDarkFontDlg::CloseAll();
     SkinScheduleSettingDlg::CloseIfOpen();
-    for (const wchar_t* dlgName : { L"SetItemOrderDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_Main", L"TaskbarColorDlg", L"MainWndColorDlg", L"SkinDlg" })
+    for (const wchar_t* dlgName : { L"SetItemOrderDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_Main", L"TaskbarColorDlg", L"MainWndColorDlg", L"SkinDlg", L"IconSelectDlg", L"BackupManagerDlg", L"HistoryTrafficDlg" })
     {
         HWND hDlg = CBaseDialog::GetUniqueHandel(dlgName);
         if (hDlg != NULL && ::IsWindow(hDlg))
@@ -1725,12 +1739,19 @@ void CGeneralSettingsDlg::OnBnClickedResetFactory()
         pMain->LoadBackGroundImage();
         pMain->SetItemPosition();
         pMain->MoveToDefaultCorner();
-        if (theApp.m_cfg_data.m_show_task_bar_wnd && !pMain->IsTaskbarWndValid())
-            pMain->OpenTaskBarWnd();
-        else if (!theApp.m_cfg_data.m_show_task_bar_wnd && pMain->IsTaskbarWndValid())
+        // Fully recreate the taskbar window so Direct2D transparency starts 100% clean with zero stale background color
+        if (pMain->IsTaskbarWndValid())
             pMain->CloseTaskBarWnd();
+        if (theApp.m_cfg_data.m_show_task_bar_wnd)
+            pMain->OpenTaskBarWnd();
         if (pMain->GetTaskbarWindow())
+        {
             pMain->GetTaskbarWindow()->ApplySettings();
+            pMain->GetTaskbarWindow()->ApplyWindowTransparentColor();
+            pMain->GetTaskbarWindow()->Invalidate(FALSE);
+        }
+        pMain->SetNotifyIconVisibleLive(true);
+        pMain->ApplyNotifyIconSelection(0);
         pMain->ShowWindow(SW_SHOW);
         pMain->SetWidgetTooltipOpacityLive(theApp.m_cfg_data.m_widget_tooltip_opacity, false);
         pMain->RefreshLanguageLive();

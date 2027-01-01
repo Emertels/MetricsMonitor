@@ -381,7 +381,7 @@ namespace
                     pW->SetWindowPos(nullptr, rc.left, rc.top + dy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
                 }
             }
-            ::InvalidateRect(hColorGrp, nullptr, TRUE);
+            pDlg->RedrawWindow(nullptr, nullptr, RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN);
         }
         return hColorGrp;
     }
@@ -739,7 +739,7 @@ void CMainWndSettingsDlg::LayoutOtherFunctionsSection()
     m_cmb_corner.SetWindowPos(nullptr, cmbCornerX, y6, maxCornerW, S(120), SWP_NOZORDER | SWP_NOACTIVATE);
     m_lbl_margin.SetWindowPos(nullptr, marginLblX, y6, lblMarginW, S(22), SWP_NOZORDER | SWP_NOACTIVATE);
     m_cmb_margin.SetWindowPos(nullptr, marginLblX + lblMarginW + S(4), y6, cmbMarginW, S(120), SWP_NOZORDER | SWP_NOACTIVATE);
-    m_other_funcs_group.Invalidate(FALSE);
+    RedrawWindow(nullptr, nullptr, RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN);
 }
 
 void CMainWndSettingsDlg::PostResizeLayout()
@@ -896,6 +896,7 @@ void CMainWndSettingsDlg::PostResizeLayout()
     ShiftColorAndFontGroupBelow(this, m_other_funcs_group.GetSafeHwnd());
     LayoutOtherFunctionsSection();
     ExtendUnitSettingsDivider(this, m_other_funcs_group.GetSafeHwnd());
+    RedrawWindow(nullptr, nullptr, RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN);
 }
 
 int CMainWndSettingsDlg::GetDesiredHeight() const
@@ -1021,6 +1022,7 @@ void CMainWndSettingsDlg::EnableControl()
     ShiftColorAndFontGroupBelow(this, m_other_funcs_group.GetSafeHwnd());
     LayoutOtherFunctionsSection();
     ExtendUnitSettingsDivider(this, m_other_funcs_group.GetSafeHwnd());
+    RedrawWindow(nullptr, nullptr, RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN);
 }
 
 void CMainWndSettingsDlg::DoDataExchange(CDataExchange* pDX)
@@ -1052,6 +1054,7 @@ BEGIN_MESSAGE_MAP(CMainWndSettingsDlg, CTabDlg)
     ON_MESSAGE(WM_STATIC_CLICKED, &CMainWndSettingsDlg::OnStaticClicked)
     ON_BN_CLICKED(IDC_SPECIFY_EACH_ITEM_COLOR_CHECK, &CMainWndSettingsDlg::OnBnClickedSpecifyEachItemColorCheck)
     ON_CBN_SELCHANGE(IDC_DOUBLE_CLICK_COMBO, &CMainWndSettingsDlg::OnCbnSelchangeDoubleClickCombo)
+    ON_CBN_CLOSEUP(IDC_DOUBLE_CLICK_COMBO, &CMainWndSettingsDlg::OnCbnCloseupDoubleClickCombo)
     ON_BN_CLICKED(IDC_SEPARATE_VALUE_UNIT_CHECK, &CMainWndSettingsDlg::OnBnClickedSeparateValueUnitCheck)
     ON_BN_CLICKED(IDC_UNIT_BYTE_RADIO, &CMainWndSettingsDlg::OnBnClickedUnitByteRadio)
     ON_BN_CLICKED(IDC_UNIT_BIT_RADIO, &CMainWndSettingsDlg::OnBnClickedUnitBitRadio)
@@ -1525,6 +1528,11 @@ void CMainWndSettingsDlg::OnCbnSelchangeDoubleClickCombo()
     // TODO: Add control notification handler code here
     m_data.double_click_action = static_cast<DoubleClickAction>(m_double_click_combo.GetCurSel());
     EnableControl();
+}
+
+void CMainWndSettingsDlg::OnCbnCloseupDoubleClickCombo()
+{
+    RedrawWindow(nullptr, nullptr, RDW_ERASE | RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
 }
 
 

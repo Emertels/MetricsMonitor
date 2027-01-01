@@ -910,7 +910,7 @@ void CMetricsMonitorDlg::RefreshLanguageLive()
         L"IconSelectDlg", L"DisplayTextSettingDlg_Taskbar", L"DisplayTextSettingDlg_Main",
         L"SetItemOrderDlg", L"TaskbarColorDlg", L"MainWndColorDlg",
         L"SelectConnectionsDlg", L"NetworkInfoDlg", L"HistoryTrafficDlg",
-        L"AutoAdaptSettingsDlg", L"Win11TaskbarSettingDlg", L"PluginManagerDlg", L"AboutDlg" })
+        L"AutoAdaptSettingsDlg", L"Win11TaskbarSettingDlg", L"PluginManagerDlg", L"PluginInfoDlg", L"AboutDlg" })
     {
         HWND hDlg = CBaseDialog::GetUniqueHandel(dlgName);
         if (hDlg != NULL && ::IsWindow(hDlg))
@@ -3069,7 +3069,12 @@ BOOL CMetricsMonitorDlg::PreTranslateMessage(MSG* pMsg)
             ::ShowWindow(m_tool_tips.GetSafeHwnd(), SW_HIDE);
             m_tool_tips.Activate(FALSE);
         }
-        else
+        else if (pMsg->message == WM_LBUTTONDOWN || pMsg->message == WM_LBUTTONUP || pMsg->message == WM_LBUTTONDBLCLK || pMsg->message == WM_MBUTTONDOWN)
+        {
+            m_tool_tips.Pop();
+            ::ShowWindow(m_tool_tips.GetSafeHwnd(), SW_HIDE);
+        }
+        else if (pMsg->message == WM_MOUSEMOVE)
         {
             m_tool_tips.RelayEvent(pMsg);
         }
@@ -3179,24 +3184,43 @@ afx_msg LRESULT CMetricsMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
         GetCursorPos(&point1);
 
         const int iconSz = theApp.DPI(16);
-        auto txt = [](const wchar_t* key, const wchar_t* fallback) -> std::wstring {
-            std::wstring s = theApp.m_str_table.LoadText(key);
-            return s.empty() ? std::wstring(fallback) : s;
+        auto getCmdStr = [](CMenu* pMenu, UINT id, const wchar_t* fallback) -> std::wstring {
+            if (pMenu && pMenu->GetSafeHmenu())
+            {
+                CString s;
+                if (pMenu->GetMenuStringW(id, s, MF_BYCOMMAND) > 0)
+                    return s.GetString();
+            }
+            return fallback;
         };
+        auto getPosStr = [](CMenu* pMenu, int pos, const wchar_t* fallback) -> std::wstring {
+            if (pMenu && pMenu->GetSafeHmenu())
+            {
+                CString s;
+                if (pMenu->GetMenuStringW(static_cast<UINT>(pos), s, MF_BYPOSITION) > 0)
+                    return s.GetString();
+            }
+            return fallback;
+        };
+
+        CMenu* pMainRoot = theApp.m_main_menu.GetSubMenu(0);
+        CMenu* pTbRoot = theApp.m_taskbar_menu.GetSubMenu(0);
+        CMenu* pMainConn = pMainRoot ? pMainRoot->GetSubMenu(0) : nullptr;
 
         CMenu trayMenu, connMenu, helpMenu;
         trayMenu.CreatePopupMenu();
         connMenu.CreatePopupMenu();
         helpMenu.CreatePopupMenu();
 
-        // Populate network connections submenu using live adapter state
-        connMenu.AppendMenuW(MF_STRING, ID_SELETE_CONNECTION, txt(L"TXT_AUTO_SELECT", L"Auto Select").c_str());
-        connMenu.AppendMenuW(MF_STRING, ID_SELECT_ALL_CONNECTION, txt(L"TXT_SELECT_ALL", L"Select All").c_str());
+        // Populate network connections submenu using live localized labels + adapter state
+        connMenu.AppendMenuW(MF_STRING, ID_SELETE_CONNECTION, getCmdStr(pMainConn, ID_SELETE_CONNECTION, L"Auto Select").c_str());
+        connMenu.AppendMenuW(MF_STRING, ID_SELECT_ALL_CONNECTION, getCmdStr(pMainConn, ID_SELECT_ALL_CONNECTION, L"Select All").c_str());
         IniConnectionMenu(&connMenu);
         SetConnectionMenuState(&connMenu);
 
-        // Clone Help submenu items directly from main menu to avoid cross-section key collisions
-        if (CMenu* pMainRoot = theApp.m_main_menu.GetSubMenu(0))
+        // Clone Help submenu items directly from live localized main menu
+        std::wstring helpTitle = L"Help";
+        if (pMainRoot)
         {
             const int mainCnt = pMainRoot->GetMenuItemCount();
             for (int i = 0; i < mainCnt; ++i)
@@ -3205,6 +3229,7 @@ afx_msg LRESULT CMetricsMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
                 {
                     if (pSub->GetMenuState(ID_HELP, MF_BYCOMMAND) != static_cast<UINT>(-1))
                     {
+                        helpTitle = getPosStr(pMainRoot, i, L"Help");
                         const int hCnt = pSub->GetMenuItemCount();
                         for (int j = 0; j < hCnt; ++j)
                         {
@@ -3234,11 +3259,11 @@ afx_msg LRESULT CMetricsMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
         CMenuIcon::AddIconToMenuItem(helpMenu.GetSafeHmenu(), ID_APP_ABOUT, FALSE, s_iconHelpAbout);
         CMenuIcon::AddIconToMenuItem(helpMenu.GetSafeHmenu(), ID_CHECK_UPDATE, FALSE, s_iconHelpUpd);
 
-        // 1. Monitoring & Network
-        trayMenu.AppendMenuW(MF_POPUP, reinterpret_cast<UINT_PTR>(connMenu.GetSafeHmenu()), txt(L"TXT_SELECT_CONNECTIONS", L"Select Connections").c_str());
-        trayMenu.AppendMenuW(MF_STRING, ID_NETWORK_INFO, txt(L"TXT_CONNECTION_DETAILS", L"Connection Details").c_str());
-        trayMenu.AppendMenuW(MF_STRING, ID_TRAFFIC_HISTORY, txt(L"TXT_HISTORY_TRAFFIC_STATISTICS", L"Historical Traffic Statistics").c_str());
-        trayMenu.AppendMenuW(MF_STRING, ID_OPEN_TASK_MANAGER, txt(L"TXT_TASK_MANAGER", L"Task Manager").c_str());
+        // 1. Monitoring & Network (100% live-localized from m_main_menu / m_taskbar_menu)
+        trayMenu.AppendMenuW(MF_POPUP, reinterpret_cast<UINT_PTR>(connMenu.GetSafeHmenu()), getPosStr(pMainRoot, 0, L"Select Connections").c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_NETWORK_INFO, getCmdStr(pMainRoot, ID_NETWORK_INFO, L"Connection Details").c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_TRAFFIC_HISTORY, getCmdStr(pMainRoot, ID_TRAFFIC_HISTORY, L"Historical Traffic Statistics").c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_OPEN_TASK_MANAGER, getCmdStr(pTbRoot, ID_OPEN_TASK_MANAGER, L"Task Manager").c_str());
         trayMenu.AppendMenuW(MF_SEPARATOR);
 
         // 2. Display hub (quick toggles + Metric Options for both Taskbar and Widget)
@@ -3253,17 +3278,18 @@ afx_msg LRESULT CMetricsMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
         trayMenu.AppendMenuW(MF_SEPARATOR);
 
         // 3. Customization & Tools
-        trayMenu.AppendMenuW(MF_STRING, ID_CHANGE_SKIN, txt(L"TXT_CHANGE_SKIN", L"Change Skin...").c_str());
-        trayMenu.AppendMenuW(MF_STRING, ID_CHANGE_NOTIFY_ICON, txt(L"TXT_CHANGE_NOTIFY_ICON", L"Change Notify Icon...").c_str());
-        trayMenu.AppendMenuW(MF_STRING, ID_PLUGIN_MANAGE, txt(L"TXT_PLUGIN_MANAGE", L"Plugin Management...").c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_CHANGE_SKIN, getCmdStr(pMainRoot, ID_CHANGE_SKIN, L"Change Skin...").c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_CHANGE_NOTIFY_ICON, getCmdStr(pTbRoot, ID_CHANGE_NOTIFY_ICON, getCmdStr(pMainRoot, ID_CHANGE_NOTIFY_ICON, L"Change Notify Icon...").c_str()).c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_PLUGIN_MANAGE, getCmdStr(pMainRoot, ID_PLUGIN_MANAGE, L"Plugin Management...").c_str());
         auto bkTx = LocalizedExtras::GetBackupTexts();
         trayMenu.AppendMenuW(MF_STRING, ID_TRAY_OPEN_BACKUP, bkTx.btn_label);
         trayMenu.AppendMenuW(MF_SEPARATOR);
 
-        // 4. System
-        trayMenu.AppendMenuW(MF_STRING, ID_OPTIONS, txt(L"TXT_OPTIONS", L"General Options...").c_str());
-        trayMenu.AppendMenuW(MF_POPUP, reinterpret_cast<UINT_PTR>(helpMenu.GetSafeHmenu()), txt(L"TXT_HELP_MENU", L"Help").c_str());
-        trayMenu.AppendMenuW(MF_STRING, ID_APP_EXIT, txt(L"TXT_EXIT", L"Exit").c_str());
+        // 4. System (4-4-4-4 symmetrical layout across all 21 languages)
+        trayMenu.AppendMenuW(MF_STRING, ID_OPTIONS, getCmdStr(pMainRoot, ID_OPTIONS, L"General Options...").c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_CHECK_UPDATE, getCmdStr(&helpMenu, ID_CHECK_UPDATE, L"Check for Update...").c_str());
+        trayMenu.AppendMenuW(MF_POPUP, reinterpret_cast<UINT_PTR>(helpMenu.GetSafeHmenu()), helpTitle.c_str());
+        trayMenu.AppendMenuW(MF_STRING, ID_APP_EXIT, getCmdStr(pMainRoot, ID_APP_EXIT, L"Exit").c_str());
 
         // Attach consistent dark icons
         HMENU hRoot = trayMenu.GetSafeHmenu();
@@ -3280,7 +3306,8 @@ afx_msg LRESULT CMetricsMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
         CMenuIcon::AddIconToMenuItem(hRoot, ID_PLUGIN_MANAGE, FALSE, theApp.GetMenuIcon(IDI_PLUGINS));
         CMenuIcon::AddIconToMenuItem(hRoot, ID_TRAY_OPEN_BACKUP, FALSE, s_iconBackup);
         CMenuIcon::AddIconToMenuItem(hRoot, ID_OPTIONS, FALSE, theApp.GetMenuIcon(IDI_SETTINGS));
-        CMenuIcon::AddIconToMenuItem(hRoot, 16, TRUE, theApp.GetMenuIcon(IDI_HELP));
+        CMenuIcon::AddIconToMenuItem(hRoot, ID_CHECK_UPDATE, FALSE, s_iconHelpUpd);
+        CMenuIcon::AddIconToMenuItem(hRoot, 17, TRUE, theApp.GetMenuIcon(IDI_HELP));
         CMenuIcon::AddIconToMenuItem(hRoot, ID_APP_EXIT, FALSE, theApp.GetMenuIcon(IDI_EXIT));
 
         UINT cmd = static_cast<UINT>(trayMenu.TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON | TPM_RETURNCMD, point1.x, point1.y, this));

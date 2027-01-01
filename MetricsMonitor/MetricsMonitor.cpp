@@ -303,6 +303,9 @@ void CMetricsMonitorApp::LoadConfig()
     m_taskbar_data.show_tool_tip = ini.GetBool(_T("task_bar"), _T("show_tool_tip"), true);
     m_taskbar_data.tooltip_opacity = (std::max)(10, (std::min)(100, ini.GetInt(_T("task_bar"), _T("tooltip_opacity"), 90)));
     m_taskbar_data.back_opacity = (std::max)(0, (std::min)(100, ini.GetInt(_T("task_bar"), _T("back_opacity"), 100)));
+    // Single source of truth: transparent taskbar always reports 0% background opacity
+    if (m_taskbar_data.IsTaskbarTransparent())
+        m_taskbar_data.back_opacity = 0;
     m_taskbar_data.digits_number = ini.GetInt(_T("task_bar"), _T("digits_number"), 4);
     m_taskbar_data.memory_display = static_cast<MemoryDisplay>(ini.GetInt(L"task_bar", L"memory_display", static_cast<int>(MemoryDisplay::USAGE_PERCENTAGE)));
     m_taskbar_data.double_click_action = static_cast<DoubleClickAction>(ini.GetInt(_T("task_bar"), _T("double_click_action"), 0));

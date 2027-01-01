@@ -1266,28 +1266,49 @@ LRESULT COptionsDlg::OnRefreshLangLive(WPARAM, LPARAM)
 
 BOOL COptionsDlg::PreTranslateMessage(MSG* pMsg)
 {
-    if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN
+    if (pMsg->message == WM_KEYDOWN && (pMsg->wParam == VK_RETURN || pMsg->wParam == VK_ESCAPE)
         && (pMsg->hwnd == m_hWnd || ::IsChild(m_hWnd, pMsg->hwnd)))
     {
-        // Only Esc and Alt+F4 close Options; Enter toggles checkboxes/radios or clicks focused non-OK/Cancel buttons.
-        if (HWND hFocus = ::GetFocus())
-        {
+        // Let Enter/Esc commit or cancel an open ComboBox dropdown cleanly without closing Options
+        auto isDroppedCombo = [](HWND h) -> bool {
+            if (!h || !::IsWindow(h)) return false;
             wchar_t cls[32]{};
-            ::GetClassNameW(hFocus, cls, 32);
-            if (_wcsicmp(cls, L"Button") == 0)
+            ::GetClassNameW(h, cls, 32);
+            if (_wcsicmp(cls, L"ComboBox") == 0)
+                return ::SendMessageW(h, CB_GETDROPPEDSTATE, 0, 0) != FALSE;
+            if (_wcsicmp(cls, L"ComboLBox") == 0)
+                return true;
+            return false;
+        };
+        HWND hFocus = ::GetFocus();
+        if (isDroppedCombo(pMsg->hwnd) || isDroppedCombo(hFocus))
+        {
+            ::TranslateMessage(pMsg);
+            ::DispatchMessageW(pMsg);
+            return TRUE;
+        }
+        if (pMsg->wParam == VK_RETURN)
+        {
+            // Only Esc and Alt+F4 close Options; Enter toggles checkboxes/radios or clicks focused non-OK/Cancel buttons.
+            if (hFocus)
             {
-                DWORD btype = static_cast<DWORD>(::GetWindowLongPtrW(hFocus, GWL_STYLE)) & BS_TYPEMASK;
-                int ctrlId = ::GetDlgCtrlID(hFocus);
-                if (btype == BS_CHECKBOX || btype == BS_AUTOCHECKBOX || btype == BS_3STATE || btype == BS_AUTO3STATE
-                    || btype == BS_RADIOBUTTON || btype == BS_AUTORADIOBUTTON
-                    || ((btype == BS_PUSHBUTTON || btype == BS_DEFPUSHBUTTON) && ctrlId != IDOK && ctrlId != IDCANCEL))
+                wchar_t cls[32]{};
+                ::GetClassNameW(hFocus, cls, 32);
+                if (_wcsicmp(cls, L"Button") == 0)
                 {
-                    ::SendMessageW(hFocus, BM_CLICK, 0, 0);
-                    return TRUE;
+                    DWORD btype = static_cast<DWORD>(::GetWindowLongPtrW(hFocus, GWL_STYLE)) & BS_TYPEMASK;
+                    int ctrlId = ::GetDlgCtrlID(hFocus);
+                    if (btype == BS_CHECKBOX || btype == BS_AUTOCHECKBOX || btype == BS_3STATE || btype == BS_AUTO3STATE
+                        || btype == BS_RADIOBUTTON || btype == BS_AUTORADIOBUTTON
+                        || ((btype == BS_PUSHBUTTON || btype == BS_DEFPUSHBUTTON) && ctrlId != IDOK && ctrlId != IDCANCEL))
+                    {
+                        ::SendMessageW(hFocus, BM_CLICK, 0, 0);
+                        return TRUE;
+                    }
                 }
             }
+            return TRUE;
         }
-        return TRUE;
     }
     return CBaseDialog::PreTranslateMessage(pMsg);
 }

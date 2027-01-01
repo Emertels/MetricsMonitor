@@ -1281,3 +1281,57 @@ void CHistoryTrafficListDlg::OnCbnSelchangeViewScaleCombo()
     theApp.SaveConfig();
     m_history_list.SetDrawItemRangInLogScale(theApp.m_cfg_data.m_use_log_scale);
 }
+
+void CHistoryTrafficListDlg::RefreshLanguage()
+{
+    CTabDlg::RefreshLanguage();
+    m_col_base_names[0] = CCommon::LoadText(IDS_DATE);
+    m_col_base_names[1] = CCommon::LoadText(IDS_UPLOAD);
+    m_col_base_names[2] = CCommon::LoadText(IDS_DOWNLOAD);
+    m_col_base_names[3] = CCommon::LoadText(IDS_TRAFFIC_USED);
+    m_col_base_names[4] = CCommon::LoadText(IDS_FIGURE);
+    UpdateHeaderSortArrows();
+
+    if (::IsWindow(m_view_type_combo.GetSafeHwnd()))
+    {
+        int sel = m_view_type_combo.GetCurSel();
+        m_view_type_combo.ResetContent();
+        m_view_type_combo.AddString(CCommon::LoadText(IDS_DAY_VIEW));
+        m_view_type_combo.AddString(CCommon::LoadText(IDS_WEEK_VIEW));
+        m_view_type_combo.AddString(CCommon::LoadText(IDS_MONTH_VIEW));
+        m_view_type_combo.AddString(CCommon::LoadText(IDS_QUARTER_VIEW));
+        m_view_type_combo.AddString(CCommon::LoadText(IDS_YEAR_VIEW));
+        m_view_type_combo.SetCurSel(sel >= 0 ? sel : 0);
+    }
+    if (::IsWindow(m_view_scale_combo.GetSafeHwnd()))
+    {
+        int sel = m_view_scale_combo.GetCurSel();
+        m_view_scale_combo.ResetContent();
+        m_view_scale_combo.AddString(CCommon::LoadText(IDS_LINEAR_SCALE));
+        m_view_scale_combo.AddString(CCommon::LoadText(IDS_LOG_SCALE));
+        m_view_scale_combo.SetCurSel(sel >= 0 ? sel : 0);
+    }
+    auto tx = LocalizedExtras::GetHistorySortMenuTexts();
+    auto uiTx = LocalizedExtras::GetHistorySortUiTexts();
+    if (::IsWindow(m_sort_by_label.GetSafeHwnd()))
+        m_sort_by_label.SetWindowTextW(tx.lbl_sort);
+    if (::IsWindow(m_sort_by_combo.GetSafeHwnd()))
+    {
+        int sel = m_sort_by_combo.GetCurSel();
+        m_sort_by_combo.ResetContent();
+        m_sort_by_combo.AddString(CCommon::LoadText(IDS_DATE));
+        m_sort_by_combo.AddString(CCommon::LoadText(IDS_UPLOAD));
+        m_sort_by_combo.AddString(CCommon::LoadText(IDS_DOWNLOAD));
+        m_sort_by_combo.AddString(CCommon::LoadText(IDS_TRAFFIC_USED));
+        m_sort_by_combo.SetCurSel(sel >= 0 ? sel : 0);
+    }
+    UpdateSortDirButton();
+    if (m_toolTip.GetSafeHwnd() && ::IsWindow(m_sort_dir_btn.GetSafeHwnd()))
+        m_toolTip.UpdateTipText(uiTx.tip_dir, &m_sort_dir_btn);
+    ShowListData();
+    LayoutToolbar();
+    ApplyColumnWidths();
+    if (::IsWindow(m_tips_card.GetSafeHwnd()))
+        m_tips_card.Invalidate(TRUE);
+    Invalidate(TRUE);
+}

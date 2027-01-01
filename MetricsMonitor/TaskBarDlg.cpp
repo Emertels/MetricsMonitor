@@ -902,9 +902,11 @@ void CTaskBarDlg::SetTextFont()
 void CTaskBarDlg::ApplySettings()
 {
     SetTextFont();
+    ApplyWindowTransparentColor();
     if (::IsWindow(m_tool_tips.GetSafeHwnd()))
         DarkMode::SetTooltipOpacity(m_tool_tips.GetSafeHwnd(), theApp.m_taskbar_data.tooltip_opacity);
     CalculateWindowSize();
+    Invalidate(FALSE);
 }
 
 void CTaskBarDlg::CalculateWindowSize()
@@ -1142,27 +1144,23 @@ void CTaskBarDlg::SetTooltipOpacityLive(int opacityPct, bool save_config)
 void CTaskBarDlg::SetBackOpacityLive(int opacityPct, bool save_config)
 {
     int clamped = (std::max)(0, (std::min)(100, opacityPct));
-    // If explicitly picking a non-zero background opacity while color-key transparency is active, turn transparency off so the color & opacity show immediately
-    if (theApp.m_taskbar_data.IsTaskbarTransparent() && clamped > 0)
-        theApp.m_taskbar_data.SetTaskabrTransparent(false);
-    // Automatically enable Direct2D alpha rendering when opacity < 100 so translucency works for any color
-    if (clamped < 100 && theApp.m_taskbar_data.disable_d2d)
+    // Single source of truth: 0% = Transparent background enabled, >0% = disabled
+    theApp.m_taskbar_data.SetTaskabrTransparent(clamped == 0);
+    // Automatically enable Direct2D alpha rendering when opacity < 100 so translucency works cleanly for any color
+    if (clamped < 100 && theApp.m_taskbar_data.disable_d2d && CTaskBarDlgDrawCommonSupport::CheckSupport())
         theApp.m_taskbar_data.disable_d2d = false;
     theApp.m_taskbar_data.back_opacity = clamped;
 
     bool needsReopen = (!theApp.m_taskbar_data.auto_set_background_color && !theApp.m_taskbar_data.disable_d2d && clamped < 100 && !IsUsingAlphaRenderer());
-    if (needsReopen && theApp.m_pMainWnd != nullptr && ::IsWindow(theApp.m_pMainWnd->GetSafeHwnd()))
+    if (needsReopen && save_config && theApp.m_pMainWnd != nullptr && ::IsWindow(theApp.m_pMainWnd->GetSafeHwnd()))
     {
-        if (save_config)
+        HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
+        if (hOpt != NULL && ::IsWindow(hOpt))
         {
-            HWND hOpt = CBaseDialog::GetUniqueHandel(_T("OptionsDlg"));
-            if (hOpt != NULL && ::IsWindow(hOpt))
-            {
-                if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
-                    pOpt->m_tab2_dlg.SyncTooltipOpacityLive();
-            }
-            theApp.SaveConfig();
+            if (COptionsDlg* pOpt = dynamic_cast<COptionsDlg*>(CWnd::FromHandlePermanent(hOpt)))
+                pOpt->m_tab2_dlg.SyncTooltipOpacityLive();
         }
+        theApp.SaveConfig();
         ::PostMessage(theApp.m_pMainWnd->GetSafeHwnd(), WM_REOPEN_TASKBAR_WND, 0, 0);
         return;
     }
@@ -1715,7 +1713,12 @@ BOOL CTaskBarDlg::PreTranslateMessage(MSG* pMsg)
             ::ShowWindow(m_tool_tips.GetSafeHwnd(), SW_HIDE);
             m_tool_tips.Activate(FALSE);
         }
-        else if (pMsg->message == WM_LBUTTONDOWN || pMsg->message == WM_LBUTTONUP || pMsg->message == WM_MOUSEMOVE)
+        else if (pMsg->message == WM_LBUTTONDOWN || pMsg->message == WM_LBUTTONUP || pMsg->message == WM_LBUTTONDBLCLK || pMsg->message == WM_MBUTTONDOWN)
+        {
+            m_tool_tips.Pop();
+            ::ShowWindow(m_tool_tips.GetSafeHwnd(), SW_HIDE);
+        }
+        else if (pMsg->message == WM_MOUSEMOVE)
         {
             m_tool_tips.RelayEvent(pMsg);
         }

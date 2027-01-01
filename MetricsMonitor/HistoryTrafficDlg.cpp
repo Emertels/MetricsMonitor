@@ -251,3 +251,40 @@ void CHistoryTrafficDlg::OnBnClickedColumns()
     // Open immediately to the right of the button, expanding upward (matches ▸ arrow direction)
     m_tab1_dlg.ShowColumnsPopupMenu(CPoint(rc.right + theApp.DPI(4), rc.bottom), true);
 }
+
+void CHistoryTrafficDlg::RefreshLanguage()
+{
+    CBaseDialog::RefreshLanguage();
+    if (::IsWindow(m_tab.GetSafeHwnd()))
+    {
+        auto setTab = [&](int idx, const wchar_t* strId) {
+            CString txt = CCommon::LoadText(strId);
+            TCITEMW tci{};
+            tci.mask = TCIF_TEXT;
+            tci.pszText = const_cast<LPWSTR>(txt.GetString());
+            m_tab.SetItem(idx, &tci);
+        };
+        setTab(0, IDS_LIST_VIEW);
+        setTab(1, IDS_CALENDAR_VIEW);
+    }
+    if (::IsWindow(m_chk_oldest_first.GetSafeHwnd()))
+    {
+        auto tx = LocalizedExtras::GetHistoryOldestFirstTexts();
+        m_chk_oldest_first.SetWindowTextW(tx.label);
+        if (m_toolTip.GetSafeHwnd())
+            m_toolTip.UpdateTipText(tx.tip, &m_chk_oldest_first);
+    }
+    if (::IsWindow(m_btn_columns.GetSafeHwnd()))
+    {
+        auto colTx = LocalizedExtras::GetHistoryColumnTexts();
+        m_btn_columns.SetWindowTextW(colTx.btn_columns);
+        if (m_toolTip.GetSafeHwnd())
+            m_toolTip.UpdateTipText(colTx.tip_columns, &m_btn_columns);
+    }
+    if (::IsWindow(m_tab1_dlg.GetSafeHwnd()))
+        m_tab1_dlg.RefreshLanguage();
+    if (::IsWindow(m_tab2_dlg.GetSafeHwnd()))
+        m_tab2_dlg.RefreshLanguage();
+    LayoutFooterControls();
+    Invalidate(TRUE);
+}
