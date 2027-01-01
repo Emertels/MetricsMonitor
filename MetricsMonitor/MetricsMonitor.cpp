@@ -1239,7 +1239,18 @@ BOOL CMetricsMonitorApp::InitInstance()
     //Application config file path in AppData
     m_config_path = m_config_dir + L"config.ini";
     m_history_traffic_path = m_config_dir + L"history_traffic.dat";
-    m_log_path = m_config_dir + L"error.log";
+    wstring log_dir = m_config_dir + L"erro_log\\";
+    ::CreateDirectoryW(log_dir.c_str(), nullptr);
+    m_log_path = log_dir + L"error.log";
+    // Migrate legacy root error.log into erro_log\error.log if not moved yet
+    {
+        wstring legacy_log = m_config_dir + L"error.log";
+        if (::GetFileAttributesW(legacy_log.c_str()) != INVALID_FILE_ATTRIBUTES)
+        {
+            if (::GetFileAttributesW(m_log_path.c_str()) == INVALID_FILE_ATTRIBUTES)
+                ::MoveFileExW(legacy_log.c_str(), m_log_path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED);
+        }
+    }
 
     // Automatically recover config.ini from config.ini.bak if missing, empty, or corrupted
     {
@@ -1248,7 +1259,7 @@ BOOL CMetricsMonitorApp::InitInstance()
         {
             if (::CopyFileW(config_bak_path.c_str(), m_config_path.c_str(), FALSE))
             {
-                CCommon::WriteLog(L"config.ini estava ausente ou corrompido; restaurado automaticamente de config.ini.bak.", m_log_path.c_str());
+                CCommon::WriteLog(L"config.ini was missing or corrupted; automatically restored from config.ini.bak.", m_log_path.c_str());
             }
         }
     }

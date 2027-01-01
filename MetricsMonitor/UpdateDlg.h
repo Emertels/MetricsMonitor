@@ -415,8 +415,8 @@ namespace UpdateDlg
             ps += L"}\r\n";
             ps += L"Start-Sleep -Milliseconds 400\r\n";
             ps += L"Write-UpdLog 'PROCESSES_EXITED'\r\n";
-            ps += L"$skipRootFiles = @('config.ini','config.ini.bak','config.ini.tmp','history_traffic.dat','history_traffic.dat.bak','error.log')\r\n";
-            ps += L"$skipRootDirs = @('config-backup','plugins')\r\n";
+            ps += L"$skipRootFiles = @('config.ini','config.ini.bak','config.ini.tmp','history_traffic.dat','history_traffic.dat.bak','error.log','connections.log')\r\n";
+            ps += L"$skipRootDirs = @('config-backup','plugins','erro_log')\r\n";
             ps += L"function Copy-WithRetry([string]$s, [string]$d) {\r\n";
             ps += L"    $parent = Split-Path -Parent $d\r\n";
             ps += L"    if ($parent -and -not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }\r\n";
@@ -426,18 +426,29 @@ namespace UpdateDlg
             ps += L"    Write-UpdLog ('COPY_FAIL ' + $d)\r\n";
             ps += L"    return $false\r\n";
             ps += L"}\r\n";
+            ps += L"# Canonicalize both paths to full long names so 8.3 short paths (e.g. EMERSO~1) never break Substring slicing\r\n";
+            ps += L"$srcFull = (Get-Item -LiteralPath $src).FullName.TrimEnd('\\','/')\r\n";
+            ps += L"$dstFull = (Get-Item -LiteralPath $dst).FullName.TrimEnd('\\','/')\r\n";
+            ps += L"$srcPrefix = $srcFull + '\\'\r\n";
+            ps += L"Write-UpdLog ('CANON src=' + $srcFull + ' dst=' + $dstFull)\r\n";
             ps += L"$copied = 0; $failed = 0\r\n";
-            ps += L"Get-ChildItem -LiteralPath $src -Recurse -File | ForEach-Object {\r\n";
-            ps += L"    $rel = $_.FullName.Substring($src.Length).TrimStart('\\','/')\r\n";
+            ps += L"Get-ChildItem -LiteralPath $srcFull -Recurse -File | ForEach-Object {\r\n";
+            ps += L"    $itemFull = $_.FullName\r\n";
+            ps += L"    if (-not $itemFull.StartsWith($srcPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {\r\n";
+            ps += L"        Write-UpdLog ('SKIP_OUTSIDE ' + $itemFull)\r\n";
+            ps += L"        $failed++\r\n";
+            ps += L"        return\r\n";
+            ps += L"    }\r\n";
+            ps += L"    $rel = $itemFull.Substring($srcPrefix.Length)\r\n";
             ps += L"    $parts = $rel -split '[\\\\/]'\r\n";
             ps += L"    if ($parts.Length -eq 1) {\r\n";
             ps += L"        $ln = $parts[0].ToLowerInvariant()\r\n";
             ps += L"        if ($skipRootFiles -contains $ln) { return }\r\n";
-            ps += L"        if ($ln -eq 'global_cfg.ini' -and (Test-Path -LiteralPath (Join-Path $dst 'global_cfg.ini'))) { return }\r\n";
+            ps += L"        if ($ln -eq 'global_cfg.ini' -and (Test-Path -LiteralPath (Join-Path $dstFull 'global_cfg.ini'))) { return }\r\n";
             ps += L"    } else {\r\n";
             ps += L"        if ($skipRootDirs -contains $parts[0].ToLowerInvariant()) { return }\r\n";
             ps += L"    }\r\n";
-            ps += L"    if (Copy-WithRetry $_.FullName (Join-Path $dst $rel)) { $copied++ } else { $failed++ }\r\n";
+            ps += L"    if (Copy-WithRetry $itemFull (Join-Path $dstFull $rel)) { $copied++ } else { $failed++ }\r\n";
             ps += L"}\r\n";
             ps += L"Write-UpdLog ('COPY_DONE copied=' + $copied + ' failed=' + $failed)\r\n";
             ps += L"if ($autoRelaunch -and (Test-Path -LiteralPath $targetExe)) {\r\n";
@@ -1003,8 +1014,11 @@ namespace UpdateDlg
 
                 wchar_t tempBase[MAX_PATH]{};
                 ::GetTempPathW(MAX_PATH, tempBase);
+                wchar_t longBase[MAX_PATH]{};
+                DWORD longLen = ::GetLongPathNameW(tempBase, longBase, MAX_PATH);
+                const wchar_t* basePtr = (longLen > 0 && longLen < MAX_PATH) ? longBase : tempBase;
                 wchar_t stageBuf[MAX_PATH]{};
-                swprintf_s(stageBuf, L"%sMetricsMonitorUpdate_%lu_%llu", tempBase,
+                swprintf_s(stageBuf, L"%sMetricsMonitorUpdate_%lu_%llu", basePtr,
                     static_cast<unsigned long>(::GetCurrentProcessId()),
                     static_cast<unsigned long long>(::GetTickCount64()));
                 std::wstring stageDir = stageBuf;

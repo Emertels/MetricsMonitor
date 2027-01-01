@@ -153,8 +153,17 @@ public:
             info += _T("\r\n");
         }
 		info += theApp.GetSystemInfoString();
-        //Write log
-        CString crash_log = info;
+        //Write standardized English crash header (UTF-8 preserving accented paths) while keeping dialog localized
+        CString crash_header;
+        crash_header.Format(_T("Application stopped unexpectedly. Please restart it. Minidump: \"%s\". Report issues at https://github.com/Emertels/MetricsMonitor/issues\r\n"), m_dumpFile);
+        CString crash_log = crash_header;
+        if (!stack_trace.empty())
+        {
+            crash_log += _T("Stack trace:\r\n");
+            crash_log += stack_trace.c_str();
+            crash_log += _T("\r\n");
+        }
+        crash_log += theApp.GetSystemInfoString();
         crash_log.Replace(_T("\r\n"), _T("\n"));
         crash_log.Replace(_T("\n\n"), _T("\n"));
         CCommon::WriteLog(crash_log.GetString(), theApp.m_log_path.c_str());

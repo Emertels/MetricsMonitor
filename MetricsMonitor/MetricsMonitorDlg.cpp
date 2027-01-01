@@ -575,7 +575,7 @@ void CMetricsMonitorDlg::IniConnection()
             log_str += (const char*)m_pIfTable->table[i].bDescr;
             log_str += _T("\n");
         }
-        CCommon::WriteLog(log_str, (theApp.m_config_dir + L".\\connections.log").c_str());
+        CCommon::WriteLog(log_str, (theApp.m_config_dir + L"erro_log\\connections.log").c_str());
     }
 
     //if (m_connection_selected < 0 || m_connection_selected >= m_connections.size() || m_auto_select)
@@ -1033,7 +1033,8 @@ void CMetricsMonitorDlg::LoadHistoryTraffic()
             // Log only when records were actually restored
             if (recovered_count > 0)
             {
-                CString log_info = CCommon::LoadTextFormat(IDS_HISTORY_TRAFFIC_LOST_ERROR_LOG, { size_before, recovered_count });
+                CString log_info;
+                log_info.Format(_T("Historical traffic record loss detected (%zu record(s) remaining). Recovered %zu record(s) from backup."), size_before, recovered_count);
                 CCommon::WriteLog(log_info, theApp.m_log_path.c_str());
             }
         }
@@ -1775,8 +1776,8 @@ void CMetricsMonitorDlg::DoMonitorAcquisition()
     if (rtn == ERROR_INSUFFICIENT_BUFFER)
     {
         IniConnection();
-        CString info = CCommon::LoadText(IDS_INSUFFICIENT_BUFFER);
-        info.Replace(_T("<%cnt%>"), CCommon::IntToString(m_restart_cnt));
+        CString info;
+        info.Format(_T("Network interface query returned ERROR_INSUFFICIENT_BUFFER; connection reinitialized. (Total restarts: %d)"), m_restart_cnt);
         CCommon::WriteLog(info, theApp.m_log_path.c_str());
     }
 
@@ -1790,10 +1791,9 @@ void CMetricsMonitorDlg::DoMonitorAcquisition()
         {
             if (theApp.m_debug_log)
             {
-                CString info = CCommon::LoadText(IDS_CONNECTION_NUM_CHANGED);
-                info.Replace(_T("<%before%>"), CCommon::IntToString(last_interface_num));
-                info.Replace(_T("<%after%>"), CCommon::IntToString(interface_num));
-                info.Replace(_T("<%cnt%>"), CCommon::IntToString(m_restart_cnt + 1));
+                CString info;
+                info.Format(_T("Network interface count changed (%lu -> %lu); connection reinitialized. (Total restarts: %d)"),
+                    static_cast<unsigned long>(last_interface_num), static_cast<unsigned long>(interface_num), m_restart_cnt + 1);
                 CCommon::WriteLog(info, theApp.m_log_path.c_str());
             }
             IniConnection();
@@ -1813,12 +1813,12 @@ void CMetricsMonitorDlg::DoMonitorAcquisition()
                 log_str += descr.c_str();
                 log_str += _T("\r\nm_connection_name: ");
                 log_str += theApp.m_cfg_data.m_connection_name.c_str();
-                CCommon::WriteLog(log_str, (theApp.m_config_dir + L".\\connections.log").c_str());
+                CCommon::WriteLog(log_str, (theApp.m_config_dir + L"erro_log\\connections.log").c_str());
             }
 
             IniConnection();
-            CString info = CCommon::LoadText(IDS_CONNECTION_NOT_MATCH);
-            info.Replace(_T("<%cnt%>"), CCommon::IntToString(m_restart_cnt));
+            CString info;
+            info.Format(_T("An exception may have occurred: the selected connection does not match the expected adapter. The connection has been recovered. (Total restarts: %d)"), m_restart_cnt);
             CCommon::WriteLog(info, theApp.m_log_path.c_str());
         }
     }
@@ -2190,10 +2190,10 @@ void CMetricsMonitorDlg::OnTimer(UINT_PTR nIDEvent)
                     m_insert_to_taskbar_cnt++;
                     if (m_tBarDlg->GetCannotInsertToTaskBar() && m_insert_to_taskbar_cnt >= WARN_INSERT_TO_TASKBAR_CNT)
                     {
-                        //Write error log
-                        CString info = CCommon::LoadText(IDS_CONNOT_INSERT_TO_TASKBAR_ERROR_LOG);
-                        info.Replace(_T("<%cnt%>"), CCommon::IntToString(m_insert_to_taskbar_cnt));
-                        info.Replace(_T("<%error_code%>"), CCommon::IntToString(m_tBarDlg->GetErrorCode()));
+                        //Write standardized English error log
+                        CString info;
+                        info.Format(_T("Failed to embed taskbar metrics window after %d attempt(s). Error code: %d."),
+                            m_insert_to_taskbar_cnt, m_tBarDlg->GetErrorCode());
                         CCommon::WriteLog(info, theApp.m_log_path.c_str());
                         if (m_cannot_insert_to_task_bar_warning)      //Ensure the prompt is displayed only once
                         {
@@ -3288,7 +3288,7 @@ afx_msg LRESULT CMetricsMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
         trayMenu.AppendMenuW(MF_SEPARATOR);
 
         // 4. System (4-4-4-4 symmetrical non-redundant layout across all 21 languages)
-        auto cleanLabel = [](const std::wstring& raw) -> std::wstring {
+        auto titleCaseMenuLabel = [](const std::wstring& raw) -> std::wstring {
             std::wstring out;
             out.reserve(raw.size());
             for (size_t i = 0; i < raw.size(); ++i)
@@ -3302,11 +3302,47 @@ afx_msg LRESULT CMetricsMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
                     continue;
                 out.push_back(raw[i]);
             }
+            // Title Case across all Latin/Cyrillic/etc. languages, keeping minor connectors lowercase
+            auto isMinor = [](const std::wstring& w) -> bool {
+                std::wstring lo = w;
+                if (!lo.empty()) ::CharLowerBuffW(&lo[0], static_cast<DWORD>(lo.size()));
+                static const wchar_t* const kMinor[] = {
+                    L"de", L"da", L"do", L"das", L"dos", L"e",
+                    L"of", L"in", L"to", L"for", L"and",
+                    L"le", L"la", L"les", L"des", L"du", L"et",
+                    L"und", L"di", L"с", L"в", L"і", L"з"
+                };
+                for (const wchar_t* m : kMinor)
+                    if (lo == m) return true;
+                return false;
+            };
+            size_t pos = 0;
+            bool firstWord = true;
+            while (pos < out.size())
+            {
+                while (pos < out.size() && (out[pos] == L' ' || out[pos] == L'\t' || out[pos] == L'-'))
+                    ++pos;
+                size_t end = pos;
+                while (end < out.size() && out[end] != L' ' && out[end] != L'\t' && out[end] != L'-')
+                    ++end;
+                if (end > pos)
+                {
+                    std::wstring word = out.substr(pos, end - pos);
+                    if (firstWord || !isMinor(word))
+                    {
+                        wchar_t ch[2] = { out[pos], L'\0' };
+                        ::CharUpperBuffW(ch, 1);
+                        out[pos] = ch[0];
+                    }
+                    firstWord = false;
+                }
+                pos = end;
+            }
             return out;
         };
-        std::wstring openCfgLbl = cleanLabel(theApp.m_str_table.LoadText(L"TXT_OPEN_CONFIG_PATH_BUTTON"));
+        std::wstring openCfgLbl = titleCaseMenuLabel(theApp.m_str_table.LoadText(L"TXT_OPEN_CONFIG_PATH_BUTTON"));
         if (openCfgLbl.empty())
-            openCfgLbl = L"Open configuration file directory";
+            openCfgLbl = L"Open Configuration File Directory";
         trayMenu.AppendMenuW(MF_STRING, ID_OPTIONS, getCmdStr(pMainRoot, ID_OPTIONS, L"General Options...").c_str());
         trayMenu.AppendMenuW(MF_STRING, ID_TRAY_OPEN_CONFIG_DIR, openCfgLbl.c_str());
         trayMenu.AppendMenuW(MF_POPUP, reinterpret_cast<UINT_PTR>(helpMenu.GetSafeHmenu()), helpTitle.c_str());
@@ -4339,8 +4375,9 @@ UINT CMetricsMonitorDlg::OnPowerBroadcast(UINT nPowerEvent, LPARAM nEventData)
             pThis->IniConnection();
             check_times++;
 
-            //Write log
-            CString info = CCommon::LoadTextFormat(IDS_RESTORE_FROM_SLEEP_LOG, {pThis->m_restart_cnt });
+            //Write standardized English log
+            CString info;
+            info.Format(_T("System resumed from sleep; network connection reinitialized. (Total restarts: %d)"), pThis->m_restart_cnt);
             CCommon::WriteLog(info, theApp.m_log_path.c_str());
 
             //If the connection is empty, keep the timer running and periodically reinitialize the connection

@@ -3,6 +3,7 @@
 #include "DarkModeHelper.h"
 #include "LocalizedExtras.h"
 #include "MetricsMonitor.h"
+#include <mutex>
 
 
 CCommon::CCommon()
@@ -424,32 +425,58 @@ __int64 CCommon::CompareFileTime2(FILETIME time1, FILETIME time2)
     return b - a;
 }
 
+namespace
+{
+    void WriteLogLineInternal(const std::string& utf8_text, LPCTSTR file_path)
+    {
+        if (file_path == nullptr || file_path[0] == _T('\0'))
+            return;
+        static std::mutex s_log_mtx;
+        std::lock_guard<std::mutex> lock(s_log_mtx);
+
+        std::wstring path(file_path);
+        size_t slash = path.find_last_of(L"\\/");
+        if (slash != std::wstring::npos && slash > 0)
+        {
+            std::wstring dir = path.substr(0, slash);
+            ::SHCreateDirectoryExW(nullptr, dir.c_str(), nullptr);
+        }
+
+        WIN32_FILE_ATTRIBUTE_DATA fad{};
+        bool need_bom = !::GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &fad)
+            || (fad.nFileSizeHigh == 0 && fad.nFileSizeLow == 0);
+
+        SYSTEMTIME cur_time{};
+        ::GetLocalTime(&cur_time);
+        char buff[32]{};
+        sprintf_s(buff, "%d/%.2d/%.2d %.2d:%.2d:%.2d.%.3d: ", cur_time.wYear, cur_time.wMonth, cur_time.wDay,
+            cur_time.wHour, cur_time.wMinute, cur_time.wSecond, cur_time.wMilliseconds);
+
+        std::ofstream file{ file_path, std::ios::app | std::ios::binary };  // real-time UTF-8 append
+        if (!file.is_open())
+            return;
+        if (need_bom)
+        {
+            static constexpr unsigned char kUtf8Bom[3] = { 0xEF, 0xBB, 0xBF };
+            file.write(reinterpret_cast<const char*>(kUtf8Bom), 3);
+        }
+        file << buff << utf8_text << "\r\n";
+        file.flush();
+    }
+}
+
 void CCommon::WriteLog(const char* str_text, LPCTSTR file_path)
 {
-    SYSTEMTIME cur_time;
-    GetLocalTime(&cur_time);
-    char buff[32];
-    sprintf_s(buff, "%d/%.2d/%.2d %.2d:%.2d:%.2d.%.3d: ", cur_time.wYear, cur_time.wMonth, cur_time.wDay,
-        cur_time.wHour, cur_time.wMinute, cur_time.wSecond, cur_time.wMilliseconds);
-    std::ofstream file{ file_path, std::ios::app | std::ios::binary };  // real-time append
-    if (!file.is_open())
-        return;
-    file << buff << str_text << "\r\n";
-    file.flush();
+    std::string utf8 = (str_text != nullptr) ? str_text : "";
+    if (!utf8.empty() && ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8.c_str(), -1, nullptr, 0) == 0)
+        utf8 = UnicodeToStr(StrToUnicode(utf8.c_str(), false).c_str(), true);
+    WriteLogLineInternal(utf8, file_path);
 }
 
 void CCommon::WriteLog(const wchar_t* str_text, LPCTSTR file_path)
 {
-    SYSTEMTIME cur_time;
-    GetLocalTime(&cur_time);
-    char buff[32];
-    sprintf_s(buff, "%d/%.2d/%.2d %.2d:%.2d:%.2d.%.3d: ", cur_time.wYear, cur_time.wMonth, cur_time.wDay,
-        cur_time.wHour, cur_time.wMinute, cur_time.wSecond, cur_time.wMilliseconds);
-    std::ofstream file{ file_path, std::ios::app | std::ios::binary };  // real-time UTF-8 append
-    if (!file.is_open())
-        return;
-    file << buff << UnicodeToStr(str_text, true) << "\r\n";
-    file.flush();
+    std::string utf8 = (str_text != nullptr) ? UnicodeToStr(str_text, true) : "";
+    WriteLogLineInternal(utf8, file_path);
 }
 
 BOOL CCommon::CreateFileShortcut(LPCTSTR lpszLnkFileDir, LPCTSTR lpszFileName, LPCTSTR lpszLnkFileName, LPCTSTR lpszWorkDir, WORD wHotkey, LPCTSTR lpszDescription, int iShowCmd)
@@ -832,7 +859,8 @@ bool CCommon::GetURL(const wstring& url, std::string& result, const wstring& use
         //Write error log
         if (theApp.m_debug_log)
         {
-            CString info = CCommon::LoadTextFormat(IDS_GET_URL_ERROR_LOG_INFO, { url, static_cast<size_t>(e->m_dwError) });
+            CString info;
+            info.Format(_T("HTTP request failed for \"%s\". Error code: %lu."), url, static_cast<unsigned long>(e->m_dwError));
             CCommon::WriteLog(info, theApp.m_log_path.c_str());
         }
         if (pfile != nullptr)
